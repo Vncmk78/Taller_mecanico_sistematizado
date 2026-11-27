@@ -11,6 +11,45 @@ from services.ms1_auth.models.rol import Rol, UsuarioRol
 from services.ms1_auth.models.usuario import Usuario
 from services.ms1_auth.services.entregas_notificaciones import encolar_canales
 from services.ms1_auth.schemas.notificacion import EventoEstadoOrden, EventoRevisionNuevaAtencion, EventoSolicitudNuevaAtencion
+from shared.estados_orden import (
+    CANCELADO,
+    EN_REPARACION,
+    ENTREGADO,
+    ESPERANDO_APROBACION_PRESUPUESTO,
+    ESPERANDO_DIAGNOSTICO,
+    ESPERANDO_REPUESTOS,
+    ESTADOS_ORDEN,
+    LISTO,
+    RECIBIDO,
+)
+
+
+_MENSAJES_ESTADO = {
+    RECIBIDO: (
+        "El taller confirmó el ingreso de tu vehículo. "
+        "El siguiente paso es asignar un mecánico."
+    ),
+    ESPERANDO_DIAGNOSTICO: (
+        "El taller asignó un mecánico a tu orden. El diagnóstico está pendiente."
+    ),
+    ESPERANDO_APROBACION_PRESUPUESTO: (
+        "El taller envió tu presupuesto. Entra a TallerConnect para revisarlo "
+        "y decidir si lo apruebas o lo rechazas."
+    ),
+    ESPERANDO_REPUESTOS: (
+        "Tu presupuesto fue aprobado. El taller espera los repuestos "
+        "necesarios para comenzar la reparación."
+    ),
+    EN_REPARACION: (
+        "Tu vehículo entró en reparación. Puedes seguir el avance en TallerConnect."
+    ),
+    LISTO: "Tu vehículo está listo. Coordina el retiro con el taller.",
+    ENTREGADO: "El taller registró la entrega de tu vehículo.",
+    CANCELADO: (
+        "Tu orden fue cancelada. Si tu vehículo sigue en el taller, "
+        "coordina la devolución con el taller."
+    ),
+}
 
 
 class DestinatarioNotificacionInvalidoError(Exception):
@@ -25,9 +64,14 @@ def recibir_evento_estado_orden(
     db: Session, evento: EventoEstadoOrden
 ) -> tuple[Notificacion, bool]:
     """Persiste un aviso una vez; reintentos con el mismo evento son inocuos."""
-    return _recibir_aviso(db, evento, orden_id=evento.orden_id,
-                         titulo=("Vehículo listo para retirar" if evento.estado_nuevo == 6 else "Orden cancelada" if evento.estado_nuevo == 8 else "Actualización de tu orden"),
-                         mensaje=("El taller informó que su vehículo está Listo. Coordine el retiro con el administrador." if evento.estado_nuevo == 6 else "La orden fue cancelada. Consulte el detalle para coordinar la devolución del vehículo." if evento.estado_nuevo == 8 else "El estado de tu orden de trabajo cambió. Consulta el detalle para ver su estado actual."))
+    estado = ESTADOS_ORDEN[evento.estado_nuevo]
+    return _recibir_aviso(
+        db,
+        evento,
+        orden_id=evento.orden_id,
+        titulo=f"Orden #{evento.orden_id} · {estado}",
+        mensaje=_MENSAJES_ESTADO[evento.estado_nuevo],
+    )
 
 
 def recibir_evento_revision_nueva_atencion(

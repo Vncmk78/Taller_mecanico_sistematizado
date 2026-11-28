@@ -23,6 +23,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from services.ms3_presupuestos.config import settings
 from shared.auth import NombreRol, PrincipalAutenticado
 from shared.correlacion import cabeceras_correlacion
+from shared.traza_cancelacion import TrazaLlamada, propagar_traza
 from shared.contratos_decisiones import (
     AplicacionDecisionRespuesta,
     AplicacionDisponibilidadRepuestosRespuesta,
@@ -115,27 +116,57 @@ class VerificadorOrdenesHttp:
         return _orden(orden_id, self._verificar(f"/ordenes/{orden_id}", orden_id, token))
 
     def verificar_propiedad(self, orden_id: int, token: str) -> OrdenVisible:
-        respuesta = self._verificar(f"/ordenes/{orden_id}?solo_propietario=true", orden_id, token)
-        if respuesta.headers.get("X-Orden-Propiedad-Verificada") != "true":
-            # Un MS2 anterior puede ignorar la query y devolver visibilidad
-            # administrativa. Sin confirmación explícita, no guardar la decisión.
-            raise ServicioOrdenesNoDisponible("MS2 no confirmó la verificación de propiedad")
-        return _orden(orden_id, respuesta)
+        return _orden(orden_id, self._verificar(
+            f"/ordenes/{orden_id}", orden_id, token, solo_propietario=True,
+        ))
 
-    def _verificar(self, ruta: str, orden_id: int, token: str) -> httpx.Response:
-        try:
-            respuesta = httpx.get(
-                f"{self.url_base}{ruta}",
-                headers={"Authorization": f"Bearer {token}", **cabeceras_correlacion()},
-                timeout=self.timeout,
-            )
-        except httpx.HTTPError as exc:
-            raise ServicioOrdenesNoDisponible(str(exc)) from exc
-        if respuesta.status_code == 200:
+    def _verificar(
+        self, ruta: str, orden_id: int, token: str, *, solo_propietario: bool = False,
+    ) -> httpx.Response:
+        url = f"{self.url_base}{ruta}"
+        if solo_propietario:
+            url += "?solo_propietario=true"
+        cabeceras = {"Authorization": f"Bearer {token}", **cabeceras_correlacion()}
+        propagar_traza(cabeceras)
+        with TrazaLlamada(
+            origen="ms3", destino="ms2",
+            operacion="verificar_propiedad" if solo_propietario else "verificar_acceso",
+            url=url, ruta=ruta, cabeceras=cabeceras, timeout=self.timeout,
+        ) as traza:
+            try:
+                respuesta = traza.respuesta = httpx.get(
+                    url, headers=cabeceras, timeout=self.timeout,
+                )
+            except httpx.HTTPError as exc:
+                raise ServicioOrdenesNoDisponible(str(exc)) from exc
+            if respuesta.status_code != 200:
+                if traza.request_id is not None:
+                    traza.categoria = traza.clasificar_http()
+                if respuesta.status_code in (403, 404):
+                    raise OrdenNoVisible(orden_id)
+                raise ServicioOrdenesNoDisponible(f"MS2 respondió {respuesta.status_code}")
+            if solo_propietario and respuesta.headers.get("X-Orden-Propiedad-Verificada") != "true":
+                # Un MS2 anterior puede ignorar la query. Se exige confirmación explícita.
+                traza.categoria = "propiedad_no_confirmada"
+                raise ServicioOrdenesNoDisponible("MS2 no confirmó la verificación de propiedad")
+            if traza.request_id is not None:
+                traza.categoria = _diagnosticar_orden(respuesta, orden_id, solo_propietario)
             return respuesta
-        if respuesta.status_code in (403, 404):
-            raise OrdenNoVisible(orden_id)
-        raise ServicioOrdenesNoDisponible(f"MS2 respondió {respuesta.status_code}")
+
+
+def _diagnosticar_orden(respuesta: httpx.Response, orden_id: int, solo_propietario: bool) -> str:
+    """Distingue respuestas anómalas para la traza sin cambiar el contrato del verificador."""
+    try:
+        datos = respuesta.json()
+    except ValueError:
+        tipo = respuesta.headers.get("content-type", "").partition(";")[0].strip().lower()
+        return "html_inesperado" if tipo in ("text/html", "application/xhtml+xml") else "json_invalido"
+    recibido = datos.get("orden_id") if isinstance(datos, dict) else None
+    if type(recibido) is not int:
+        return "contrato_invalido"
+    if recibido != orden_id:
+        return "orden_discordante"
+    return "propiedad_verificada" if solo_propietario else "acceso_verificado"
 
 
 def _orden(orden_id: int, respuesta: httpx.Response) -> OrdenVisible:

@@ -72,8 +72,10 @@ registrado en [07 §22](07-pruebas-realizadas.md).
 - La latencia de MS4 (≈ 1,2 s) viene de la comprobación de MinIO; proceso y base
   responden en < 150 ms.
 - Una subida de 13 MiB a `/api/evidencias` la corta el Nginx del ingress con
-  413 antes de llegar a la Gateway (límite de 12 MiB de la Gateway, ver
-  [08](08-pendientes-y-deuda.md)).
+  413 antes de llegar a la Gateway. **Corrección (28-11-2026):** el ingress no
+  cortaba en 12 MiB sino en **1 MB**, su valor por defecto; esta prueba solo usó
+  13 MiB. Se corrigió con `proxy-body-size: 13m` en Kubero, ver la
+  [regresión de la semana 12](evidencia/2026-11-28-regresion/regresion-semana12.md#4-incidencia-crítica-subidas-mayores-a-1-mb-rechazadas).
 - `/api/health/servicios/ms4` responde 404 con la lista de nombres válidos: hay
   que usar el nombre completo (`ms4_evidencias`).
 

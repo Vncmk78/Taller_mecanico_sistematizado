@@ -1,0 +1,156 @@
+[
+  {
+    "prueba": "GET /api/health",
+    "servicio": "gateway",
+    "esperado": "200",
+    "obtenido": "200",
+    "estado": "PASA"
+  },
+  {
+    "prueba": "GET /api/health/servicios",
+    "servicio": "los cuatro",
+    "esperado": "200 y 4 en ok",
+    "obtenido": "200",
+    "estado": "PASA"
+  },
+  {
+    "prueba": "GET /api/health/servicios/ms1_auth",
+    "servicio": "ms1_auth",
+    "esperado": "200 estado ok",
+    "obtenido": "200",
+    "estado": "PASA"
+  },
+  {
+    "prueba": "GET /api/health/servicios/ms2_taller",
+    "servicio": "ms2_taller",
+    "esperado": "200 estado ok",
+    "obtenido": "200",
+    "estado": "PASA"
+  },
+  {
+    "prueba": "GET /api/health/servicios/ms3_presupuestos",
+    "servicio": "ms3_presupuestos",
+    "esperado": "200 estado ok",
+    "obtenido": "200",
+    "estado": "PASA"
+  },
+  {
+    "prueba": "GET /api/health/servicios/ms4_evidencias",
+    "servicio": "ms4_evidencias",
+    "esperado": "200 estado ok",
+    "obtenido": "503",
+    "estado": "FALLA"
+  },
+  {
+    "prueba": "GET /api/auth/me sin token",
+    "servicio": "ms1_auth",
+    "esperado": "401 del microservicio",
+    "obtenido": "401",
+    "estado": "PASA"
+  },
+  {
+    "prueba": "GET /api/notificaciones sin token",
+    "servicio": "ms1_auth",
+    "esperado": "401 del microservicio",
+    "obtenido": "401",
+    "estado": "PASA"
+  },
+  {
+    "prueba": "GET /api/vehiculos sin token",
+    "servicio": "ms2_taller",
+    "esperado": "401 del microservicio",
+    "obtenido": "401",
+    "estado": "PASA"
+  },
+  {
+    "prueba": "GET /api/ordenes sin token",
+    "servicio": "ms2_taller",
+    "esperado": "401 del microservicio",
+    "obtenido": "401",
+    "estado": "PASA"
+  },
+  {
+    "prueba": "GET /api/clientes/perfil sin token",
+    "servicio": "ms2_taller",
+    "esperado": "401 del microservicio",
+    "obtenido": "401",
+    "estado": "PASA"
+  },
+  {
+    "prueba": "GET /api/vehiculo (alias)",
+    "servicio": "ms2_taller",
+    "esperado": "404 del microservicio",
+    "obtenido": "404",
+    "estado": "PASA"
+  },
+  {
+    "prueba": "GET /api/orden (alias)",
+    "servicio": "ms2_taller",
+    "esperado": "404 del microservicio",
+    "obtenido": "404",
+    "estado": "PASA"
+  },
+  {
+    "prueba": "GET /api/mecanicos (alias)",
+    "servicio": "ms2_taller",
+    "esperado": "404 del microservicio",
+    "obtenido": "404",
+    "estado": "PASA"
+  },
+  {
+    "prueba": "GET /api/presupuestos sin token",
+    "servicio": "ms3_presupuestos",
+    "esperado": "401 del microservicio",
+    "obtenido": "401",
+    "estado": "PASA"
+  },
+  {
+    "prueba": "GET /api/repuestos sin token",
+    "servicio": "ms3_presupuestos",
+    "esperado": "401 del microservicio",
+    "obtenido": "401",
+    "estado": "PASA"
+  },
+  {
+    "prueba": "GET /api/proveedores sin token",
+    "servicio": "ms3_presupuestos",
+    "esperado": "401 del microservicio",
+    "obtenido": "401",
+    "estado": "PASA"
+  },
+  {
+    "prueba": "GET /api/inventario/alertas sin token",
+    "servicio": "ms3_presupuestos",
+    "esperado": "401 del microservicio",
+    "obtenido": "401",
+    "estado": "PASA"
+  },
+  {
+    "prueba": "GET /api/presupuesto (alias)",
+    "servicio": "ms3_presupuestos",
+    "esperado": "404 del microservicio",
+    "obtenido": "404",
+    "estado": "PASA"
+  },
+  {
+    "prueba": "GET /api/evidencias?orden_id=1 sin token",
+    "servicio": "ms4_evidencias",
+    "esperado": "401 del microservicio",
+    "obtenido": "401",
+    "estado": "PASA"
+  },
+  {
+    "prueba": "GET /api/evidencia (alias)",
+    "servicio": "ms4_evidencias",
+    "esperado": "404 del microservicio",
+    "obtenido": "404",
+    "estado": "PASA"
+  },
+  {
+    "prueba": "GET /api/prefijo-inexistente",
+    "servicio": "gateway",
+    "esperado": "404 RUTA_NO_ENCONTRADA",
+    "obtenido": "404 RUTA_NO_ENCONTRADA",
+    "estado": "PASA"
+  }
+]

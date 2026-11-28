@@ -32,6 +32,7 @@ from services.ms3_presupuestos.integracion_ms2 import (
     EnvioPresupuestoAplicacionPendienteError,
     ServicioOrdenesNoDisponible,
 )
+from shared.traza_cancelacion import TrazaCancelacionMiddleware, configurar_logs
 from shared.contratos_decisiones import (
     DecisionAplicacionPendiente,
     EnvioPresupuestoAplicacionPendiente,
@@ -52,6 +53,8 @@ async def lifespan(_app):
             tarea.cancel()
             try:await tarea
             except asyncio.CancelledError:pass
+
+configurar_logs()
 
 app = FastAPI(
     lifespan=lifespan,
@@ -75,6 +78,8 @@ app = FastAPI(
         {"name": "inventario", "description": "Movimientos de stock (idempotentes), disponibilidad, alertas y umbral general."},
     ],
 )
+
+app.add_middleware(TrazaCancelacionMiddleware, servicio="ms3")
 
 # Semana 10 (SCRUM-582): toma el X-Request-ID que reenvía la Gateway, lo
 # devuelve en toda respuesta y deja una línea de log por petición con ese ID.

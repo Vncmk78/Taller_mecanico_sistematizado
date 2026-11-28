@@ -48,6 +48,57 @@ def estado(db, nid, canal="correo"):
     )
 
 
+@pytest.mark.parametrize(
+    "anterior,nuevo,nombre,detalle",
+    [
+        (None, 1, "Recibido", "El taller confirmó el ingreso"),
+        (1, 2, "Esperando diagnóstico", "El taller asignó un mecánico"),
+        (2, 3, "Esperando aprobación de presupuesto", "El taller envió tu presupuesto"),
+        (3, 4, "Esperando repuestos", "El taller espera los repuestos"),
+        (4, 5, "En reparación", "Tu vehículo entró en reparación"),
+        (5, 6, "Listo", "Coordina el retiro"),
+        (6, 7, "Entregado", "El taller registró la entrega"),
+        (3, 8, "Cancelado", "coordina la devolución"),
+    ],
+)
+def test_cambio_de_estado_comparte_el_aviso_detallado_en_bandeja_y_correo(
+    api, db, monkeypatch, anterior, nuevo, nombre, detalle
+):
+    _crear_cliente(db, 7)
+    monkeypatch.setattr(settings, "EVENT_SHARED_SECRET", SecretStr(SECRETO))
+    evento = {**_evento(), "estado_anterior": anterior, "estado_nuevo": nuevo}
+    respuesta = api.post(
+        "/interno/eventos/ordenes/estado",
+        json=evento,
+        headers={"X-Service-Token": SECRETO},
+    )
+    assert respuesta.status_code == 200
+    notificacion_id = respuesta.json()["notificacion_id"]
+
+    bandeja = api.get("/notificaciones", headers=auth())
+    assert bandeja.status_code == 200
+    notificacion, = bandeja.json()
+    assert notificacion["notificacion_id"] == notificacion_id
+    assert notificacion["titulo"] == f"Orden #{evento['orden_id']} · {nombre}"
+    assert detalle in notificacion["mensaje"]
+
+    worker(db, monkeypatch)
+    enviados = []
+    monkeypatch.setattr(
+        proveedores, "enviar_correo", lambda *args: enviados.append(args) or "smtp-ok"
+    )
+    assert cola.procesar_siguiente()
+    assert enviados == [
+        (
+            "cliente-7@example.com",
+            notificacion["titulo"],
+            notificacion["mensaje"],
+            evento["evento_id"],
+        )
+    ]
+    assert estado(db, notificacion_id).estado == "aceptada"
+
+
 def test_avisos_y_canales_se_guardan_juntos_sin_duplicar_recibo(api, db, monkeypatch):
     nid = aviso(api, db, monkeypatch)
     assert db.scalar(select(func.count()).select_from(Notificacion)) == 1

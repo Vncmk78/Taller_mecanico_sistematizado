@@ -7,6 +7,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from shared.estados_orden import ESTADOS_ORDEN
+
 
 class EventoEstadoOrden(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -22,9 +24,8 @@ class EventoEstadoOrden(BaseModel):
 
     @model_validator(mode="after")
     def validar_cambio_real(self) -> "EventoEstadoOrden":
-        estados = set(range(1, 9))
-        if self.estado_nuevo not in estados or (
-            self.estado_anterior is not None and self.estado_anterior not in estados
+        if self.estado_nuevo not in ESTADOS_ORDEN or (
+            self.estado_anterior is not None and self.estado_anterior not in ESTADOS_ORDEN
         ):
             raise ValueError("Los códigos de estado deben pertenecer al catálogo oficial")
         if self.estado_anterior == self.estado_nuevo:

@@ -72,6 +72,44 @@ administran en el panel de Kubero, nunca en el repositorio.
 
 ---
 
+
+#### Rastrear la cancelación en un Preview
+
+1. Publicar manualmente el commit de trazabilidad en un Preview con bases de
+   prueba. Registrar el ID del despliegue y la hora en UTC. Usar una orden del
+   Cliente de prueba en estado Recibido, Esperando diagnóstico o Esperando
+   aprobación de presupuesto, sin aprobación inicial ni solicitud pendiente.
+2. En la web del Preview, abrir la pestaña Red y solicitar la cancelación como
+   Cliente. Guardar método, ruta, código HTTP, detalle público y `X-Request-ID` del
+   `POST /api/ordenes/{id}/cancelacion`. Si devuelve `201`, comprobar el
+   pendiente como Administrador y repetir la captura al confirmar. Cada POST
+   tiene su propio ID de correlación.
+3. En **Runtime Logs** del mismo despliegue, buscar el ID en los mensajes de
+   `ms-taller` y `ms-presupuestos`. Para un intento sano aparecen los eventos
+   `cancelacion_peticion_recibida` y `cancelacion_respuesta_servicio` del POST en
+   MS2 y de los dos GET. Cada salto genera `cancelacion_llamada_iniciada` antes
+   de enviar y `cancelacion_llamada_interna` al terminar. Ambos muestran
+   `ms2 → ms3 / primera_aprobacion` y `ms3 → ms2 / verificar_propiedad` (Cliente)
+   o `verificar_acceso` (Administrador). El registro del salto de vuelta puede
+   aparecer antes del de salida, porque la salida sigue esperando a MS3.
+
+| Evidencia en la traza | Cómo interpretarla |
+|---|---|
+| `sin_aprobacion` o `aprobacion_registrada` | MS3 devolvió un booleano válido para el ID solicitado. Una orden sin presupuesto da `sin_aprobacion`. El `404` de `/inventario/ordenes/{id}/disponibilidad` es una consulta diferente. |
+| `destino_confirmado: true` | El middleware del destino devolvió su señal de servicio y el mismo `X-Request-ID`. Confirma que la solicitud llegó al servicio, incluso si luego falló la autorización. `null` significa que la respuesta no permite determinarlo. Buscar también `cancelacion_peticion_recibida`, especialmente si hubo timeout. |
+| `error_autorizacion`, `orden_no_visible` | El destino respondió. Revisar el código original y el salto. En el regreso del Cliente, `propiedad_no_confirmada` indica que faltó `X-Orden-Propiedad-Verificada: true` en la respuesta. |
+| `ruta_no_encontrada`, `ruta_o_recurso_no_visible` | Un `404` genérico de ruta o sin confirmación del destino. Revisar host, prefijo y rewrite. El `404` público de MS2 conserva la ambigüedad existente. |
+| `posible_proteccion_plataforma`, `redireccion_inesperada` | Revisar el enrutamiento y los registros de Kubero. Una respuesta HTML `401/403` sin señal del servicio requiere comprobar qué componente respondió. |
+| `fallo_verificacion_en_ms2` | MS3 llegó al endpoint y respondió que no pudo verificar la orden. Buscar en el mismo ID la llamada `ms3 → ms2`. |
+| `timeout`, `error_conexion`, `error_transporte` | Falló el cliente HTTP. Comparar `duracion_ms`, `timeout_s` y los eventos de llegada del destino. Un timeout del primer salto puede ocurrir mientras MS3 todavía espera a MS2. |
+| `error_servicio`, `error_servidor_sin_confirmar`, `cancelacion_excepcion_servicio` | Revisar el código y los registros del servicio en ese intervalo. El evento de excepción acredita llegada a la aplicación aunque falte la señal en el `500`. |
+| `html_inesperado`, `json_invalido`, `contrato_invalido`, `orden_discordante` | La respuesta se apartó del contrato esperado. En MS2 → MS3 esos casos impiden usar la respuesta como verificación de aprobación. |
+
+Comparar el destino efectivo con las direcciones de `MS2_MS3_URL` y
+`MS3_MS2_URL` en Kubero, los timeouts y la configuración JWT entre servicios.
+Los prefijos de URL desconocidos se omiten y `autorizacion_enviada` indica
+solo si se adjuntó la cabecera.
+
 ## 2. Variables por componente
 
 Convención: cada componente lee solo las variables con **su prefijo**

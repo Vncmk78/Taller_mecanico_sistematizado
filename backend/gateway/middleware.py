@@ -7,13 +7,9 @@ lo reenvía al microservicio para poder seguir una petición en ambos lados.
 """
 from __future__ import annotations
 
-import re
-import uuid
-
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-# Válido: letras, números y guiones, hasta 128 caracteres.
-_ID_VALIDO = re.compile(r"^[A-Za-z0-9-]{1,128}$")
+from shared.request_id import extraer_o_generar_request_id
 
 
 class RequestIdMiddleware:
@@ -27,7 +23,7 @@ class RequestIdMiddleware:
             await self.app(scope, receive, send)
             return
 
-        request_id = self._extraer_o_generar(scope)
+        request_id = extraer_o_generar_request_id(scope.get("headers", []))
         scope.setdefault("state", {})["request_id"] = request_id
 
         async def enviar_con_id(mensaje: Message) -> None:
@@ -48,13 +44,3 @@ class RequestIdMiddleware:
             if clave.lower() == b"x-request-id":
                 return True
         return False
-
-    @staticmethod
-    def _extraer_o_generar(scope: Scope) -> str:
-        for nombre, valor in scope.get("headers", []):
-            if nombre.lower() == b"x-request-id":
-                texto = valor.decode("latin-1")
-                if _ID_VALIDO.fullmatch(texto):
-                    return texto
-                break
-        return str(uuid.uuid4())

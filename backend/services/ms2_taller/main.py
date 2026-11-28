@@ -22,6 +22,7 @@ from services.ms2_taller.services.publicador_eventos import ejecutar_worker_even
 from shared.correlacion import MiddlewareCorrelacion
 from shared.correlacion import configurar_logs as configurar_logs_correlacion
 from shared.openapi_ordenes import agregar_ejemplos_ordenes
+from shared.traza_cancelacion import TrazaCancelacionMiddleware, configurar_logs
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
@@ -39,11 +40,15 @@ async def lifespan(_app: FastAPI):
                 pass
 
 
+configurar_logs()
+
 app = FastAPI(
     title="SGTM — MS2: Vehículos y Órdenes de Trabajo",
     version="0.1.0",
     lifespan=lifespan,
 )
+app.add_middleware(TrazaCancelacionMiddleware, servicio="ms2")
+
 # Semana 10 (SCRUM-582): toma el X-Request-ID que reenvía la Gateway, lo
 # devuelve en toda respuesta y deja una línea de log por petición con ese ID.
 configurar_logs_correlacion()

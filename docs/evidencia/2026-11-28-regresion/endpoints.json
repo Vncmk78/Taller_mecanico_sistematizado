@@ -1,0 +1,494 @@
+{
+  "api": "https://api-tallerconnect.inf.uct.cl",
+  "web": "https://tallerconnect.inf.uct.cl",
+  "registrado_en": "2026-11-28T18:32:33+00:00",
+  "endpoints": [
+    {
+      "origen": "api",
+      "metodo": "GET",
+      "ruta": "/",
+      "esperado": 200,
+      "demuestra": "Gateway publica su mapa de prefijos",
+      "ok": true,
+      "codigo": 200,
+      "ms": 239,
+      "request_id": "211d5be19890ed91b31e8393f01c79b3",
+      "hsts": true,
+      "content_type": "application/json",
+      "cuerpo": {
+        "servicio": "SGTM — API Gateway",
+        "estado": "operativo",
+        "microservicios": {
+          "ms1_auth": [
+            "/api/auth",
+            "/api/notificaciones"
+          ],
+          "ms2_taller": [
+            "/api/clientes",
+            "/api/mecanicos",
+            "/api/orden",
+            "/api/ordenes",
+            "/api/vehiculo",
+            "/api/vehiculos"
+          ],
+          "ms3_presupuestos": [
+            "/api/inventario",
+            "/api/presupuesto",
+            "/api/presupuestos",
+            "/api/proveedores",
+            "/api/repuestos"
+          ],
+          "ms4_evidencias": [
+            "/api/evidencia",
+            "/api/evidencias"
+          ]
+        },
+        "ejemplos": [
+          "/api/health",
+          "/api/health/servicios",
+          "/api/auth/login",
+          "/api/auth/me",
+          "/api/vehiculos",
+          "/api/ordenes",
+          "/api/presupuestos",
+          "/api/repuestos",
+          "/api/inventario/alertas",
+          "/api/evidencias?orden_id=31"
+        ]
+      }
+    },
+    {
+      "origen": "api",
+      "metodo": "GET",
+      "ruta": "/api/health",
+      "esperado": 200,
+      "demuestra": "Proceso de la Gateway",
+      "ok": true,
+      "codigo": 200,
+      "ms": 133,
+      "request_id": "a23d8355ab2b8f5777e507455d7d194f",
+      "hsts": true,
+      "content_type": "application/json",
+      "cuerpo": {
+        "status": "ok",
+        "servicio": "gateway"
+      }
+    },
+    {
+      "origen": "api",
+      "metodo": "GET",
+      "ruta": "/api/health/servicios",
+      "esperado": 200,
+      "demuestra": "Bases de MS1-MS4 vía Gateway",
+      "ok": true,
+      "codigo": 200,
+      "ms": 462,
+      "request_id": "141b8023a26ee8d3ed680c9204065be8",
+      "hsts": true,
+      "content_type": "application/json",
+      "cuerpo": {
+        "status": "ok",
+        "gateway": "ok",
+        "servicios": {
+          "ms1_auth": {
+            "estado": "ok",
+            "latencia_ms": 17
+          },
+          "ms2_taller": {
+            "estado": "ok",
+            "latencia_ms": 12
+          },
+          "ms3_presupuestos": {
+            "estado": "ok",
+            "latencia_ms": 11
+          },
+          "ms4_evidencias": {
+            "estado": "ok",
+            "latencia_ms": 19
+          }
+        }
+      }
+    },
+    {
+      "origen": "api",
+      "metodo": "GET",
+      "ruta": "/api/health/servicios/ms1_auth",
+      "esperado": 200,
+      "demuestra": "Diagnóstico MS1",
+      "ok": true,
+      "codigo": 200,
+      "ms": 400,
+      "request_id": "88968a95bb4622ba5a67e37a7a81b97f",
+      "hsts": true,
+      "content_type": "application/json",
+      "cuerpo": {
+        "servicio": "ms1_auth",
+        "descripcion": "Autenticación y Usuarios",
+        "estado": "ok",
+        "comprobaciones": {
+          "proceso": {
+            "estado": "ok",
+            "latencia_ms": 7
+          },
+          "base": {
+            "estado": "ok",
+            "latencia_ms": 16
+          }
+        },
+        "prefijos": [
+          "/api/auth",
+          "/api/notificaciones"
+        ],
+        "timeouts": {
+          "conexion": 3.0,
+          "lectura": 15.0,
+          "escritura": 15.0,
+          "health": 2.0
+        },
+        "comprobado_en": "2026-11-28T18:32:33+00:00"
+      }
+    },
+    {
+      "origen": "api",
+      "metodo": "GET",
+      "ruta": "/api/health/servicios/ms2_taller",
+      "esperado": 200,
+      "demuestra": "Diagnóstico MS2",
+      "ok": true,
+      "codigo": 200,
+      "ms": 410,
+      "request_id": "f97f1adb4abb878f3b3675e083fa185c",
+      "hsts": true,
+      "content_type": "application/json",
+      "cuerpo": {
+        "servicio": "ms2_taller",
+        "descripcion": "Vehículos y Órdenes de Trabajo",
+        "estado": "ok",
+        "comprobaciones": {
+          "proceso": {
+            "estado": "ok",
+            "latencia_ms": 4
+          },
+          "base": {
+            "estado": "ok",
+            "latencia_ms": 10
+          }
+        },
+        "prefijos": [
+          "/api/clientes",
+          "/api/mecanicos",
+          "/api/orden",
+          "/api/ordenes",
+          "/api/vehiculo",
+          "/api/vehiculos"
+        ],
+        "timeouts": {
+          "conexion": 3.0,
+          "lectura": 15.0,
+          "escritura": 15.0,
+          "health": 2.0
+        },
+        "comprobado_en": "2026-11-28T18:32:33+00:00"
+      }
+    },
+    {
+      "origen": "api",
+      "metodo": "GET",
+      "ruta": "/api/health/servicios/ms3_presupuestos",
+      "esperado": 200,
+      "demuestra": "Diagnóstico MS3",
+      "ok": true,
+      "codigo": 200,
+      "ms": 410,
+      "request_id": "264ed09f655ae6274596e03a8714d67e",
+      "hsts": true,
+      "content_type": "application/json",
+      "cuerpo": {
+        "servicio": "ms3_presupuestos",
+        "descripcion": "Presupuestos, Repuestos, Proveedores e Inventario",
+        "estado": "ok",
+        "comprobaciones": {
+          "proceso": {
+            "estado": "ok",
+            "latencia_ms": 5
+          },
+          "base": {
+            "estado": "ok",
+            "latencia_ms": 15
+          }
+        },
+        "prefijos": [
+          "/api/inventario",
+          "/api/presupuesto",
+          "/api/presupuestos",
+          "/api/proveedores",
+          "/api/repuestos"
+        ],
+        "timeouts": {
+          "conexion": 3.0,
+          "lectura": 15.0,
+          "escritura": 15.0,
+          "health": 2.0
+        },
+        "comprobado_en": "2026-11-28T18:32:34+00:00"
+      }
+    },
+    {
+      "origen": "api",
+      "metodo": "GET",
+      "ruta": "/api/health/servicios/ms4_evidencias",
+      "esperado": 200,
+      "demuestra": "Diagnóstico MS4 (incluye MinIO)",
+      "ok": true,
+      "codigo": 200,
+      "ms": 541,
+      "request_id": "bb49e8fd248e5f835619fb9341c12554",
+      "hsts": true,
+      "content_type": "application/json",
+      "cuerpo": {
+        "servicio": "ms4_evidencias",
+        "descripcion": "Evidencia Multimedia",
+        "estado": "ok",
+        "comprobaciones": {
+          "proceso": {
+            "estado": "ok",
+            "latencia_ms": 9
+          },
+          "base": {
+            "estado": "ok",
+            "latencia_ms": 101
+          },
+          "almacenamiento": {
+            "estado": "ok",
+            "latencia_ms": 205
+          }
+        },
+        "prefijos": [
+          "/api/evidencia",
+          "/api/evidencias"
+        ],
+        "timeouts": {
+          "conexion": 3.0,
+          "lectura": 60.0,
+          "escritura": 60.0,
+          "health": 2.0
+        },
+        "comprobado_en": "2026-11-28T18:32:34+00:00"
+      }
+    },
+    {
+      "origen": "api",
+      "metodo": "GET",
+      "ruta": "/docs",
+      "esperado": 200,
+      "demuestra": "Swagger UI",
+      "ok": true,
+      "codigo": 200,
+      "ms": 128,
+      "request_id": "b2927f45e0abbeeb8972ea04b391cf97",
+      "hsts": true,
+      "content_type": "text/html"
+    },
+    {
+      "origen": "api",
+      "metodo": "GET",
+      "ruta": "/openapi.json",
+      "esperado": 200,
+      "demuestra": "Contrato OpenAPI",
+      "ok": true,
+      "codigo": 200,
+      "ms": 272,
+      "request_id": "b7a049d88299c7cf354c6efbfc76b1f7",
+      "hsts": true,
+      "content_type": "application/json",
+      "openapi": {
+        "titulo": "SGTM — API Gateway",
+        "version": "3.1.0",
+        "rutas": 75
+      }
+    },
+    {
+      "origen": "api",
+      "metodo": "GET",
+      "ruta": "/api/auth/me",
+      "esperado": 401,
+      "demuestra": "MS1 exige JWT",
+      "ok": true,
+      "codigo": 401,
+      "ms": 129,
+      "request_id": "8b9ec59379bd0a80c2592a365f4a01cd",
+      "hsts": true,
+      "content_type": "application/json",
+      "cuerpo": {
+        "detail": "No autenticado"
+      }
+    },
+    {
+      "origen": "api",
+      "metodo": "GET",
+      "ruta": "/api/vehiculos",
+      "esperado": 401,
+      "demuestra": "MS2 exige JWT",
+      "ok": true,
+      "codigo": 401,
+      "ms": 151,
+      "request_id": "34856a7a0e5bce7b2623f32431773fbc",
+      "hsts": true,
+      "content_type": "application/json",
+      "cuerpo": {
+        "detail": "No autenticado"
+      }
+    },
+    {
+      "origen": "api",
+      "metodo": "GET",
+      "ruta": "/api/ordenes",
+      "esperado": 401,
+      "demuestra": "MS2 exige JWT",
+      "ok": true,
+      "codigo": 401,
+      "ms": 141,
+      "request_id": "6d8a724640e90acbecb05a0deab50a8d",
+      "hsts": true,
+      "content_type": "application/json",
+      "cuerpo": {
+        "detail": "No autenticado"
+      }
+    },
+    {
+      "origen": "api",
+      "metodo": "GET",
+      "ruta": "/api/presupuestos",
+      "esperado": 401,
+      "demuestra": "MS3 exige JWT",
+      "ok": true,
+      "codigo": 401,
+      "ms": 138,
+      "request_id": "891d4564b0dcd1282afca9d25d34da5e",
+      "hsts": true,
+      "content_type": "application/json",
+      "cuerpo": {
+        "detail": "No autenticado"
+      }
+    },
+    {
+      "origen": "api",
+      "metodo": "GET",
+      "ruta": "/api/repuestos",
+      "esperado": 401,
+      "demuestra": "MS3 exige JWT",
+      "ok": true,
+      "codigo": 401,
+      "ms": 169,
+      "request_id": "7b4d392eb85f53c9526da1dbce6b23a1",
+      "hsts": true,
+      "content_type": "application/json",
+      "cuerpo": {
+        "detail": "No autenticado"
+      }
+    },
+    {
+      "origen": "api",
+      "metodo": "GET",
+      "ruta": "/api/evidencias",
+      "esperado": 401,
+      "demuestra": "MS4 exige JWT",
+      "ok": true,
+      "codigo": 401,
+      "ms": 146,
+      "request_id": "f131ce98eca9a369d1780fef7f930829",
+      "hsts": true,
+      "content_type": "application/json",
+      "cuerpo": {
+        "detail": "No autenticado"
+      }
+    },
+    {
+      "origen": "api",
+      "metodo": "POST",
+      "ruta": "/api/auth/login",
+      "esperado": 422,
+      "demuestra": "Login valida el cuerpo (sin credenciales)",
+      "ok": true,
+      "codigo": 422,
+      "ms": 153,
+      "request_id": "12ad05b2ddaace0ab699691f4ddd4173",
+      "hsts": true,
+      "content_type": "application/json",
+      "cuerpo": {
+        "detail": [
+          {
+            "type": "missing",
+            "loc": [
+              "body",
+              "email"
+            ],
+            "msg": "Field required",
+            "input": {}
+          },
+          {
+            "type": "missing",
+            "loc": [
+              "body",
+              "password"
+            ],
+            "msg": "Field required",
+            "input": {}
+          }
+        ]
+      }
+    },
+    {
+      "origen": "api",
+      "metodo": "GET",
+      "ruta": "/api/no-existe",
+      "esperado": 404,
+      "demuestra": "Formato común de error de la Gateway",
+      "ok": true,
+      "codigo": 404,
+      "ms": 128,
+      "request_id": "95cbf2c4bd4ef00dfbaa6bd7eae5ff64",
+      "hsts": true,
+      "content_type": "application/json",
+      "cuerpo": {
+        "detail": "No hay microservicio para '/no-existe'",
+        "error": {
+          "codigo": "RUTA_NO_ENCONTRADA",
+          "estado": 404,
+          "ruta": "/api/no-existe",
+          "request_id": "95cbf2c4bd4ef00dfbaa6bd7eae5ff64"
+        }
+      }
+    },
+    {
+      "origen": "web",
+      "metodo": "GET",
+      "ruta": "/",
+      "esperado": 200,
+      "demuestra": "Web servida por Nginx",
+      "ok": true,
+      "codigo": 200,
+      "ms": 135,
+      "request_id": null,
+      "hsts": true,
+      "content_type": "text/html"
+    },
+    {
+      "origen": "web",
+      "metodo": "GET",
+      "ruta": "/api/health",
+      "esperado": 200,
+      "demuestra": "Proxy /api de la web hacia la Gateway",
+      "ok": true,
+      "codigo": 200,
+      "ms": 146,
+      "request_id": "4df8bfba46eb5502e09ce4b04ee37588",
+      "hsts": true,
+      "content_type": "application/json",
+      "cuerpo": {
+        "status": "ok",
+        "servicio": "gateway"
+      }
+    }
+  ]
+}

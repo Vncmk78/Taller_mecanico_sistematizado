@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -128,6 +129,12 @@ def main() -> int:
     parser.add_argument("--gateway", default=entorno.get("GATEWAY_URL", "http://localhost:8000"))
     parser.add_argument("--salida", type=Path, help="Directorio NUEVO para openapi.json y muestras.json anonimizadas")
     args = parser.parse_args()
+
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except (AttributeError, ValueError):
+        pass
+
     try:
         url = validar_url(args.gateway)
     except ValueError as exc:

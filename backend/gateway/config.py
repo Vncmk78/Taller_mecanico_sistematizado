@@ -58,9 +58,10 @@ class GatewaySettings(BaseSettings):
     # Segundos que la Gateway sugiere esperar (cabecera Retry-After) en sus
     # 502, 503 y 504 (decisión R3).
     RETRY_AFTER_SECONDS: int = Field(default=5, ge=1, le=3600)
-    # Timeout por servicio del health check (GET /api/health/servicios). Corto
-    # a propósito: un servicio caído no debe bloquear la respuesta agregada.
-    HEALTH_TIMEOUT_SECONDS: float = 2.0
+    # Timeout por servicio del health check (GET /api/health/servicios). 5 s para
+    # tolerar la primera conexión a la base tras un arranque en frío (3–5 s),
+    # que antes producía un 503 transitorio en la respuesta agregada.
+    HEALTH_TIMEOUT_SECONDS: float = 5.0
 
     # Límites de tamaño de body de la Gateway (checklist 4.2 y
     # estudio-almacenamiento-objetos.md §6). La Gateway rechaza con 413 los

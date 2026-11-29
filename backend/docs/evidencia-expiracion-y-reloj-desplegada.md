@@ -73,11 +73,20 @@ de `TestClient`, ajeno a esta tarea).
 
 ## 3. Expiración real en el despliegue
 
-La verificación está en ejecución: usa el token del login de las `03:00:45Z`,
-comprueba que responde `200` antes de vencer y repite la misma petición 120 s
-después de su `exp` (`04:00:45Z`). Solo se envió `GET /api/auth/me` con ese token.
+Se emitió un token con el login demo a las `03:01:26Z`; su `exp` fue
+`2026-11-29T04:01:24Z`, según la hora del propio servidor. Se envió la misma
+petición `GET /api/auth/me` con ese token antes de vencer y 120 s después de su
+`exp`. No se modificó el token ni la configuración entre ambas llamadas.
 
-<!-- RESULTADO_EXPIRACION -->
+| Momento | Hora local (UTC) | `Date` servidor | Resultado real |
+|---|---|---|---|
+| Antes de expirar | `03:01:26.245Z` | `03:01:24Z` | `200`, id 1, roles `["cliente"]` |
+| Después de expirar | `04:03:24.461Z` | `04:03:22Z` | `401`, `{"detail": "No autenticado"}`, `WWW-Authenticate: Bearer` |
+
+El resultado fue `ok=true`: el mismo token que autenticó antes de vencer deja de
+hacerlo después, con la `401` normalizada del contrato. Es una prueba de la
+expiración real del despliegue, no de una firma inválida: el token fue emitido
+por el propio MS1 y no se alteró.
 
 ## Observaciones
 
@@ -98,7 +107,8 @@ después de su `exp` (`04:00:45Z`). Solo se envió `GET /api/auth/me` con ese to
 
 ## Conclusión
 
-Pendiente del resultado de la expiración real. Lo ya comprobado: el despliegue
-emite un JWT de 60 minutos según su propio reloj, no muestra desfase de minutos
-frente al cliente y acepta el token vigente en MS1 y MS2. No se modificó código,
-no se tocó frontend y no se ejecutaron commit ni push.
+La expiración quedó validada en el ambiente desplegado: el JWT se emite con 60
+minutos de vigencia según el reloj del servidor, no muestra desfase de minutos
+frente al cliente, es aceptado mientras está vigente y se rechaza con `401`
+después de vencer. No se modificó código, no se tocó frontend y esta actualización
+del documento aún no se subió a la rama.

@@ -67,10 +67,11 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    # Se dropean por el nombre final ya prefijado por la convención.
-    op.drop_constraint("ck_cliente_usuario_id_positivo", "cliente", type_="check")
-    op.drop_constraint("ck_vehiculo_km_no_negativo", "vehiculo", type_="check")
-    op.drop_constraint("ck_vehiculo_anio_valido", "vehiculo", type_="check")
-    op.drop_constraint("ck_vehiculo_patente_formato", "vehiculo", type_="check")
+    # Se dropean por el nombre final ya prefijado por la convención; op.f()
+    # evita que la convención ck_%(table_name)s_ lo vuelva a prefijar.
+    op.drop_constraint(op.f("ck_cliente_usuario_id_positivo"), "cliente", type_="check")
+    op.drop_constraint(op.f("ck_vehiculo_km_no_negativo"), "vehiculo", type_="check")
+    op.drop_constraint(op.f("ck_vehiculo_anio_valido"), "vehiculo", type_="check")
+    op.drop_constraint(op.f("ck_vehiculo_patente_formato"), "vehiculo", type_="check")
     op.drop_index("uq_vehiculo_patente", table_name="vehiculo")
     op.create_unique_constraint("uq_vehiculo_patente", "vehiculo", ["patente"])

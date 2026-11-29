@@ -59,7 +59,7 @@ Recomendaciones:
 | `GATEWAY_TIMEOUT_ARCHIVOS_SECONDS` | `60.0` | Subidas de evidencia |
 | `GATEWAY_MAX_BODY_BYTES` | `1048576` | 1 MiB para JSON |
 | `GATEWAY_MAX_BODY_ARCHIVOS_BYTES` | `12582912` | 12 MiB para evidencias |
-| `GATEWAY_HEALTH_TIMEOUT_SECONDS` | `2.0` | Health de servicios |
+| `GATEWAY_HEALTH_TIMEOUT_SECONDS` | `5.0` | Health de servicios |
 
 > La Gateway **no** recibe el JWT compartido ni las DSN. Solo enruta.
 

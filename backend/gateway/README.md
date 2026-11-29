@@ -213,9 +213,9 @@ uvicorn gateway.main:app --reload --port 8000
 - `GET /api/health` — responde solo por la Gateway, sin consultar a los
   microservicios (punto público; no puede depender de que estén arriba).
 - `GET /api/health/servicios` — consulta `/health/db` de los cuatro
-  microservicios en paralelo con el cliente HTTPX compartido y un timeout corto
-  por servicio (`GATEWAY_HEALTH_TIMEOUT_SECONDS`, 2 s por defecto): un servicio
-  caído no bloquea la respuesta agregada.
+  microservicios en paralelo con el cliente HTTPX compartido y un timeout por
+  servicio (`GATEWAY_HEALTH_TIMEOUT_SECONDS`, 5 s por defecto): tolera el arranque
+  en frío de la base sin bloquear la respuesta agregada.
 
 ```json
 {
@@ -265,7 +265,7 @@ Referencia completa (incluye MS1..MS4, MinIO, frontend y quién llama a quién):
 | `GATEWAY_RETRY_AFTER_SECONDS` | `5` | Valor de `Retry-After` en los `502`, `503` y `504` de la Gateway |
 | `GATEWAY_MAX_BODY_BYTES` | `1048576` | Límite de body (bytes) para los prefijos JSON (1 MiB); superarlo responde `413` |
 | `GATEWAY_MAX_BODY_ARCHIVOS_BYTES` | `12582912` | Límite de body (bytes) para `evidencias` (12 MiB: foto de 10 MB + margen del multipart) |
-| `GATEWAY_HEALTH_TIMEOUT_SECONDS` | `2.0` | Timeout por servicio en `GET /api/health/servicios` |
+| `GATEWAY_HEALTH_TIMEOUT_SECONDS` | `5.0` | Timeout por servicio en `GET /api/health/servicios` |
 | `GATEWAY_CORS_ORIGINS` | `http://localhost:5173` | Orígenes permitidos (coma o JSON) |
 | `GATEWAY_CORS_ALLOW_CREDENTIALS` | `true` | Permite cookies/Authorization cross-origin |
 

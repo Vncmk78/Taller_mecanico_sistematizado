@@ -164,6 +164,43 @@ def test_lista_vacia_no_pasa_como_detalle_verificado():
         assert prueba.omitidas == 1
 
 
+def test_main_evita_falsos_fallos_en_consola_cp1252(monkeypatch):
+    class SalidaCp1252:
+        def __init__(self):
+            self.codificacion = "cp1252"
+
+        def reconfigure(self, *, encoding):
+            self.codificacion = encoding
+
+        def write(self, texto):
+            texto.encode(self.codificacion)
+
+        def flush(self):
+            pass
+
+        def isatty(self):
+            return False
+
+    salida = SalidaCp1252()
+    monkeypatch.setattr(sys, "stdout", salida)
+    monkeypatch.setattr(sys, "argv", ["prueba_integracion_app.py", "--gateway", "https://api.example"])
+    for rol in app.ROLES:
+        prefijo = f"APP_TEST_{rol.upper()}"
+        monkeypatch.setenv(f"{prefijo}_EMAIL", rol)
+        monkeypatch.setenv(f"{prefijo}_PASSWORD", "clave-local")
+
+    cliente_real = httpx.Client
+    transporte = httpx.MockTransport(respuestas)
+    monkeypatch.setattr(
+        app.httpx,
+        "Client",
+        lambda **kwargs: cliente_real(base_url=kwargs["base_url"], transport=transporte),
+    )
+
+    assert app.main() == 0
+    assert salida.codificacion == "utf-8"
+
+
 @pytest.mark.parametrize("servicio,modulo", iniciar_servicio.MODULOS.items())
 def test_arranque_separa_servicios(servicio, modulo):
     args = iniciar_servicio.comando({"SGTM_SERVICIO": servicio, "PORT": "8080"})

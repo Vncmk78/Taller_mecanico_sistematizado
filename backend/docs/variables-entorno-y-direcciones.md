@@ -128,7 +128,7 @@ Convención: cada componente lee solo las variables con **su prefijo**
 | `GATEWAY_TIMEOUT_ARCHIVOS_SECONDS` | `60.0` | read/write del prefijo `evidencias` |
 | `GATEWAY_MS1_TIMEOUT_SECONDS` … `GATEWAY_MS4_TIMEOUT_SECONDS` | vacío | read/write propio del servicio; prioridad sobre los anteriores (recomendado 10 / 15 / 15 / 60) |
 | `GATEWAY_RETRY_AFTER_SECONDS` | `5` | Cabecera `Retry-After` de los `502/503/504` de la Gateway |
-| `GATEWAY_HEALTH_TIMEOUT_SECONDS` | `2.0` | Timeout por comprobación en `/api/health/servicios*` |
+| `GATEWAY_HEALTH_TIMEOUT_SECONDS` | `5.0` | Timeout por comprobación en `/api/health/servicios*` |
 | `GATEWAY_MAX_BODY_BYTES` | `1048576` | Límite de body de los prefijos JSON (1 MiB) |
 | `GATEWAY_MAX_BODY_ARCHIVOS_BYTES` | `12582912` | Límite de body de `evidencias` (12 MiB) |
 | `GATEWAY_CORS_ORIGINS` | `http://localhost:5173,http://localhost:8000` | Orígenes permitidos (CSV o JSON) |

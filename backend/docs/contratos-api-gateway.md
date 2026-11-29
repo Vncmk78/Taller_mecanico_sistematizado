@@ -216,7 +216,7 @@ de la Gateway esté vivo:
 ### GET `/api/health/servicios`
 
 Consulta `/health/db` de los cuatro microservicios en paralelo con un timeout
-de `GATEWAY_HEALTH_TIMEOUT_SECONDS` (2 s por defecto) por servicio. `200` si
+de `GATEWAY_HEALTH_TIMEOUT_SECONDS` (5 s por defecto) por servicio. `200` si
 todos responden; `503` si al menos uno no lo está. Toda respuesta trae
 `Cache-Control: no-store`. El body no expone URLs internas.
 

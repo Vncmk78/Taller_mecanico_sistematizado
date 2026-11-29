@@ -1,4 +1,4 @@
-﻿"""Diagnóstico de migraciones de MS1-MS4 sobre bases descartables (semana 11).
+"""Diagnóstico de migraciones de MS1-MS4 sobre bases descartables (semana 11).
 
 Uso, desde backend/, con el ambiente de pruebas levantado
 (python scripts/ambiente_pruebas.py infra):

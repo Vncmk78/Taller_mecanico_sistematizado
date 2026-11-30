@@ -80,11 +80,16 @@ Recomendaciones:
 | `MS1_MS3_EVENT_SHARED_SECRET` | `<SECRETO>` | Igual que en MS3 |
 | `MS1_MS2_URL` | `http://ms2-kuberoapp` | Para resolver destinatarios |
 | `MS1_MS2_NOTIFICATION_SECRET` | `<SECRETO>` | Igual que en MS2 |
-| `MS1_NOTIFICATION_WORKER_ENABLED` | `false` | **Correo desactivado** (no hay SMTP) |
+| `MS1_NOTIFICATION_WORKER_ENABLED` | `true` en Producción | Habilita el procesamiento de las entregas por canal. En local el valor por defecto es `false`. |
+| `MS1_SMTP_HOST` | `smtp.gmail.com` | Servidor de correo |
+| `MS1_SMTP_PORT` | `587` | Puerto SMTP con STARTTLS |
+| `MS1_SMTP_MODO` | `starttls` | Cifra la conexión antes de autenticar |
+| `MS1_SMTP_USUARIO` | `<REMITENTE>` | Cuenta de correo del equipo |
+| `MS1_SMTP_REMITENTE` | `<REMITENTE>` | Dirección que aparece como remitente |
+| `MS1_SMTP_CLAVE` | `<SECRETO>` | Contraseña de aplicación guardada en Kubero |
 
-> Si en el futuro se habilita correo, agregar `MS1_SMTP_HOST`, `MS1_SMTP_PORT`,
-> `MS1_SMTP_USUARIO`, `MS1_SMTP_CLAVE`, `MS1_SMTP_REMITENTE`, `MS1_SMTP_MODO` y
-> poner `MS1_NOTIFICATION_WORKER_ENABLED=true`.
+Al habilitar el worker, MS1 también puede procesar las entregas pendientes
+de la cola. Revisar sus estados antes de cambiar esa configuración.
 
 ---
 

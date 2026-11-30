@@ -337,7 +337,11 @@ MinIO. **Hay que respaldar ambos** para poder recuperar una evidencia completa.
 1. Confirmar `MS2_EVENT_WORKER_ENABLED=true` y `MS3_EVENT_WORKER_ENABLED=true`.
 2. Revisar logs de MS2/MS3: ¿hay errores de outbox?
 3. Confirmar que los secretos de eventos coinciden entre MS1 y el emisor.
-4. Recordar que el correo está desactivado; la bandeja interna sí debe funcionar.
+4. Si el aviso aparece en la bandeja y falta el correo, revisar las entregas
+   en `GET /api/notificaciones/{notificacion_id}/entregas` con la cuenta del
+   destinatario. `aceptada` confirma la aceptación del proveedor. Si sigue
+   `pendiente` o `fallida`, verificar el worker y la configuración de
+   [SMTP en MS1](03-variables-entorno.md#3-ms1--autenticación-y-usuarios).
 
 ### MinIO responde `307` en la raíz
 

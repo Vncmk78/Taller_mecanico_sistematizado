@@ -1,143 +1,76 @@
 # Notas de traspaso: reglas y casos límite
 
-Grupo 10 · Taller de Integración II · SCRUM-688 · 23-10-2026
+Grupo 10 · Taller de Integración II · Actualización SCRUM-733 · 23-11-2026
 
-Este resumen sirve para orientar la continuidad del backend y las pruebas. La
-fuente funcional sigue siendo `Sistematizacion.docx`; ante dudas, contrastar
-este resumen con esa sistematización y con el contrato vigente. No usar estas
-notas para habilitar por sí solas una ruta bloqueada.
+Guía breve para mantener o demostrar los flujos de vehículos y órdenes.
+Complementa la documentación de [SCRUM-728][728]. Para las reglas
+funcionales, consultar la sistematización final, en especial §4.7 para
+capacidad.
 
-## Arquitectura y responsabilidades
+## Preparar la comprobación local
 
-- La solución conserva cuatro microservicios y una API Gateway. Web y móvil
-  consumen la Gateway, nunca los servicios directamente.
-- MS1 autentica y administra usuarios/roles; también aloja notificaciones.
-- MS2 administra perfiles de cliente, vehículos, ingresos físicos, órdenes,
-  asignaciones, estados, historiales y capacidades.
-- MS3 administra presupuestos/versiones, repuestos, proveedores e inventario.
-- MS4 administra metadatos y archivos de evidencias.
-- Cada servicio mantiene su propia base PostgreSQL. Las referencias entre
-  servicios son identificadores y contratos API, no claves foráneas cruzadas.
-- Los roles son `cliente`, `mecanico` y `administrador`; una cuenta puede tener
-  varios. El registro público solo concede `cliente`; roles internos requieren
-  administración.
+Levantar el [ambiente desechable](ambiente-pruebas.md#primera-vez) con
+PostgreSQL 16 y migraciones de Alembic. Usar datos sintéticos, JWT de Cliente,
+Mecánico y Administrador, y los IDs que devuelva la Gateway. Para comprobar
+visibilidad y reasignación, preparar dos clientes y dos mecánicos. Para el caso
+de cupo diario, empezar con una jornada sin ingresos de prueba.
 
-Referencias: [`contratos-api-gateway.md`](contratos-api-gateway.md),
-[`matriz-autorizacion-roles.md`](matriz-autorizacion-roles.md) y
-[`modelo-evidencias.md`](modelo-evidencias.md).
+Las llamadas públicas pasan por la Gateway. MS1 gestiona identidad y avisos,
+MS2 gestiona vehículos, ingresos y órdenes, MS3 gestiona presupuestos e
+inventario y MS4 gestiona evidencia multimedia. Cada servicio usa su propia
+base. El [contrato de la Gateway](contratos-api-gateway.md), la
+[matriz de roles](matriz-autorizacion-roles.md) y el
+[ciclo completo](ciclo-completo-orden.md) contienen los cuerpos y las respuestas.
 
-## Estados y reglas que deben preservarse
+## Reglas y comprobaciones
 
-La orden tiene ocho estados oficiales:
+| Caso | Regla | Cómo comprobarla | Evidencia local y detalle |
+| --- | --- | --- | --- |
+| Roles y visibilidad | Cliente ve sus vehículos y órdenes, Mecánico ve sus asignaciones y Administrador tiene alcance global. Los roles de lectura se acumulan. Decidir un presupuesto exige que el actor sea el Cliente propietario. | Registrar un vehículo como Cliente y consultar vehículo, orden e historiales con el dueño, otro cliente, el mecánico asignado y un administrador. Una lectura por ID fuera de alcance devuelve `404`. Verificar que el Mecánico usa el listado de vehículos asignados. | [SCRUM-727][727] · [Vehículos](contratos-api-gateway.md#vehículos-ms2) · [Órdenes](contratos-api-gateway.md#órdenes-de-trabajo-ms2). |
+| Una orden activa por vehículo | La orden nace en `Recibido` (1), con historial inicial. Se admite una sola orden activa por vehículo. `Entregado` (7) y `Cancelado` (8) son terminales. | Crear una orden con el Administrador (`201`) y repetir el alta para el mismo vehículo mientras siga activa (`409`). Consultar el historial del vehículo y confirmar que permanece una sola orden. | [SCRUM-727][727] · [Regla y migración](orden-activa-por-vehiculo.md). |
+| Cupo diario de ingresos | Se cuentan ingresos físicos nuevos en la jornada local del taller. Cancelar conserva el cupo usado. Otra atención puede reutilizar un ingreso todavía abierto. | Como Administrador, fijar 4 en `ingresos-diarios` y usar cinco vehículos. Los tres primeros y el cuarto devuelven `201`; el quinto devuelve `409`. Tras cancelar una orden, crear otra para ese vehículo con el ingreso abierto y verificar que se conserva `ingreso_id` y el consumo sigue en 4. | [SCRUM-731][731] · [Preparación y capacidad](ciclo-completo-orden.md#preparación-de-una-atención). |
+| Capacidad y reasignación | Cada mecánico ocupa cupo por las órdenes que tiene asignadas en estados 1 a 6. La primera asignación pasa de 1 a 2. Reasignar traslada la carga y conserva el estado. `Listo` retiene el cupo; entregar o confirmar la cancelación lo libera. | Con máximo 4 y cinco órdenes distintas, las primeras cuatro asignaciones devuelven `200`; la quinta y la reasignación a un destino lleno devuelven `409`. Mover una orden a otro mecánico con cupo y comparar cargas e historial de asignación. Con dos peticiones simultáneas para el último cupo, verificar un `200`, un `409` y carga final 4. | [SCRUM-731][731] · [Matriz de transiciones](maquina-estados-ordenes.md#5-matriz-de-transiciones-y-evidencia). |
+| Aprobación con y sin stock | Enviar el primer presupuesto lleva a estado 3. La aprobación con stock libre suficiente compromete unidades y lleva a `En reparación` (5). Con faltantes queda en `Esperando repuestos` (4), sin reserva parcial. | Aprobar como Cliente propietario en dos órdenes con stock preparado para cada caso. Para la segunda, confirmar disponibilidad como Administrador: con faltantes devuelve `409`; después de reponer debe aplicar 4 → 5. Repetir y comprobar que reserva e historial aparecen una sola vez. | [SCRUM-724][724] · [SCRUM-731][731] (ruta sin stock y reanudación) · [Recorrido normal y alternativa](ciclo-completo-orden.md#recorrido-normal-y-alternativa-de-espera). |
+| Finalización y entrega | El Mecánico asignado marca `Listo` (6) desde 5. El Administrador confirma la entrega física, pasa a 7 y cierra el ingreso. | Intentar entregar antes de 6 (`409`). Completar y entregar desde 6 (`200`). Comparar el estado del detalle, la última transición y PostgreSQL. Repetir la entrega y comprobar que conserva fecha, responsable e historial. | [SCRUM-724][724] · [SCRUM-727][727] · [Ciclo completo](ciclo-completo-orden.md#recorrido-normal-y-alternativa-de-espera). |
+| Rechazo del primer presupuesto | El Cliente propietario puede cancelar desde el estado 3 mediante el rechazo inicial con motivo y confirmación. | Enviar el primer presupuesto y rechazarlo con `confirmar_cancelacion: true`. Verificar una sola transición 3 → 8 y una notificación vinculada a la orden tras reintentar. El motivo queda en la decisión de MS3 y se aplica al historial de MS2. | [SCRUM-730][730] · [Rechazo y cancelación](ciclo-completo-orden.md#rechazo-inicial-y-cancelación-independiente). |
+| Cancelación solicitada y confirmada | En estados 1, 2 o 3, sin aprobación inicial persistida, solicita el Cliente propietario y confirma el Administrador. La solicitud deja el estado intacto. La devolución física posterior conserva `Cancelado`. | Solicitar con motivo (`201`), consultar pendientes, confirmar (`200`) y reintentar. Comparar estado anterior, actor, fecha, motivo e historial. Comprobar una sola transición a 8 y una notificación vinculada. | [SCRUM-730][730] · [Rechazo y cancelación](ciclo-completo-orden.md#rechazo-inicial-y-cancelación-independiente). |
+| Historial y auditoría | MS2 guarda estado e historial juntos. Un rechazo de cupo o capacidad preserva los datos de negocio y deja una auditoría propia. | Consultar historial de orden y de vehículo. Para un `409` por capacidad, comparar orden, estado y asignación antes y después. En la base local de MS2, consultar `historial_validacion_cupo_ingreso` o `historial_validacion_capacidad_mecanico` para ver motivo, actor, fecha, uso y límite. | [SCRUM-727][727] · [SCRUM-731][731] · [Historial, actor y atomicidad](maquina-estados-ordenes.md#35-historial-actor-y-atomicidad). |
 
-| Código | Estado |
-|---:|---|
-| 1 | Recibido |
-| 2 | Esperando diagnóstico |
-| 3 | Esperando aprobación de presupuesto |
-| 4 | Esperando repuestos |
-| 5 | En reparación |
-| 6 | Listo |
-| 7 | Entregado |
-| 8 | Cancelado |
+Para el diagnóstico de cancelación, el `X-Request-ID` acompañó la llamada
+síncrona Gateway → MS2 → MS3 → MS2. Con MS3 detenido, el ID de la respuesta
+`503` permitió localizar el fallo de conexión en MS2. Para el aviso asíncrono,
+usar el `orden_id` de la orden y el `evento_id` que une la outbox de MS2 con
+la notificación en MS1. La outbox carece del `request_id` original.
+[Evidencia de correlación][723].
 
-La decisión de una versión de presupuesto y la revisión de una solicitud de
-nueva atención son estados separados; no se agregan al catálogo de la orden.
+## Pendientes y alcance del traspaso
 
-Reglas de transición comprobadas/documentadas:
+- **Capacidad para la demostración.** El perfil congelado usa 4 ingresos
+  diarios y 4 órdenes activas por mecánico. Inicia con tres ingresos y deja
+  libre el cupo de DEMO09 para el ejercicio en vivo.
+  [Perfil compacto](datos-demostracion.md#perfil-compacto-de-demostración-scrum-732) ·
+  [SCRUM-694][694] · [SCRUM-731][731].
+- **Liberación del compromiso manual.** Antes de la primera aprobación,
+  comprometer manualmente una unidad y cancelar por cualquiera de las dos
+  rutas. La unidad sigue comprometida tras cancelar y tras el reintento.
+  Una operación posterior de presupuesto que detecta la orden cerrada
+  devuelve `409` y registra una única liberación, sin modificar el stock
+  físico. Confirmar cuándo debería liberarse antes de cambiar la lógica.
+  [Reproducción y seguimiento en SCRUM-642][642] · [Validación de las rutas][730].
+- **Integración y despliegue.** Para repetir las pruebas que modifican datos,
+  usa un entorno aislado. Comprueba Swagger, migraciones, salud y valores
+  efectivos en el ambiente que corresponda. Para verificar OpenAPI, compara
+  el JSON publicado con el del commit desplegado según
+  [SCRUM-665][665] y el [procedimiento de traspaso](versionado-contrato-openapi.md#verificación-local-y-traspaso-a-despliegue-scrum-728).
+  El [guion de demo](../../docs/14-swagger-despliegue-y-demo.md) reúne la evidencia
+  publicada por el equipo.
 
-- La creación requiere que el Administrador confirme el ingreso físico; crea la
-  orden en `Recibido` y su historial inicial en la misma transacción.
-- La primera asignación válida del Administrador cambia `Recibido` a
-  `Esperando diagnóstico`. La reasignación posterior conserva el estado y deja
-  trazabilidad del responsable anterior, el nuevo y el Administrador.
-- El envío del primer presupuesto lleva a `Esperando aprobación de presupuesto`.
-  La primera aprobación se valida en MS3: una instantánea de stock insuficiente
-  deriva a `Esperando repuestos`; una suficiente deriva a `En reparación`.
-  Esa instantánea no reserva unidades ni verifica disponibilidad más adelante.
-- Un rechazo inicial del Cliente antes de cualquier aprobación puede cancelar
-  por el flujo específico de decisión, con motivo e historial. No equivale a la
-  solicitud independiente de cancelación.
-- Solo el Mecánico asignado puede declarar `Listo` mediante la operación actual;
-  hoy no se verifica que toda la labor autorizada esté efectivamente terminada.
-- `Entregado` y `Cancelado` son terminales. Una orden terminal no se reabre.
-- Estado e historial se guardan atómicamente en MS2. Los rechazos no escriben
-  una transición falsa ni una fila de historial.
-
-## Límites de capacidad
-
-- Son límites independientes el cupo de ingresos físicos por jornada y el
-  máximo de órdenes activas por Mecánico. Ambos son configurables por un
-  Administrador; la sistematización no fija valores universales.
-- Solo un nuevo ingreso físico consume cupo diario. Reasignar, atender al día
-  siguiente o cancelar no crea otro ingreso ni devuelve el cupo ya usado.
-- Si el vehículo sigue dentro del taller, otra orden de atención debe reutilizar
-  el ingreso abierto según la regla de la sistematización.
-- La capacidad del Mecánico cuenta órdenes asignadas que no estén `Entregado` ni
-  `Cancelado`. Una orden `Recibido` sin responsable no ocupa capacidad. La
-  reasignación libera carga del responsable anterior y carga al nuevo.
-- Una reducción por debajo del uso actual no cancela ni desasigna órdenes; se
-  informa la situación y se rechazan aumentos que excedan el nuevo límite.
-- La configuración local que se observó para ingresos diarios fue 4. Es un
-  valor del entorno de desarrollo; no convertirlo en requisito de negocio ni
-  asumir que está aplicado en otros entornos.
-
-## Autorización y privacidad
-
-- Cada microservicio valida el JWT y autoriza por rol y recurso; la Gateway enruta
-  y no reemplaza esos controles.
-- Cliente: solo ve órdenes de sus vehículos. Mecánico: solo órdenes asignadas a
-  su usuario. Administrador: alcance global sobre órdenes.
-- Para proteger la existencia de recursos ajenos, una consulta de orden fuera
-  del alcance del Cliente/Mecánico responde `404`, igual que una orden inexistente.
-- Un usuario multirrol acumula alcances; no se intersectan.
-- Un motivo no sustituye la autorización, la solicitud formal o una precondición
-  de negocio. No permitir que un PATCH genérico evada una operación específica.
-
-## Flujos deliberadamente incompletos
-
-El PATCH genérico debe seguir rechazando estos casos hasta implementar su
-operación de dominio y contrato, con actor, precondiciones, idempotencia e
-historial definidos:
-
-- `Esperando repuestos` → `En reparación`: falta un evento verificado entre MS3
-  y MS2; hay que definir actor y cómo se consideran unidades comprometidas o
-  reservadas. La aprobación inicial no cubre esta transición posterior.
-- `Listo` → `Entregado`: falta registrar la entrega física, Administrador,
-  fecha/hora y estado/historial juntos. Devolver un vehículo cancelado no lo
-  convierte en `Entregado`.
-- Cancelación independiente solicitada por el Cliente y confirmada por el
-  Administrador: falta verificar ausencia de aprobación previa en MS3 y guardar
-  la confirmación e historial. El rechazo inicial de presupuesto sí usa otro
-  flujo específico.
-- Finalización del trabajo: la ruta actual permite al Mecánico asignado marcar
-  `Listo`, pero falta acordar cómo probar que se completó el alcance autorizado.
-- Notificaciones y eventos: la sistematización ubica notificaciones en MS1 y
-  exige destinatarios autorizados, persistencia y resultado por canal. El
-  contrato, autenticación servicio-a-servicio, catálogo de eventos y política de
-  reintentos aún requieren acuerdo. No introducir broker, payload ni endpoint
-  por inferencia.
-
-La máquina de estados documenta evidencia, endpoints y rechazos exactos en
-[`maquina-estados-ordenes.md`](maquina-estados-ordenes.md). Para notificaciones,
-ver [`estudio-eventos-notificaciones.md`](estudio-eventos-notificaciones.md).
-
-## Verificación y entorno local
-
-- Regresión de vehículos, órdenes, asignaciones e historial ejecutada el
-  2026-10-23: 214 pruebas pasaron; hubo 9 advertencias deprecadas de
-  Starlette/httpx y de la constante HTTP 422.
-- La integración local ha tenido Gateway, MS1, MS2 y MS3 disponibles; MS4 y
-  MinIO no estaban activos en la última comprobación. Para una prueba que
-  requiera evidencias multimedia, levantar y verificar también MS4 y MinIO.
-- Las pruebas de MS3 con PostgreSQL usan transacciones revertidas. No limpiar
-  datos persistentes de una base compartida sin identificar su origen.
-
-## Siguiente paso para trabajo pendiente
-
-Antes de habilitar una transición incompleta, contrastar el requisito con la
-sistematización, acordar actor y precondiciones con el equipo, definir el
-contrato entre servicios, y agregar pruebas de autorización, concurrencia,
-idempotencia, atomicidad y ausencia de escrituras en rechazos. Mantener el
-backend alineado con la API Gateway y no cambiar la arquitectura de cuatro
-microservicios.
+[723]: https://taller-mecanico-sistematizado.atlassian.net/browse/SCRUM-723?focusedCommentId=10099
+[724]: https://taller-mecanico-sistematizado.atlassian.net/browse/SCRUM-724?focusedCommentId=10098
+[727]: https://taller-mecanico-sistematizado.atlassian.net/browse/SCRUM-727?focusedCommentId=10104
+[728]: https://taller-mecanico-sistematizado.atlassian.net/browse/SCRUM-728?focusedCommentId=10103
+[730]: https://taller-mecanico-sistematizado.atlassian.net/browse/SCRUM-730?focusedCommentId=10101
+[731]: https://taller-mecanico-sistematizado.atlassian.net/browse/SCRUM-731
+[642]: https://taller-mecanico-sistematizado.atlassian.net/browse/SCRUM-642?focusedCommentId=10102
+[694]: https://taller-mecanico-sistematizado.atlassian.net/browse/SCRUM-694
+[665]: https://taller-mecanico-sistematizado.atlassian.net/browse/SCRUM-665

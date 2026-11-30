@@ -95,3 +95,33 @@ Si el frontend cambia lo que lee o envía, se actualiza
 `gateway/contratos/consumo_web.py` en el mismo cambio. Si una diferencia se
 corrige, su prueba pasa a XPASS: hay que quitarla de `_DIFERENCIAS_WEB` y
 marcarla «Corregida» en este documento.
+
+## Revisión del contrato 3.1.0 (SCRUM-728)
+
+Las observaciones D-05 a D-10 se obtuvieron en la revisión local
+`f2286c9346d1738029a403185acfa230bdbaeb9a`. Se comparó el OpenAPI de la
+Gateway local con los esquemas nativos y se realizaron comprobaciones HTTP
+en proceso, con SQLite aislado. Para comprobar el entorno publicado, usa el
+[procedimiento de comparación](versionado-contrato-openapi.md#verificación-local-y-traspaso-a-despliegue-scrum-728)
+con el SHA de ese entorno y consulta la
+[evidencia de SCRUM-665](../../docs/evidencia/2026-11-28-verificacion-openapi.md).
+
+| ID | Ubicación en OpenAPI 3.1.0 | Implementación y evidencia local | Impacto |
+|---|---|---|---|
+| **D-05** | [Confirmación de cancelación](openapi/sgtm-gateway-3.1.0.json), `POST /api/ordenes/{orden_id}/cancelacion/confirmacion`, `responses` | [MS2, `confirmar_cancelacion()`](../services/ms2_taller/routers/ordenes.py) recibe `orden_id: int`. Con JWT Administrador, un segmento `invalido` devuelve `422` con `detail[0].loc = ["path", "orden_id"]`, y la Gateway lo reenvía. El OpenAPI de la Gateway omite ese estado. | Swagger o un cliente generado pueden tratar el error como respuesta sin tipar. |
+| **D-06** | [Alta de orden](openapi/sgtm-gateway-3.1.0.json), `POST /api/ordenes`, `responses` | El [proxy](../gateway/routers/proxy.py) devuelve `400 ERROR_HTTP` con `Content-Length` no numérico y `413 CUERPO_DEMASIADO_GRANDE` cuando el cuerpo JSON excede 1 MiB. Los dos se reprodujeron antes de llegar a MS2 y faltan en las respuestas de alta de orden del JSON. | El manejo de errores de transporte debe contemplarlos aunque la operación de Swagger no los enumere. |
+| **D-07** | `requestBody.content.application/json.schema` de [entrega](openapi/sgtm-gateway-3.1.0.json), [modificación](openapi/sgtm-gateway-3.1.0.json) y [nueva versión](openapi/sgtm-gateway-3.1.0.json) | Gateway y los servicios declaran un cuerpo opcional. Los esquemas nativos usan `anyOf` con objeto o `null`: [entrega en MS2](../services/ms2_taller/routers/ordenes.py), [versiones y modificaciones en MS3](../services/ms3_presupuestos/routers/presupuestos.py). La Gateway publica solo el esquema del objeto. HTTP con JSON `null` llegó a la búsqueda de un ID inexistente y devolvió `404` en los tres casos. | Para un cliente ajustado a 3.1.0, omitir el cuerpo o enviar un objeto válido. |
+| **D-08** | [Cambio de estado](openapi/sgtm-gateway-3.1.0.json), `PATCH /api/ordenes/{orden_id}/estado`, descripción | La descripción menciona bloqueos con fórmulas como «hasta verificar disponibilidad». Las operaciones específicas ya existen. `cambiar_estado_orden()` en [MS2](../services/ms2_taller/services/ordenes.py) permite `5 → 6` al Mecánico asignado y rechaza los pares reservados a otras operaciones, aunque su precondición se cumpla. | En la demo, invocar la ruta específica de disponibilidad, entrega, rechazo o confirmación de cancelación. |
+| **D-09** | `responses` de [disponibilidad](openapi/sgtm-gateway-3.1.0.json), [solicitud de cancelación](openapi/sgtm-gateway-3.1.0.json) y [confirmación](openapi/sgtm-gateway-3.1.0.json) | En disponibilidad, el [router MS3](../services/ms3_presupuestos/routers/inventario.py) devuelve `409` con `detail.faltantes` si hay stock insuficiente y `503` con `detail.clave_operacion` y `detail.reintento` si queda pendiente la aplicación. Se comprobaron ambas formas por Gateway con fallos controlados. En cancelación, los [routers MS2](../services/ms2_taller/routers/ordenes.py) pueden devolver `503 {"detail":"No fue posible verificar MS3"}`, confirmado también en las pruebas de cancelación. El `409` de disponibilidad publica `ErrorDetalle`, que admite texto o lista, y los tres `503` publican solo `GatewaySaturada`. | El cliente debe admitir un `detail` objeto en disponibilidad y distinguir el `503` del servicio del `503` de saturación. |
+| **D-10** | [Asignación](openapi/sgtm-gateway-3.1.0.json), `PUT /api/ordenes/{orden_id}/mecanico`, esquema del `503` | Al inducir un `PoolTimeout` en el [proxy](../gateway/routers/proxy.py), la respuesta `GATEWAY_SATURADA` validó por separado contra `ErrorDetalle` y `ErrorRespuesta`. La unión `oneOf` de la operación exige que valide una sola rama. | Un validador estricto puede rechazar un `503` de saturación que la Gateway sí emite. |
+
+`scripts/revisar_openapi.py` revisó 91 operaciones y reportó tres diferencias
+de campos del cuerpo en las rutas de D-07. Su función
+[`resolver()`](../scripts/revisar_openapi.py) no entra en `anyOf`.
+Al seleccionar la rama de objeto coinciden los campos de cada pareja:
+`observacion`, `items` y `copiar_de` e `items`, respectivamente.
+La diferencia confirmada es la nulabilidad explícita del cuerpo.
+
+Estas observaciones se conservan como evidencia para el traspaso. SCRUM-728
+actualiza las guías Markdown. El JSON publicado, los generadores y las rutas
+quedan en 3.1.0.

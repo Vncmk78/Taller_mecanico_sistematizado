@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
+from services.ms3_presupuestos.routers.eventos_ordenes import router as router_eventos_ordenes
 from services.ms3_presupuestos.routers.inventario import router as router_inventario
 from services.ms3_presupuestos.routers.presupuestos import router as router_presupuestos
 from services.ms3_presupuestos.routers.proveedores import router as router_proveedores
@@ -27,6 +28,7 @@ from services.ms3_presupuestos.routers.repuestos import router as router_repuest
 
 ROUTERS: list[APIRouter] = [
     router_presupuestos, router_repuestos, router_proveedores, router_inventario,
+    router_eventos_ordenes,
 ]
 
 __all__ = ["ROUTERS"]

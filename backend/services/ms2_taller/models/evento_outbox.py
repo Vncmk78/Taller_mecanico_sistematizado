@@ -12,7 +12,7 @@ from services.ms2_taller.db import Base
 
 
 class EventoOutbox(Base):
-    """Evento pendiente para publicar a MS1 sin perder la atomicidad del dominio."""
+    """Evento pendiente para publicar a un receptor en otro servicio."""
 
     __tablename__ = "evento_outbox"
     __table_args__ = (

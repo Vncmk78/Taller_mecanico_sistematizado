@@ -10,6 +10,7 @@ import os
 import threading
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 
 import pytest
@@ -22,7 +23,10 @@ from sqlalchemy.orm import sessionmaker
 
 from services.ms2_taller.models import HistorialAsignacion, HistorialEstado, OrdenTrabajo
 from services.ms2_taller.services import ordenes as servicio_ordenes
-from services.ms3_presupuestos.models import DecisionPresupuesto, VersionPresupuesto
+from services.ms3_presupuestos.models import DecisionPresupuesto, Repuesto, VersionPresupuesto
+from services.ms3_presupuestos.persistencia import ConflictoDeDatos, UnidadDeTrabajo
+from services.ms3_presupuestos.schemas.inventario import MovimientoCrear
+from services.ms3_presupuestos.services import inventario, presupuestos, reservas
 from shared.auth import NombreRol
 from test_ordenes_api import _crear_orden, _crear_vehiculo
 from test_decisiones_presupuesto_integracion import (
@@ -38,6 +42,7 @@ from test_decisiones_presupuesto_integracion import (
     test_aprobacion_historica_sin_snapshot_no_inventa_stock as comprobar_historica,
     test_ms2_sin_confirmacion_de_propiedad_no_deja_decision_guardada as comprobar_ms2_anterior,
     test_cancelacion_integrada_solicita_confirma_y_reintenta_sin_duplicados as comprobar_cancelacion,
+    test_cancelar_publica_y_libera_stock_aun_si_ms3_debe_reintentarse as comprobar_reintento_stock,
     test_cancelacion_rechaza_aprobacion_persistida_aunque_ms2_no_haya_avanzado as comprobar_aprobacion_cancelacion,
     test_cancelacion_sin_verificacion_ms3_conserva_solicitud_pendiente as comprobar_ms3_cancelacion,
     test_cancelacion_fallo_tras_flush_revierte_confirmacion_estado_historial_y_evento as comprobar_rollback_cancelacion,
@@ -92,6 +97,73 @@ def bases_pg():
 @pytest.fixture
 def flujo_pg(bases_pg, monkeypatch, mecanicos_validos):
     yield from preparar_flujo(monkeypatch, bases_pg.ms2, bases_pg.ms3)
+
+
+@pytest.mark.parametrize("origen,actor", [("rechazo", 42), ("confirmacion", 99)])
+def test_liberacion_automatica_reintenta_con_migraciones_reales(flujo_pg, monkeypatch, origen, actor):
+    comprobar_reintento_stock(flujo_pg, monkeypatch, origen, actor)
+
+
+@pytest.mark.parametrize("cancelacion_primero", [True, False])
+@pytest.mark.parametrize("origen_reserva", ["manual", "aprobacion"])
+def test_cancelacion_y_compromiso_concurrente_no_dejan_reserva(
+    flujo_pg, cancelacion_primero, origen_reserva,
+):
+    orden_id, repuesto_id = flujo_pg.orden_id, flujo_pg.repuesto_id
+    movimiento = MovimientoCrear(
+        repuesto_id=repuesto_id, orden_id=orden_id, tipo="compromiso",
+        cantidad=2, clave_operacion="compromiso-concurrente",
+    )
+    evento_id = uuid.uuid4()
+
+    def cancelar(uow):
+        reservas.aplicar_cancelacion(uow, orden_id, evento_id=evento_id, usuario_id=99)
+
+    def comprometer(uow):
+        if origen_reserva == "manual":
+            inventario.registrar_movimiento(uow, movimiento, usuario_id=99)
+        else:
+            presupuestos.decidir_version(
+                uow, presupuesto_id=flujo_pg.presupuesto_id, numero=1,
+                cliente_usuario_id=42, decision="aprobado", motivo=None,
+                confirmar_cancelacion=False,
+            )
+
+    siguiente = comprometer if cancelacion_primero else cancelar
+    esperando = threading.Event()
+
+    def ejecutar_en_paralelo():
+        with flujo_pg.db3() as db:
+            uow = UnidadDeTrabajo(db)
+            with uow.transaccion():
+                db.execute(text("set local lock_timeout = '5s'"))
+                esperando.set()
+                siguiente(uow)
+
+    with ThreadPoolExecutor(max_workers=1) as hilos:
+        with flujo_pg.db3() as db:
+            uow = UnidadDeTrabajo(db)
+            with uow.transaccion():
+                uow.bloquear_inventario_de_orden(orden_id)
+                futuro = hilos.submit(ejecutar_en_paralelo)
+                assert esperando.wait(5)
+                if cancelacion_primero:
+                    cancelar(uow)
+                else:
+                    comprometer(uow)
+        if cancelacion_primero:
+            with pytest.raises(ConflictoDeDatos, match="Cancelada"):
+                futuro.result(timeout=8)
+        else:
+            futuro.result(timeout=8)
+
+    with flujo_pg.db3() as db:
+        uow = UnidadDeTrabajo(db)
+        stock = inventario.estado_stock(uow, db.get(Repuesto, repuesto_id))
+        assert (stock.stock, stock.comprometido, stock.disponible) == (10, 0, 10)
+        assert [m.tipo for m in uow.movimientos.de_orden(orden_id)] == (
+            [] if cancelacion_primero else ["compromiso", "liberacion"]
+        )
 
 
 @pytest.mark.parametrize("decision,stock,esperado,motivo", [

@@ -322,6 +322,20 @@ def registrar_historial_estado(
         raise OrdenObservacionInvalidaError(
             "Toda transición a Cancelado requiere una observación o motivo no vacío"
         )
+    if estado_anterior != estado_nuevo and estado_nuevo == CANCELADO:
+        if actor_usuario_id is None:
+            raise OrdenObservacionInvalidaError("La cancelación requiere un actor")
+        evento_id = uuid4()
+        db.add(EventoOutbox(
+            evento_id=evento_id,
+            tipo="orden.cancelada",
+            payload={
+                "evento_id": str(evento_id),
+                "tipo": "orden.cancelada",
+                "orden_id": orden_id,
+                "actor_usuario_id": actor_usuario_id,
+            },
+        ))
 
     historial = HistorialEstado(
         orden_id=orden_id,

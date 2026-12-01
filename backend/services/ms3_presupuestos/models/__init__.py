@@ -29,9 +29,11 @@ from services.ms3_presupuestos.models.presupuesto import (
 )
 
 from services.ms3_presupuestos.models.evento_aviso_outbox import EventoAvisoOutbox
+from services.ms3_presupuestos.models.orden_cancelada import OrdenCancelada
 
 __all__ = [
     "EventoAvisoOutbox",
+    "OrdenCancelada",
     "Base",
     "Proveedor",
     "Repuesto",

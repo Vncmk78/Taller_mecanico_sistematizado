@@ -6,6 +6,8 @@ import type { OrderHistoryEntry } from '@/domain/entities/OrderHistory';
 import { orderService } from '@/infrastructure/api/OrderService';
 import { useOrderHistoryStore } from '@/infrastructure/stores/useOrderHistoryStore';
 import { useOrderStore } from '@/infrastructure/stores/useOrderStore';
+import { seedOrderList } from '@/test/seedOrderList';
+import { orderListScope } from '@/presentation/hooks/useOrderList';
 import { useVehicleStore } from '@/infrastructure/stores/useVehicleStore';
 import { ClientOrderDetailPage } from './ClientOrderDetailPage';
 
@@ -80,7 +82,7 @@ function renderPage() {
 
 describe('ClientOrderDetailPage: detalle de estado y seguimiento del servicio', () => {
     beforeEach(() => {
-        useOrderStore.setState({ orders: [], status: 'idle', error: null, isOffline: false });
+        useOrderStore.getState().reset();
         useOrderHistoryStore.setState({ entries: [], status: 'idle', error: null, isOffline: false });
         useVehicleStore.setState({ vehicles: [], status: 'idle', error: null, isOffline: false });
         vi.clearAllMocks();
@@ -133,7 +135,7 @@ describe('ClientOrderDetailPage: detalle de estado y seguimiento del servicio', 
     });
 
     it('sin conexión conserva el detalle y el seguimiento desde la caché', async () => {
-        useOrderStore.setState({ orders: [servicio], error: null, isOffline: false });
+        seedOrderList(orderListScope(null, 'cliente'), [servicio]);
         useOrderHistoryStore.setState({
             entries: [historialOrden101[2]],
             status: 'error',
@@ -156,7 +158,7 @@ describe('ClientOrderDetailPage: detalle de estado y seguimiento del servicio', 
     });
 
     it('un error del servidor con copia en caché conserva la orden y el seguimiento', async () => {
-        useOrderStore.setState({ orders: [servicio], error: null, isOffline: false });
+        seedOrderList(orderListScope(null, 'cliente'), [servicio]);
         vi.mocked(orderService.getOrderById).mockRejectedValue(axios500);
         vi.mocked(orderService.getOrderHistory).mockResolvedValue(historialOrden101);
 

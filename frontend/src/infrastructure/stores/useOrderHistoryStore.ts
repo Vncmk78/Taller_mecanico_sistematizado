@@ -1,37 +1,60 @@
 import { create } from 'zustand';
 import type { OrderHistoryEntry } from '@/domain/entities/OrderHistory';
 import type { OrderPort } from '@/domain/ports/OrderPort';
-import {
-    initialAsyncStatus,
-    type AsyncStatus,
-    fetchCollection,
-    replaceWhere,
-} from '@/infrastructure/stores/asyncCollection';
+import { initialAsyncStatus, type AsyncStatus, fetchCollection, replaceWhere } from './asyncCollection';
 
 interface OrderHistoryState extends AsyncStatus {
     entries: OrderHistoryEntry[];
-    fetchOrderHistory: (ordenId: string, loader: OrderPort['getOrderHistory']) => Promise<void>;
-    /**
-     * Vacía la caché al cerrar sesión: el historial incluye nombres de quienes
-     * intervinieron en la orden y no debe heredarlos otro usuario del navegador.
-     */
+    revisions: Record<string, number>;
+    fetchOrderHistory: (ordenId: string, loader: OrderPort['getOrderHistory'], reusePending?: boolean) => Promise<void>;
+    invalidate: (ordenId: string) => void;
     reset: () => void;
 }
 
-// Caché plana compartida entre portales, con la misma filosofía que
-// asyncCollection: al llegar una respuesta del servidor para una orden, se
-// reemplaza por completo su historial (fuente autoritativa de esa orden) para
-// no mezclar el historial de una orden con el de otra.
-export const useOrderHistoryStore = create<OrderHistoryState>((set) => ({
-    entries: [],
-    ...initialAsyncStatus,
+export const useOrderHistoryStore = create<OrderHistoryState>((set) => {
+    let sequence = 0;
+    const pending = new Map<string, { request: number; promise: Promise<void> }>();
 
-    fetchOrderHistory: (ordenId, loader) =>
-        fetchCollection<OrderHistoryEntry, OrderHistoryState>(
-            () => loader(ordenId),
-            set,
-            (state, fetched) => ({ entries: replaceWhere(state.entries, 'ordenId', ordenId, fetched) })
-        ),
+    return {
+        entries: [],
+        revisions: {},
+        ...initialAsyncStatus,
 
-    reset: () => set({ entries: [], ...initialAsyncStatus }),
-}));
+        fetchOrderHistory: (ordenId, loader, reusePending = false) => {
+            const existing = pending.get(ordenId);
+            if (reusePending && existing) return existing.promise;
+
+            const request = ++sequence;
+            // La lectura se inicia después de registrar su identidad para que
+            // una respuesta invalidada nunca publique entradas ni errores.
+            const promise = Promise.resolve().then(() => {
+                if (pending.get(ordenId)?.request !== request) return;
+                return fetchCollection<OrderHistoryEntry, OrderHistoryState>(
+                    () => loader(ordenId),
+                    (update) => {
+                        if (pending.get(ordenId)?.request === request) set(update);
+                    },
+                    (state, fetched) => ({
+                        entries: replaceWhere(state.entries, 'ordenId', ordenId, fetched),
+                    })
+                );
+            }).finally(() => {
+                if (pending.get(ordenId)?.request === request) pending.delete(ordenId);
+            });
+            pending.set(ordenId, { request, promise });
+            return promise;
+        },
+
+        invalidate: (ordenId) => {
+            pending.delete(ordenId);
+            set((state) => ({
+                revisions: { ...state.revisions, [ordenId]: (state.revisions[ordenId] ?? 0) + 1 },
+            }));
+        },
+
+        reset: () => {
+            pending.clear();
+            set({ entries: [], revisions: {}, ...initialAsyncStatus });
+        },
+    };
+});

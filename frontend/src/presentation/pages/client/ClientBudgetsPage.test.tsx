@@ -5,6 +5,8 @@ import type { Order } from '@/domain/entities/Order';
 import { orderService } from '@/infrastructure/api/OrderService';
 import { presupuestoService } from '@/infrastructure/api/PresupuestoService';
 import { useBudgetStore } from '@/infrastructure/stores/useBudgetStore';
+import { seedOrderList } from '@/test/seedOrderList';
+import { orderListScope } from '@/presentation/hooks/useOrderList';
 import { useOrderStore } from '@/infrastructure/stores/useOrderStore';
 import { useVehicleStore } from '@/infrastructure/stores/useVehicleStore';
 import {
@@ -56,7 +58,7 @@ function renderPage() {
 
 describe('ClientBudgetsPage: listado de presupuestos del cliente', () => {
     beforeEach(() => {
-        useOrderStore.setState({ orders: [], status: 'idle', error: null, isOffline: false, requestId: null });
+        useOrderStore.getState().reset();
         useBudgetStore.setState({ presupuestos: [], status: 'idle', error: null, isOffline: false, requestId: null });
         useVehicleStore.setState({ vehicles: [], status: 'idle', error: null, isOffline: false });
         vi.clearAllMocks();
@@ -128,7 +130,7 @@ describe('ClientBudgetsPage: listado de presupuestos del cliente', () => {
     });
 
     it('queda offline y conserva la caché de presupuestos', async () => {
-        useOrderStore.setState({ orders: [servicio('101', 3)], status: 'idle', error: null, isOffline: false });
+        seedOrderList(orderListScope(null, 'cliente'), [servicio('101', 3)]);
         useBudgetStore.setState({
             presupuestos: [mockPresupuestoPendiente],
             status: 'idle',

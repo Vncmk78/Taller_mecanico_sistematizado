@@ -89,6 +89,25 @@ describe('useOrderHistory: historial de estados de una orden', () => {
         expect(loader.mock.calls).toHaveLength(0);
     });
 
+    it('revalida una vez por orden activa y descarta un historial anterior', async () => {
+        let resolveOld!: (entries: OrderHistoryEntry[]) => void;
+        const loader = vi.fn<() => Promise<OrderHistoryEntry[]>>()
+            .mockImplementationOnce(() => new Promise((done) => { resolveOld = done; }))
+            .mockResolvedValueOnce([e1]);
+        const { result } = renderHook(() => ({
+            first: useOrderHistory('101', loader),
+            second: useOrderHistory('101', loader),
+        }));
+        await waitFor(() => expect(loader).toHaveBeenCalledTimes(1));
+
+        act(() => useOrderHistoryStore.getState().invalidate('101'));
+        await waitFor(() => expect(result.current.first.entries).toEqual([e1]));
+        await act(async () => resolveOld([e2]));
+
+        expect(loader).toHaveBeenCalledTimes(2);
+        expect(result.current.second.entries).toEqual([e1]);
+    });
+
     it('refetch vuelve a invocar el loader', async () => {
         const loader = vi.fn((_ordenId: string) => Promise.resolve([e1, e2]));
 
@@ -97,6 +116,6 @@ describe('useOrderHistory: historial de estados de una orden', () => {
         await waitFor(() => expect(result.current.loading).toBe(false));
         act(() => result.current.refetch());
 
-        expect(loader.mock.calls).toHaveLength(2);
+        await waitFor(() => expect(loader).toHaveBeenCalledTimes(2));
     });
 });

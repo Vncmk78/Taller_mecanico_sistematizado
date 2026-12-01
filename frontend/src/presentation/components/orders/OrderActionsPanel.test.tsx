@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from 'axios';
 import { MemoryRouter } from 'react-router-dom';
+import type { OrderHistoryEntry } from '@/domain/entities/OrderHistory';
+import { OrderStatusAndHistory } from './OrderStatusAndHistory';
 import type { Order } from '@/domain/entities/Order';
 import type { User, UsuarioListado } from '@/domain/entities/User';
 import { authService } from '@/infrastructure/api/AuthService';
@@ -21,6 +23,7 @@ vi.mock('@/infrastructure/api/OrderService', () => ({
         asignarMecanico: vi.fn(),
         registrarEntrega: vi.fn(),
         cancelarComoCliente: vi.fn(),
+        getOrderHistory: vi.fn(),
     },
 }));
 
@@ -59,10 +62,24 @@ function renderPanel(order: Order) {
     );
 }
 
+function renderPanelWithHistory(initialOrder: Order) {
+    useOrderStore.getState().updateOrder(initialOrder);
+    function Detail() {
+        const order = useOrderStore((state) => state.orders[0]);
+        return <><OrderStatusAndHistory order={order} /><OrderActionsPanel order={order} /></>;
+    }
+    return render(<MemoryRouter><ToastProvider><Detail /></ToastProvider></MemoryRouter>);
+}
+
+const historialInicial: OrderHistoryEntry = {
+    id: 'h1', ordenId: '101', estadoAnteriorCodigo: null, estadoNuevoCodigo: 1,
+    actorUsuarioId: null, origen: 'sistema', fecha: '2026-09-01T10:15:00', observacion: 'Ingreso inicial',
+};
+
 beforeEach(() => {
     vi.clearAllMocks();
     useAuthStore.setState({ user: null, token: null, isAuthenticated: false });
-    useOrderStore.setState({ isOffline: false });
+    useOrderStore.getState().reset();
     vi.mocked(authService.listarUsuarios).mockResolvedValue(MECANICOS);
 });
 
@@ -225,6 +242,59 @@ describe('OrderActionsPanel: catálogo centralizado en la interfaz', () => {
         await waitFor(() =>
             expect(orderService.asignarMecanico).toHaveBeenCalledWith('101', '50', '')
         );
+    });
+
+    it('la primera asignación actualiza la ficha y el historial activo una sola vez', async () => {
+        useAuthStore.setState({ user: sesion('administrador'), token: 't', isAuthenticated: true });
+        vi.mocked(orderService.asignarMecanico).mockResolvedValue(orden({ estadoCodigo: 2, mecanicoActualId: '50' }));
+        vi.mocked(orderService.getOrderHistory)
+            .mockResolvedValueOnce([historialInicial])
+            .mockResolvedValueOnce([historialInicial, {
+                ...historialInicial, id: 'h2', estadoAnteriorCodigo: 1, estadoNuevoCodigo: 2,
+                observacion: 'Asignación registrada por MS2',
+            }]);
+
+        renderPanelWithHistory(orden());
+        await screen.findByText('Ingreso inicial');
+        await screen.findByRole('option', { name: 'Martín Herrera' });
+        fireEvent.change(screen.getByLabelText('Mecánico para la orden 101'), { target: { value: '50' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Asignar mecánico' }));
+        fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Asignar mecánico' }));
+
+        expect(await screen.findByText('Asignación registrada por MS2')).toBeInTheDocument();
+        expect(useOrderStore.getState().orders[0]).toMatchObject({ estadoCodigo: 2, mecanicoActualId: '50' });
+        expect(orderService.getOrderHistory).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([false, true])('actualiza el estado aunque la relectura de historial falle (%s)', async (fallo) => {
+        useAuthStore.setState({ user: sesion('mecanico', '50'), token: 't', isAuthenticated: true });
+        vi.mocked(orderService.cambiarEstado).mockResolvedValue(orden({ estadoCodigo: 6, mecanicoActualId: '50' }));
+        const history = vi.mocked(orderService.getOrderHistory).mockResolvedValueOnce([historialInicial]);
+        if (fallo) {
+            history.mockRejectedValueOnce({ isAxiosError: true, response: { status: 500, data: {} } });
+        } else {
+            history.mockResolvedValueOnce([{
+                ...historialInicial, id: 'h2', estadoAnteriorCodigo: 5, estadoNuevoCodigo: 6,
+                observacion: 'Avance registrado por MS2',
+            }]);
+        }
+
+        renderPanelWithHistory(orden({ estadoCodigo: 5, mecanicoActualId: '50' }));
+        await screen.findByText('Ingreso inicial');
+        fireEvent.change(screen.getByLabelText('Siguiente estado de la orden 101'), { target: { value: '6' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Avanzar estado' }));
+        fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Avanzar estado' }));
+
+        expect(await screen.findByText('Orden n° 101 actualizada a Listo.')).toBeInTheDocument();
+        expect(useOrderStore.getState().orders[0]?.estadoCodigo).toBe(6);
+        if (fallo) {
+            expect(await screen.findByText(/últimos datos disponibles del historial/)).toBeInTheDocument();
+            expect(screen.getByText('Ingreso inicial')).toBeInTheDocument();
+        } else {
+            expect(await screen.findByText('Avance registrado por MS2')).toBeInTheDocument();
+        }
+        expect(history).toHaveBeenCalledTimes(2);
+        expect(orderService.cambiarEstado).toHaveBeenCalledTimes(1);
     });
 
     it('sin conexión deshabilita las acciones y avisa al usuario', () => {

@@ -59,7 +59,7 @@ describe('MechanicDashboardPage: panel con indicadores del mecánico', () => {
                 is_active: true,
             },
         });
-        useOrderStore.setState({ orders: [], status: 'idle', error: null, isOffline: false });
+        useOrderStore.getState().reset();
         useVehicleStore.setState({ vehicles: [], status: 'idle', error: null, isOffline: false });
         vi.clearAllMocks();
         vi.mocked(vehicleService.getAssignedVehicles).mockResolvedValue([

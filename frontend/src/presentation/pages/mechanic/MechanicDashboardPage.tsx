@@ -3,10 +3,9 @@ import { Link } from 'react-router-dom';
 import { AlertTriangle, Car, ClipboardList, RefreshCw } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { ESTADOS_ORDEN, AVANCES_MECANICO } from '@/domain/entities/Order';
-import { orderService } from '@/infrastructure/api/OrderService';
 import { vehicleService } from '@/infrastructure/api/VehicleService';
 import { useAuthStore } from '@/infrastructure/stores/useAuthStore';
-import { useOrderStore } from '@/infrastructure/stores/useOrderStore';
+import { useOrderList } from '@/presentation/hooks/useOrderList';
 import { useVehicleStore } from '@/infrastructure/stores/useVehicleStore';
 import { isInitialLoad } from '@/infrastructure/stores/asyncCollection';
 import { OrderListSkeleton } from '@/presentation/components/orders/OrderListSkeleton';
@@ -42,17 +41,14 @@ function KpiCard({ label, value, icon, accent }: KpiCardProps) {
 }
 
 export function MechanicDashboardPage() {
-    const { orders, status, error, isOffline, requestId, fetchOrders } = useOrderStore();
+    const { orders, status, error, isOffline, requestId, loadOrders } = useOrderList('mecanico');
     const { vehicles: allVehicles, fetchVehicles } = useVehicleStore();
     const mechanicId = useAuthStore((s) => s.user?.id);
-
-    const loadOrders = () => fetchOrders(() => orderService.getOrders());
 
     useEffect(() => {
         loadOrders();
         fetchVehicles(() => vehicleService.getAssignedVehicles());
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [loadOrders, fetchVehicles]);
 
     const myOrders = filterOrdersByMechanic(orders, mechanicId);
     const vehicles = filterVehiclesByOrders(allVehicles, myOrders);

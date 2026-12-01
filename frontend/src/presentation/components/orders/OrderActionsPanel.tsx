@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Wrench } from 'lucide-react';
 import type { Order } from '@/domain/entities/Order';
@@ -13,6 +13,7 @@ import { authService } from '@/infrastructure/api/AuthService';
 import { getApiErrorMessage } from '@/infrastructure/api/errors';
 import { orderService } from '@/infrastructure/api/OrderService';
 import { useAuthStore } from '@/infrastructure/stores/useAuthStore';
+import { useOrderHistoryStore } from '@/infrastructure/stores/useOrderHistoryStore';
 import { useOrderStore } from '@/infrastructure/stores/useOrderStore';
 import { Alert } from '@/presentation/components/ui/Alert';
 import { Button } from '@/presentation/components/ui/Button';
@@ -55,7 +56,7 @@ export function OrderActionsPanel({ order, className }: OrderActionsPanelProps) 
 
     return (
         <OrderActionsPanelContent
-            key={`${order.id}-${order.estadoCodigo}`}
+            key={`${actor.userId}-${actor.rol}-${order.id}`}
             order={order}
             actor={actor}
             acciones={acciones}
@@ -76,7 +77,15 @@ function OrderActionsPanelContent({ order, actor, acciones, className }: OrderAc
     const isOffline = useOrderStore((s) => s.isOffline);
     const { showToast } = useToast();
 
-    const [pending, setPending] = useState<AccionOrden | null>(null);
+    const [confirmacion, setConfirmacion] = useState<{
+        accion: AccionOrden;
+        estado: number;
+        mecanico: Order['mecanicoActualId'];
+    } | null>(null);
+    const pending = confirmacion?.estado === order.estadoCodigo
+        && confirmacion.mecanico === order.mecanicoActualId
+        ? acciones.find((accion) => accion.id === confirmacion.accion.id && accion.habilitada) ?? null
+        : null;
     const [destino, setDestino] = useState('');
     const [observacion, setObservacion] = useState('');
     const [motivo, setMotivo] = useState('');
@@ -84,6 +93,7 @@ function OrderActionsPanelContent({ order, actor, acciones, className }: OrderAc
     const [mecanicoId, setMecanicoId] = useState('');
     const [mecanicos, setMecanicos] = useState<UsuarioListado[]>([]);
     const [submitting, setSubmitting] = useState(false);
+    const enviando = useRef(false);
     const [error, setError] = useState('');
 
     const requiereMecanicos = acciones.some((a) => a.id === 'asignar_mecanico');
@@ -119,21 +129,24 @@ function OrderActionsPanelContent({ order, actor, acciones, className }: OrderAc
     };
 
     const puedeConfirmar = (accion: AccionOrden) => {
-        if (accion.id === 'avanzar_estado') return destino !== '';
-        if (accion.id === 'asignar_mecanico') return !loadingMecanicos && mecanicoId !== '';
+        if (accion.id === 'avanzar_estado') return accion.destinos.some((codigo) => String(codigo) === destino);
+        if (accion.id === 'asignar_mecanico') {
+            return !loadingMecanicos && mecanicoId !== order.mecanicoActualId
+                && mecanicos.some((mecanico) => mecanico.id === mecanicoId);
+        }
         return true;
     };
 
     const ejecutar = async () => {
-        if (!pending || submitting) return;
+        if (!pending || enviando.current || isOffline || !puedeConfirmar(pending)) return;
 
-        if (pending.id === 'avanzar_estado' && !destino) return;
-        if (pending.id === 'asignar_mecanico' && !mecanicoId) return;
         if (pending.requiereMotivo && !motivo.trim()) {
             setMotivoError('Debe indicar un motivo.');
             return;
         }
 
+        const session = useOrderStore.getState().sessionVersion;
+        enviando.current = true;
         setSubmitting(true);
         setError('');
         try {
@@ -165,7 +178,11 @@ function OrderActionsPanelContent({ order, actor, acciones, className }: OrderAc
                     return;
             }
 
+            if (useOrderStore.getState().sessionVersion !== session) return;
             updateOrder(actualizada);
+            if (actualizada.estadoCodigo !== order.estadoCodigo) {
+                useOrderHistoryStore.getState().invalidate(order.id);
+            }
             showToast(
                 pending.id === 'cancelar'
                     ? `Solicitud de cancelación de la orden n° ${order.id} enviada. Pendiente de confirmación administrativa.`
@@ -174,12 +191,14 @@ function OrderActionsPanelContent({ order, actor, acciones, className }: OrderAc
                       : `Orden n° ${order.id} actualizada a ${ordenStatusLabel(actualizada.estadoCodigo)}.`,
                 'success'
             );
-            setPending(null);
+            setConfirmacion(null);
             resetCampos();
         } catch (err) {
+            if (useOrderStore.getState().sessionVersion !== session) return;
             setError(getApiErrorMessage(err));
-            setPending(null);
+            setConfirmacion(null);
         } finally {
+            enviando.current = false;
             setSubmitting(false);
         }
     };
@@ -187,7 +206,7 @@ function OrderActionsPanelContent({ order, actor, acciones, className }: OrderAc
     const abrir = (accion: AccionOrden) => {
         setError('');
         setMotivoError('');
-        setPending(accion);
+        setConfirmacion({ accion, estado: order.estadoCodigo, mecanico: order.mecanicoActualId });
     };
 
     return (
@@ -350,7 +369,7 @@ function OrderActionsPanelContent({ order, actor, acciones, className }: OrderAc
                 confirmLabel={etiquetaConfirmar(pending, actor.rol === 'cliente', order)}
                 isLoading={submitting}
                 onConfirm={ejecutar}
-                onCancel={() => setPending(null)}
+                onCancel={() => setConfirmacion(null)}
             />
         </section>
     );

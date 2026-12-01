@@ -1,8 +1,9 @@
 """Creación idempotente y consulta de notificaciones en MS1."""
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from sqlalchemy import func, select, update
-from uuid import uuid5
+from uuid import uuid4, uuid5
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -142,6 +143,25 @@ def _recibir_aviso(
     except SQLAlchemyError as exc:
         db.rollback()
         raise PersistenciaNotificacionError from exc
+
+
+def encolar_bienvenida_cliente(db: Session, *, usuario_id: int) -> None:
+    """Registra el correo de bienvenida en la transacción del alta del cliente."""
+    aviso = Notificacion(
+        evento_id=uuid4(),
+        destinatario_id=usuario_id,
+        tipo="cliente.registrado",
+        titulo="Te damos la bienvenida a TallerConnect",
+        mensaje=(
+            "Tu cuenta de cliente se creó correctamente. "
+            "Para comenzar, abre TallerConnect y elige Iniciar sesión con el correo "
+            "que usaste al registrarte. Desde tu cuenta puedes registrar tu vehículo "
+            "y consultar el avance de tus órdenes."
+        ),
+        ocurrido_en=datetime.now(timezone.utc),
+    )
+    db.add(aviso)
+    encolar_canales(db, aviso, solo_correo=True)
 
 
 def listar_notificaciones(

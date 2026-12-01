@@ -10,10 +10,9 @@ import { Pagination } from '@/presentation/components/ui/Pagination';
 import { RetryButton } from '@/presentation/components/ui/RetryButton';
 import { useClientPagination } from '@/presentation/hooks/useClientPagination';
 import { useVehicleStore } from '@/infrastructure/stores/useVehicleStore';
-import { useOrderStore } from '@/infrastructure/stores/useOrderStore';
+import { useOrderList } from '@/presentation/hooks/useOrderList';
 import { useAuthStore } from '@/infrastructure/stores/useAuthStore';
 import { isInitialLoad } from '@/infrastructure/stores/asyncCollection';
-import { orderService } from '@/infrastructure/api/OrderService';
 import { vehicleService } from '@/infrastructure/api/VehicleService';
 import { filterOrdersByMechanic, filterVehiclesByOrders } from '@/presentation/utils/mechanicScope';
 import { useDebouncedValue } from '@/presentation/hooks/useDebouncedValue';
@@ -22,19 +21,20 @@ export function MechanicVehiclesPage() {
     const [search, setSearch] = useState('');
     const debouncedSearch = useDebouncedValue(search);
     const { vehicles, status, error, isOffline, requestId, fetchVehicles } = useVehicleStore();
-    const orders = useOrderStore((s) => s.orders);
-    const fetchOrders = useOrderStore((s) => s.fetchOrders);
+    const orderList = useOrderList('mecanico');
+    const { orders, loadOrders } = orderList;
     const mechanicId = useAuthStore((s) => s.user?.id);
 
-    const loadVehicles = () => fetchVehicles(() => vehicleService.getAssignedVehicles());
-
     useEffect(() => {
-    loadVehicles();
-    // Las órdenes permiten acotar la caché compartida al mecánico autenticado:
-    // sin ellas no se puede saber qué vehículos son suyos.
-    fetchOrders(() => orderService.getOrders());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+        void fetchVehicles(() => vehicleService.getAssignedVehicles());
+        // Solo se muestran vehículos que figuran en el listado de órdenes vigente.
+        void loadOrders();
+    }, [loadOrders, fetchVehicles]);
+
+    const retry = () => {
+        void fetchVehicles(() => vehicleService.getAssignedVehicles());
+        void loadOrders();
+    };
 
     const assignedVehicles = useMemo(() => {
     const term = debouncedSearch.trim().toLowerCase();
@@ -54,7 +54,10 @@ export function MechanicVehiclesPage() {
 
     // El store solo marca isOffline ante fallos de transporte: un error HTTP del
     // servidor se muestra aparte para no rotularlo como "sin conexión".
-    const isServerError = status === 'error' && !isOffline;
+    const offline = isOffline || orderList.isOffline;
+    const failure = error ?? orderList.error;
+    const failureId = requestId ?? orderList.requestId;
+    const isServerError = (status === 'error' || orderList.status === 'error') && !offline;
 
     return (
     <div className="animate-fade-in p-4 sm:p-6 lg:p-10">
@@ -77,22 +80,22 @@ export function MechanicVehiclesPage() {
         />
         </div>
 
-        {isOffline && <OfflineBanner message={error} onRetry={loadVehicles} requestId={requestId} className="mb-6" />}
+        {offline && <OfflineBanner message={failure} onRetry={retry} requestId={failureId} className="mb-6" />}
 
         {isServerError && assignedVehicles.length > 0 && (
-        <Alert tone="error" className="mb-6" action={<RetryButton tone="error" onClick={loadVehicles} />}>
-            {error ?? 'No se pudieron cargar los vehículos.'} Se muestran los últimos datos disponibles.
+        <Alert tone="error" className="mb-6" action={<RetryButton tone="error" onClick={retry} />}>
+            {failure ?? 'No se pudieron cargar los vehículos.'} Se muestran los últimos datos disponibles.
         </Alert>
         )}
 
-        {isInitialLoad(status, assignedVehicles.length > 0) ? (
+        {isInitialLoad(status, assignedVehicles.length > 0) || isInitialLoad(orderList.status, orders.length > 0) ? (
         <VehicleListSkeleton count={3} />
         ) : isServerError && assignedVehicles.length === 0 ? (
         <ErrorState
             title="No se pudieron cargar los vehículos"
-            message={error}
-            requestId={requestId}
-            onRetry={loadVehicles}
+            message={failure}
+            requestId={failureId}
+            onRetry={retry}
         />
         ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">

@@ -3,6 +3,8 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { Order } from '@/domain/entities/Order';
 import { orderService } from '@/infrastructure/api/OrderService';
+import { seedOrderList } from '@/test/seedOrderList';
+import { orderListScope } from '@/presentation/hooks/useOrderList';
 import { useOrderStore } from '@/infrastructure/stores/useOrderStore';
 import { ClientServicesPage } from './ClientServicesPage';
 
@@ -41,7 +43,7 @@ function renderPage() {
 
 describe('ClientServicesPage: estado del servicio (consulta de servicios)', () => {
     beforeEach(() => {
-        useOrderStore.setState({ orders: [], status: 'idle', error: null, isOffline: false, requestId: null });
+        useOrderStore.getState().reset();
         vi.clearAllMocks();
     });
 
@@ -85,12 +87,7 @@ describe('ClientServicesPage: estado del servicio (consulta de servicios)', () =
     });
 
     it('queda offline, conserva la caché de servicios del cliente', async () => {
-        useOrderStore.setState({
-            orders: [servicio('101', 5, '1', 'ABCD-12')],
-            status: 'idle',
-            error: null,
-            isOffline: false,
-        });
+        seedOrderList(orderListScope(null, 'cliente'), [servicio('101', 5, '1', 'ABCD-12')]);
         vi.mocked(orderService.getOrders).mockRejectedValue(axiosNetworkError);
 
         renderPage();

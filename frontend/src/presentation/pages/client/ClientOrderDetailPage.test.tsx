@@ -1,5 +1,6 @@
+import { setToken } from '@/infrastructure/config/tokenStorage';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { Order } from '@/domain/entities/Order';
 import { nuevaAtencionService } from '@/infrastructure/api/NuevaAtencionService';
@@ -57,7 +58,7 @@ function renderPage() {
 
 describe('ClientOrderDetailPage: detalle desde el portal del cliente', () => {
     beforeEach(() => {
-        useOrderStore.setState({ orders: [], status: 'idle', error: null, isOffline: false });
+        useOrderStore.getState().reset();
         useOrderHistoryStore.setState({ entries: [], status: 'idle', error: null, isOffline: false });
         useAuthStore.setState({ user: null, token: null, isAuthenticated: false });
         vi.clearAllMocks();
@@ -93,6 +94,38 @@ describe('ClientOrderDetailPage: detalle desde el portal del cliente', () => {
         expect(screen.queryByText(/Orden no encontrada/)).not.toBeInTheDocument();
     });
 
+    it('mantiene el motivo sin guardar durante una transición externa que sigue permitiendo cancelar', async () => {
+        vi.useFakeTimers();
+        const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+        setToken('t');
+        useAuthStore.setState({
+            user: { id: '99', email: 'cliente@example.test', full_name: 'Cliente', role: 'cliente', is_active: true },
+            token: 't',
+            isAuthenticated: true,
+        });
+        vi.mocked(orderService.getOrderById)
+            .mockResolvedValueOnce({ ...orden, estadoCodigo: 1 })
+            .mockResolvedValue({ ...orden, estadoCodigo: 2 });
+        vi.mocked(orderService.getOrderHistory).mockResolvedValue([]);
+        const page = renderPage();
+        try {
+            await act(async () => {});
+            const motivo = screen.getByLabelText('Motivo de la orden 101');
+            fireEvent.change(motivo, { target: { value: 'Borrador del cliente' } });
+
+            await act(() => vi.advanceTimersByTimeAsync(30_000));
+
+            expect(screen.getByLabelText('Motivo de la orden 101')).toBe(motivo);
+            expect(motivo).toHaveValue('Borrador del cliente');
+            expect(screen.getByRole('listitem', { current: 'step' })).toHaveTextContent('Esperando diagnóstico');
+            expect(orderService.getOrderHistory).toHaveBeenCalledTimes(2);
+        } finally {
+            page.unmount();
+            visibility.mockRestore();
+            vi.useRealTimers();
+        }
+    });
+
     it('ofrece al cliente gestionar el presupuesto y cancelar su solicitud', async () => {
         useAuthStore.setState({
             user: { id: '99', email: 'cliente@taller.cl', full_name: 'Cliente', role: 'cliente', is_active: true },
@@ -116,7 +149,7 @@ describe('ClientOrderDetailPage: nueva atención de una orden cancelada', () => 
     };
 
     beforeEach(() => {
-        useOrderStore.setState({ orders: [], status: 'idle', error: null, isOffline: false });
+        useOrderStore.getState().reset();
         useOrderHistoryStore.setState({ entries: [], status: 'idle', error: null, isOffline: false });
         useAuthStore.setState({ user: cliente, token: 't', isAuthenticated: true });
         vi.clearAllMocks();
@@ -167,11 +200,11 @@ describe('ClientOrderDetailPage: nueva atención de una orden cancelada', () => 
         expect(nuevaAtencionService.listar).not.toHaveBeenCalled();
     });
 
-    it('una copia en caché con fallo de red no acredita propiedad para solicitar', async () => {
+    it('oculta una copia sin alcance autorizado si falla la primera lectura', async () => {
         useOrderStore.setState({ orders: [{ ...orden, estadoCodigo: 8 }] });
         vi.mocked(orderService.getOrderById).mockRejectedValue(axios500);
         renderPage();
-        expect(await screen.findByText('Orden de trabajo n° 101')).toBeInTheDocument();
+        expect(await screen.findByText('No se pudo cargar el detalle de la orden')).toBeInTheDocument();
         expect(screen.queryByRole('heading', { name: 'Nueva atención' })).not.toBeInTheDocument();
         expect(nuevaAtencionService.listar).not.toHaveBeenCalled();
     });

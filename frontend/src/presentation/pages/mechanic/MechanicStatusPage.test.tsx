@@ -12,6 +12,8 @@ import {
     sinPermisoCambiarEstado,
     transicionNoPermitida,
 } from '@/infrastructure/mocks/payloads.reales';
+import { seedOrderList } from '@/test/seedOrderList';
+import { orderListScope } from '@/presentation/hooks/useOrderList';
 import { useOrderStore } from '@/infrastructure/stores/useOrderStore';
 import { useVehicleStore } from '@/infrastructure/stores/useVehicleStore';
 import { useAuthStore } from '@/infrastructure/stores/useAuthStore';
@@ -93,7 +95,7 @@ describe('MechanicStatusPage: actualización de estados de las órdenes', () => 
                 is_active: true,
             },
         });
-        useOrderStore.setState({ orders: [], status: 'idle', error: null, isOffline: false });
+        useOrderStore.getState().reset();
         useVehicleStore.setState({ vehicles: [], status: 'idle', error: null, isOffline: false });
         vi.clearAllMocks();
         vi.mocked(vehicleService.getAssignedVehicles).mockResolvedValue([]);
@@ -212,12 +214,7 @@ describe('MechanicStatusPage: actualización de estados de las órdenes', () => 
     });
 
     it('filtra por estado desde la barra de herramientas', async () => {
-        useOrderStore.setState({
-            orders: [orden('101', 5), orden('102', 1)],
-            status: 'success',
-            error: null,
-        });
-        vi.mocked(orderService.getOrders).mockResolvedValue([]);
+        vi.mocked(orderService.getOrders).mockResolvedValue([orden('101', 5), orden('102', 1)]);
 
         renderPage();
 
@@ -255,8 +252,7 @@ describe('MechanicStatusPage: actualización de estados de las órdenes', () => 
             ...orden(String(200 + i), 5),
             actualizadoEn: new Date(Date.UTC(2026, 0, 1 + i)).toISOString(),
         }));
-        useOrderStore.setState({ orders: muchas, status: 'success', error: null });
-        vi.mocked(orderService.getOrders).mockResolvedValue([]);
+        vi.mocked(orderService.getOrders).mockResolvedValue(muchas);
 
         renderPage();
 
@@ -273,7 +269,7 @@ describe('MechanicStatusPage: actualización de estados de las órdenes', () => 
     });
 
     it('offline acota la caché compartida a las órdenes del mecánico', async () => {
-        useOrderStore.setState({ orders: [ordEnReparacion, ordDeOtro], isOffline: true });
+        seedOrderList(orderListScope(useAuthStore.getState().user, 'mecanico'), [ordEnReparacion, ordDeOtro]);
         vi.mocked(orderService.getOrders).mockRejectedValue(axiosNetworkError);
 
         renderPage();
@@ -284,7 +280,7 @@ describe('MechanicStatusPage: actualización de estados de las órdenes', () => 
     });
 
     it('offline deshabilita el avance y avisa que falta conexión', async () => {
-        useOrderStore.setState({ orders: [ordEnReparacion], isOffline: true });
+        seedOrderList(orderListScope(useAuthStore.getState().user, 'mecanico'), [ordEnReparacion]);
         vi.mocked(orderService.getOrders).mockRejectedValue(axiosNetworkError);
 
         renderPage();
@@ -302,8 +298,7 @@ describe('MechanicStatusPage: actualización de estados de las órdenes', () => 
     });
 
     it('no muestra una orden asignada a otro mecánico aunque la caché la traiga', async () => {
-        useOrderStore.setState({ orders: [ordEnReparacion, ordDeOtro], status: 'success' });
-        vi.mocked(orderService.getOrders).mockResolvedValue([]);
+        vi.mocked(orderService.getOrders).mockResolvedValue([ordEnReparacion, ordDeOtro]);
 
         renderPage();
 
@@ -330,8 +325,7 @@ describe('MechanicStatusPage: actualización de estados de las órdenes', () => 
         it.each(Object.entries(ESPERADOS).map(([estado, destinos]) => [Number(estado), destinos]))(
             'en el estado %i ofrece exactamente %j',
             async (estado, destinos) => {
-                useOrderStore.setState({ orders: [orden('101', estado)], status: 'success' });
-                vi.mocked(orderService.getOrders).mockResolvedValue([]);
+                vi.mocked(orderService.getOrders).mockResolvedValue([orden('101', estado)]);
 
                 renderPage();
 
@@ -356,11 +350,7 @@ describe('MechanicStatusPage: actualización de estados de las órdenes', () => 
         );
 
         it('lleva al bloque de cerradas las cuatro órdenes sin avance, en cualquier página', async () => {
-            useOrderStore.setState({
-                orders: [orden('301', 3), orden('302', 6), orden('303', 7), orden('304', 8)],
-                status: 'success',
-            });
-            vi.mocked(orderService.getOrders).mockResolvedValue([]);
+            vi.mocked(orderService.getOrders).mockResolvedValue([orden('301', 3), orden('302', 6), orden('303', 7), orden('304', 8)]);
 
             renderPage();
 

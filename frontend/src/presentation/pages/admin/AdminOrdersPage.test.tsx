@@ -1,8 +1,12 @@
+import { setToken } from '@/infrastructure/config/tokenStorage';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { Order } from '@/domain/entities/Order';
 import { orderService } from '@/infrastructure/api/OrderService';
+import { seedOrderList } from '@/test/seedOrderList';
+import { orderListScope } from '@/presentation/hooks/useOrderList';
+import { useAuthStore } from '@/infrastructure/stores/useAuthStore';
 import { useOrderStore } from '@/infrastructure/stores/useOrderStore';
 import { AdminOrdersPage } from './AdminOrdersPage';
 
@@ -57,7 +61,7 @@ function renderPage() {
 
 describe('AdminOrdersPage: listado de órdenes (filtros, paginación, offline)', () => {
     beforeEach(() => {
-        useOrderStore.setState({ orders: [], status: 'idle', error: null, isOffline: false });
+        useOrderStore.getState().reset();
         vi.clearAllMocks();
     });
 
@@ -72,6 +76,42 @@ describe('AdminOrdersPage: listado de órdenes (filtros, paginación, offline)',
         expect(screen.getByText('ABCD-12')).toBeInTheDocument();
         expect(screen.getByTitle('En reparación')).toBeInTheDocument();
         expect(screen.getByTitle('Recibido')).toBeInTheDocument();
+    });
+
+    it('una revalidación automática conserva búsqueda y página', async () => {
+        vi.useFakeTimers();
+        const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+        setToken('t');
+        useAuthStore.setState({
+            user: { id: 'a1', role: 'administrador', email: 'a@example.test', full_name: 'Admin', is_active: true },
+            isAuthenticated: true,
+            token: 't',
+        });
+        const nuevas = ocho.map((item) => item.id === '2' ? { ...item, estadoCodigo: 6 } : item);
+        vi.mocked(orderService.getOrders).mockResolvedValueOnce(ocho).mockResolvedValue(nuevas);
+        const page = renderPage();
+        try {
+            await act(async () => {});
+            const search = screen.getByLabelText('Buscar órdenes');
+            fireEvent.change(search, { target: { value: 'PT-' } });
+            fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+            expect(screen.getByText('Orden n° 2')).toBeInTheDocument();
+            expect(screen.queryByText('Orden n° 8')).not.toBeInTheDocument();
+
+            await act(() => vi.advanceTimersByTimeAsync(30_000));
+
+            expect(screen.getByLabelText('Buscar órdenes')).toBe(search);
+            expect(search).toHaveValue('PT-');
+            expect(screen.getByText('Orden n° 2')).toBeInTheDocument();
+            expect(screen.queryByText('Orden n° 8')).not.toBeInTheDocument();
+            expect(screen.getByTitle('Listo')).toBeInTheDocument();
+            expect(orderService.getOrders).toHaveBeenCalledTimes(2);
+        } finally {
+            page.unmount();
+            useAuthStore.getState().logout();
+            visibility.mockRestore();
+            vi.useRealTimers();
+        }
     });
 
     it('filtra por búsqueda y muestra el mensaje vacío', async () => {
@@ -135,7 +175,7 @@ describe('AdminOrdersPage: listado de órdenes (filtros, paginación, offline)',
     });
 
     it('queda offline con banner y conserva la caché', async () => {
-        useOrderStore.setState({ orders: [ord1], isOffline: false });
+        seedOrderList(orderListScope(null, 'administrador'), [ord1]);
         vi.mocked(orderService.getOrders).mockRejectedValue(axiosNetworkError);
 
         renderPage();
@@ -170,12 +210,7 @@ describe('AdminOrdersPage: listado de órdenes (filtros, paginación, offline)',
     });
 
     it('con error del servidor y caché previa avisa pero conserva las órdenes', async () => {
-        useOrderStore.setState({
-            orders: [ord1],
-            status: 'error',
-            error: 'El servidor tuvo un problema. Intente más tarde.',
-            isOffline: false,
-        });
+        seedOrderList(orderListScope(null, 'administrador'), [ord1]);
         vi.mocked(orderService.getOrders).mockRejectedValue(axiosServerError);
 
         renderPage();

@@ -7,6 +7,8 @@ import { orderService } from '@/infrastructure/api/OrderService';
 import { inventarioService } from '@/infrastructure/api/InventarioService';
 import { evidenciaService } from '@/infrastructure/api/EvidenciaService';
 import { mockOrderHistory } from '@/infrastructure/mocks/orders.history.mock';
+import { seedOrderList } from '@/test/seedOrderList';
+import { orderListScope } from '@/presentation/hooks/useOrderList';
 import { useAuthStore } from '@/infrastructure/stores/useAuthStore';
 import { useEvidenceStore } from '@/infrastructure/stores/useEvidenceStore';
 import { useOrderHistoryStore } from '@/infrastructure/stores/useOrderHistoryStore';
@@ -85,7 +87,7 @@ function renderPage() {
 
 describe('AdminOrderDetailPage: detalle con panel e historial', () => {
     beforeEach(() => {
-        useOrderStore.setState({ orders: [], status: 'idle', error: null, isOffline: false });
+        useOrderStore.getState().reset();
         useOrderHistoryStore.setState({ entries: [], status: 'idle', error: null, isOffline: false });
         useAuthStore.setState({ user: null, token: null, isAuthenticated: false });
         useEvidenceStore.getState().reset();
@@ -154,7 +156,7 @@ describe('AdminOrderDetailPage: detalle con panel e historial', () => {
     });
 
     it('queda offline con banner y muestra la caché local', async () => {
-        useOrderStore.setState({ orders: [orden] });
+        seedOrderList(orderListScope(null, 'administrador'), [orden]);
         vi.mocked(orderService.getOrderById).mockRejectedValue(axiosNetworkError);
         vi.mocked(orderService.getOrderHistory).mockResolvedValue(hist101);
 
@@ -289,7 +291,7 @@ describe('AdminOrderDetailPage: devolución del vehículo restaurada desde el GE
     };
 
     beforeEach(() => {
-        useOrderStore.setState({ orders: [], status: 'idle', error: null, isOffline: false });
+        useOrderStore.getState().reset();
         useOrderHistoryStore.setState({ entries: [], status: 'idle', error: null, isOffline: false });
         useAuthStore.setState({ user: admin, token: 't', isAuthenticated: true });
         useEvidenceStore.getState().reset();

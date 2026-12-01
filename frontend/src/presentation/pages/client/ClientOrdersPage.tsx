@@ -12,25 +12,18 @@ import { ErrorState } from '@/presentation/components/ui/ErrorState';
 import { RetryButton } from '@/presentation/components/ui/RetryButton';
 import { useOrderListFilters } from '@/presentation/hooks/useOrderListFilters';
 import { orderPatente, orderVehicleLabel } from '@/presentation/utils/orderDisplay';
-import { orderService } from '@/infrastructure/api/OrderService';
-import { useOrderStore } from '@/infrastructure/stores/useOrderStore';
+import { useOrderList } from '@/presentation/hooks/useOrderList';
 import { useVehicleStore } from '@/infrastructure/stores/useVehicleStore';
 import { isInitialLoad } from '@/infrastructure/stores/asyncCollection';
 
 export function ClientOrdersPage() {
-    const { orders, status, error, isOffline, requestId, fetchOrders } = useOrderStore();
+    const { orders, status, error, isOffline, requestId, loadOrders } = useOrderList('cliente');
     const vehicles = useVehicleStore((s) => s.vehicles);
-
-    const loadOrders = () => fetchOrders(() => orderService.getOrders());
 
     useEffect(() => {
         loadOrders();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [loadOrders]);
 
-    // Online la Gateway ya devuelve solo las órdenes del cliente autenticado; la
-    // caché conserva esa misma respuesta, así que offline no hace falta volver
-    // a filtrar por identidad.
     const myOrders = orders;
 
     const {

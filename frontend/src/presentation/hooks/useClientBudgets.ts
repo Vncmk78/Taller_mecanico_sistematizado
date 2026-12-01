@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Order } from '@/domain/entities/Order';
 import type { Presupuesto } from '@/domain/entities/Presupuesto';
-import { orderService } from '@/infrastructure/api/OrderService';
 import { presupuestoService } from '@/infrastructure/api/PresupuestoService';
 import { useBudgetStore } from '@/infrastructure/stores/useBudgetStore';
+import { useOrderList } from './useOrderList';
 import { useOrderStore } from '@/infrastructure/stores/useOrderStore';
 
 export interface ClientBudgetItem {
@@ -31,11 +31,9 @@ function sortBudgets(a: ClientBudgetItem, b: ClientBudgetItem): number {
  * "sin presupuestos" con "no se pudieron cargar".
  */
 export function useClientBudgets() {
-    const orders = useOrderStore((s) => s.orders);
-    const fetchOrders = useOrderStore((s) => s.fetchOrders);
-    const ordersStatus = useOrderStore((s) => s.status);
-    const ordersError = useOrderStore((s) => s.error);
-    const ordersOffline = useOrderStore((s) => s.isOffline);
+    const {
+        orders, loadOrders, scope, status: ordersStatus, error: ordersError, isOffline: ordersOffline,
+    } = useOrderList('cliente', false);
 
     const presupuestos = useBudgetStore((s) => s.presupuestos);
     const fetchForOrders = useBudgetStore((s) => s.fetchForOrders);
@@ -50,11 +48,13 @@ export function useClientBudgets() {
     useEffect(() => {
         let active = true;
         (async () => {
-            await fetchOrders(() => orderService.getOrders());
-            if (!active) return;
-            const candidatas = useOrderStore
-                .getState()
-                .orders.filter((order) => order.estadoCodigo >= ESTADO_MINIMO_PRESUPUESTO);
+            const session = useOrderStore.getState().sessionVersion;
+            await loadOrders();
+            const state = useOrderStore.getState();
+            if (!active || state.sessionVersion !== session) return;
+            const ids = state.lists[scope]?.ids;
+            const candidatas = state.orders.filter((order) =>
+                ids?.has(order.id) && order.estadoCodigo >= ESTADO_MINIMO_PRESUPUESTO);
             await fetchForOrders(
                 candidatas.map((order) => order.id),
                 (ordenId) => presupuestoService.getByOrder(ordenId)
@@ -64,7 +64,7 @@ export function useClientBudgets() {
         return () => {
             active = false;
         };
-    }, [reloadKey, fetchOrders, fetchForOrders]);
+    }, [reloadKey, scope, loadOrders, fetchForOrders]);
 
     const items = useMemo(() => {
         const byOrderId = new Map(presupuestos.map((presupuesto) => [presupuesto.orderId, presupuesto]));

@@ -39,7 +39,7 @@ from services.ms3_presupuestos.config import settings as settings_ms3
 from services.ms3_presupuestos.db import get_db as get_db_ms3
 from services.ms3_presupuestos.main import app as app_ms3
 from services.ms3_presupuestos.models import (
-    Base as BaseMS3, DecisionPresupuesto, ItemPresupuesto, Presupuesto, Proveedor,
+    Base as BaseMS3, DecisionPresupuesto, ItemPresupuesto, OrdenCancelada, Presupuesto, Proveedor,
     Repuesto, VersionPresupuesto,
 )
 from shared.auth import NombreRol, crear_token_acceso
@@ -615,6 +615,20 @@ def test_cancelacion_integrada_solicita_confirma_y_reintenta_sin_duplicados(
     pendientes = flujo.ms2.get("/ordenes/cancelaciones/pendientes", headers=admin)
     assert pendientes.status_code == 200 and pendientes.json() == []
     assert any("/primera-aprobacion" in url for _, url, _ in flujo.llamadas)
+
+
+def test_inventario_sigue_disponible_antes_de_migrar_y_configurar_ms3(flujo, monkeypatch):
+    monkeypatch.setattr(settings_ms3, "MS2_CANCELACION_SECRET", None)
+    with flujo.db3() as db:
+        OrdenCancelada.__table__.drop(db.get_bind())
+
+    admin = _headers(99, NombreRol.ADMINISTRADOR)
+    respuesta = flujo.ms3.post("/inventario/movimientos", json={
+        "repuesto_id": flujo.repuesto_id, "orden_id": flujo.orden_id,
+        "tipo": "compromiso", "cantidad": 1, "clave_operacion": "antes-de-migrar",
+    }, headers=admin)
+    assert respuesta.status_code == 201, respuesta.text
+    assert _decidir(flujo).status_code == 201
 
 
 @pytest.mark.parametrize("origen,actor", [("rechazo", 42), ("confirmacion", 99)])

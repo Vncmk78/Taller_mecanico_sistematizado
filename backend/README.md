@@ -109,7 +109,8 @@ Configurar mediante el entorno de cada instancia:
 - La liberación de reservas por cancelación usa el worker de MS2
   (`MS2_EVENT_WORKER_ENABLED=true`). Configurar el mismo secreto de servicio
   de al menos 32 caracteres en `MS2_MS3_CANCELACION_SECRET` (MS2) y
-  `MS3_MS2_CANCELACION_SECRET` (MS3). Aplicar primero las migraciones de MS3.
+  `MS3_MS2_CANCELACION_SECRET` (MS3). Aplicar la migración de MS3 antes de
+  configurar ambos valores y habilitar la entrega.
   Si el receptor no está disponible o el secreto no coincide, MS2 conserva
   el evento pendiente en `evento_outbox` y vuelve a intentar. Esta entrega
   solo se genera para transiciones nuevas a Cancelado.

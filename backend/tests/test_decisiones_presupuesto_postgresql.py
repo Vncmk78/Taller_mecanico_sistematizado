@@ -16,6 +16,7 @@ from types import SimpleNamespace
 import pytest
 from alembic import command
 from alembic.config import Config
+from pydantic import SecretStr
 from sqlalchemy import create_engine, inspect, select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -23,6 +24,7 @@ from sqlalchemy.orm import sessionmaker
 
 from services.ms2_taller.models import HistorialAsignacion, HistorialEstado, OrdenTrabajo
 from services.ms2_taller.services import ordenes as servicio_ordenes
+from services.ms3_presupuestos.config import settings as settings_ms3
 from services.ms3_presupuestos.models import DecisionPresupuesto, Repuesto, VersionPresupuesto
 from services.ms3_presupuestos.persistencia import ConflictoDeDatos, UnidadDeTrabajo
 from services.ms3_presupuestos.schemas.inventario import MovimientoCrear
@@ -107,8 +109,9 @@ def test_liberacion_automatica_reintenta_con_migraciones_reales(flujo_pg, monkey
 @pytest.mark.parametrize("cancelacion_primero", [True, False])
 @pytest.mark.parametrize("origen_reserva", ["manual", "aprobacion"])
 def test_cancelacion_y_compromiso_concurrente_no_dejan_reserva(
-    flujo_pg, cancelacion_primero, origen_reserva,
+    flujo_pg, monkeypatch, cancelacion_primero, origen_reserva,
 ):
+    monkeypatch.setattr(settings_ms3, "MS2_CANCELACION_SECRET", SecretStr("c" * 40))
     orden_id, repuesto_id = flujo_pg.orden_id, flujo_pg.repuesto_id
     movimiento = MovimientoCrear(
         repuesto_id=repuesto_id, orden_id=orden_id, tipo="compromiso",

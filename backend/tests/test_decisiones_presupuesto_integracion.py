@@ -5,6 +5,8 @@ locks PostgreSQL se verifican en las pruebas ORM de MS3, no se simulan aquí.
 """
 from __future__ import annotations
 
+import asyncio
+import json
 from datetime import datetime, timezone
 from decimal import Decimal
 from types import SimpleNamespace
@@ -12,6 +14,7 @@ from types import SimpleNamespace
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 from sqlalchemy import create_engine, event, func, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
@@ -31,11 +34,12 @@ from services.ms2_taller.models.estado_orden import (
     ESTADOS_ORDEN, LISTO, RECIBIDO,
 )
 from services.ms2_taller.services import ordenes as servicio_ordenes
+from services.ms2_taller.services import publicador_eventos
 from services.ms3_presupuestos.config import settings as settings_ms3
 from services.ms3_presupuestos.db import get_db as get_db_ms3
 from services.ms3_presupuestos.main import app as app_ms3
 from services.ms3_presupuestos.models import (
-    Base as BaseMS3, DecisionPresupuesto, ItemPresupuesto, Presupuesto, Proveedor,
+    Base as BaseMS3, DecisionPresupuesto, ItemPresupuesto, OrdenCancelada, Presupuesto, Proveedor,
     Repuesto, VersionPresupuesto,
 )
 from shared.auth import NombreRol, crear_token_acceso
@@ -603,13 +607,107 @@ def test_cancelacion_integrada_solicita_confirma_y_reintenta_sin_duplicados(
         assert registro.cliente_usuario_id == 42
         assert registro.administrador_id == 99
         assert registro.estado == "confirmada" and registro.confirmada_en is not None
-        eventos = list(db.scalars(select(EventoOutbox)))
-        assert len(eventos) == 1
-        assert eventos[0].payload["estado_nuevo"] == CANCELADO
-        assert eventos[0].payload["cliente_usuario_id"] == 42
+        eventos = {fila.tipo: fila.payload for fila in db.scalars(select(EventoOutbox))}
+        assert eventos.keys() == {"orden.estado_cambiado", "orden.cancelada"}
+        assert eventos["orden.estado_cambiado"]["estado_nuevo"] == CANCELADO
+        assert eventos["orden.estado_cambiado"]["cliente_usuario_id"] == 42
+        assert eventos["orden.cancelada"]["actor_usuario_id"] == 99
     pendientes = flujo.ms2.get("/ordenes/cancelaciones/pendientes", headers=admin)
     assert pendientes.status_code == 200 and pendientes.json() == []
     assert any("/primera-aprobacion" in url for _, url, _ in flujo.llamadas)
+
+
+def test_inventario_sigue_disponible_antes_de_migrar_y_configurar_ms3(flujo, monkeypatch):
+    monkeypatch.setattr(settings_ms3, "MS2_CANCELACION_SECRET", None)
+    with flujo.db3() as db:
+        OrdenCancelada.__table__.drop(db.get_bind())
+
+    admin = _headers(99, NombreRol.ADMINISTRADOR)
+    respuesta = flujo.ms3.post("/inventario/movimientos", json={
+        "repuesto_id": flujo.repuesto_id, "orden_id": flujo.orden_id,
+        "tipo": "compromiso", "cantidad": 1, "clave_operacion": "antes-de-migrar",
+    }, headers=admin)
+    assert respuesta.status_code == 201, respuesta.text
+    assert _decidir(flujo).status_code == 201
+
+
+@pytest.mark.parametrize("origen,actor", [("rechazo", 42), ("confirmacion", 99)])
+def test_cancelar_publica_y_libera_stock_aun_si_ms3_debe_reintentarse(
+    flujo, monkeypatch, origen, actor,
+):
+    secreto = "c" * 40
+    admin = _headers(99, NombreRol.ADMINISTRADOR)
+    monkeypatch.setattr(settings_ms2, "EVENT_SHARED_SECRET", SecretStr("n" * 40))
+    monkeypatch.setattr(settings_ms2, "MS3_CANCELACION_SECRET", SecretStr(secreto))
+    monkeypatch.setattr(settings_ms3, "MS2_CANCELACION_SECRET", SecretStr(secreto))
+    monkeypatch.setattr(publicador_eventos, "SessionLocal", flujo.db2)
+    movimiento = {
+        "repuesto_id": flujo.repuesto_id, "orden_id": flujo.orden_id,
+        "tipo": "compromiso", "cantidad": 3, "clave_operacion": "manual-antes",
+    }
+    ruta_movimientos = "/inventario/movimientos"
+    assert flujo.ms3.post(ruta_movimientos, json=movimiento, headers=admin).status_code == 201
+    consumo = {**movimiento, "tipo": "consumo", "cantidad": 1, "clave_operacion": "consumo-previo"}
+    assert flujo.ms3.post(ruta_movimientos, json=consumo, headers=admin).status_code == 201
+    if origen == "rechazo":
+        respuesta = flujo.ms3.post(
+            f"/presupuestos/{flujo.presupuesto_id}/versiones/1/decision",
+            json={"decision": "rechazado", "motivo": "No continuar", "confirmar_cancelacion": True},
+            headers=_headers(),
+        )
+        assert respuesta.status_code == 201, respuesta.text
+    else:
+        ruta = f"/ordenes/{flujo.orden_id}/cancelacion"
+        assert flujo.ms2.post(ruta, json={"motivo": "No continuar"}, headers=_headers()).status_code == 201
+        assert flujo.ms2.post(f"{ruta}/confirmacion", headers=admin).status_code == 200
+
+    ruta_stock = f"/inventario/stock/{flujo.repuesto_id}"
+    assert _estado_y_historial(flujo)[0] == CANCELADO
+    assert flujo.ms3.get(ruta_stock, headers=admin).json()["comprometido"] == 2
+
+    ruta_evento = "/interno/eventos/ordenes/cancelacion"
+    modo = "caida"
+
+    def responder(request):
+        assert request.url == f"http://ms3-prueba{ruta_evento}"
+        payload = json.loads(request.content)
+        assert payload["actor_usuario_id"] == actor
+        assert request.headers["X-Service-Token"] == secreto
+        if modo == "caida":
+            return httpx.Response(503)
+        if modo == "respuesta_perdida":
+            assert flujo.ms3.post(ruta_evento, json=payload, headers=admin).status_code == 401
+        respuesta = flujo.ms3.post(ruta_evento, json=payload, headers=dict(request.headers))
+        assert respuesta.status_code == 200, respuesta.text
+        if modo == "respuesta_perdida":
+            raise httpx.ReadTimeout("respuesta perdida tras guardar")
+        return httpx.Response(200, json=respuesta.json())
+
+    async def publicar():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(responder)) as cliente:
+            assert await publicador_eventos.publicar_siguiente_evento(cliente)
+
+    for modo in ("caida", "respuesta_perdida", "entregado"):
+        with flujo.db2() as db:
+            evento = db.scalars(select(EventoOutbox).where(EventoOutbox.tipo == "orden.cancelada")).one()
+            evento.proxima_tentativa_en = datetime(2000, 1, 1, tzinfo=timezone.utc)
+            db.commit()
+        asyncio.run(publicar())
+        with flujo.db2() as db:
+            evento = db.scalars(select(EventoOutbox).where(EventoOutbox.tipo == "orden.cancelada")).one()
+            assert (evento.publicado_en is not None) == (modo == "entregado")
+            assert (evento.ultimo_error is None) == (modo == "entregado")
+        stock = flujo.ms3.get(ruta_stock, headers=admin).json()
+        assert (stock["stock"], stock["comprometido"], stock["disponible"]) == (
+            9, 2 if modo == "caida" else 0, 7 if modo == "caida" else 9,
+        )
+
+    respuesta = flujo.ms3.get(f"{ruta_movimientos}?orden_id={flujo.orden_id}", headers=admin)
+    liberaciones = [m for m in respuesta.json()["movimientos"] if m["tipo"] == "liberacion"]
+    assert [(m["cantidad"], m["registrado_por_id"]) for m in liberaciones] == [(2, actor)]
+    assert flujo.ms3.post(ruta_movimientos, json=movimiento, headers=admin).status_code == 200
+    nuevo = {**movimiento, "clave_operacion": "manual-despues"}
+    assert flujo.ms3.post(ruta_movimientos, json=nuevo, headers=admin).status_code == 409
 
 
 @pytest.mark.parametrize("solicitud_previa", [False, True])

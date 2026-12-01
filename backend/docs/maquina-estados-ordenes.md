@@ -13,20 +13,20 @@ El dominio declara las transiciones estructurales en una tabla de eventos. El
 PATCH genérico valida autorización y esa tabla, registra el historial de MS2 y,
 desde SCRUM-436, solo permite `5 → 6` al Mecánico asignado. La asignación inicial,
 el envío y la primera decisión de presupuesto se coordinan por operaciones
-específicas. Los flujos sin precondiciones verificables (disponibilidad de
-repuestos, entrega y cancelación independiente) quedan bloqueados en el PATCH.
-La primera decisión se verifica por HTTP contra MS3, con atribución al Cliente e
-idempotencia persistida por `decision_id`. La disponibilidad posterior y la
-entrega física ya tienen operaciones específicas, descritas en §6.2. El PATCH
-continúa sin sustituir esas operaciones.
+específicas. La disponibilidad posterior, la entrega y la cancelación
+independiente también tienen operaciones específicas en §6.2. La primera
+decisión se verifica por HTTP contra MS3, con atribución al Cliente e
+idempotencia persistida por `decision_id`.
 
 La [guía del ciclo completo](ciclo-completo-orden.md) conecta las operaciones,
 roles, reintentos y brechas actuales desde la creación hasta la entrega.
 
 ## 1. Fuentes y alcance
 
-La fuente funcional principal es `T_integra_II/sistematizacion_final.docx`, en
-especial las secciones 4.1, 4.2, 4.3, 4.6, 4.7 y 4.8. También se contrastaron:
+La fuente funcional principal es la Sistematización final, en especial las
+secciones 4.1, 4.2, 4.3, 4.6, 4.7 y 4.8. En SCRUM-728 se consultó la copia
+versionada `Sprint 0 - Entregables/sistematizacion_final.docx` desde el commit
+de referencia. En el diseño inicial también se contrastaron:
 
 - `T_integra_II/Diagramas_Integra_II_finales/LEEME.md`;
 - el MER de MS2 en `04-mer-erd-corregido.drawio`;
@@ -252,16 +252,15 @@ cancelar inicia otra orden en `Recibido` y conserva la anterior como antecedente
 
 La matriz es cerrada: los únicos ocho estados son los de la sección 4 y una
 transición no incluida no se considera permitida. “Implementada” describe el
-flujo completo comprobable; “bloqueada deliberadamente” significa que el
-`PATCH` rechaza el cambio hasta que exista la operación funcional correspondiente.
-Bloquear un par no implementa ni simula ese flujo.
+flujo completo comprobable. Las operaciones específicas validan el hecho de
+negocio de su transición; el `PATCH` directo rechaza esos pares.
 
 | Origen → destino | Evento y precondiciones funcionales | Actor autorizado | Endpoint u operación | Resultado esperado | Estado y pruebas |
 |---|---|---|---|---|---|
 | Sin orden → 1 | Confirmar ingreso físico, vehículo, cupo diario e ingreso válidos. | Administrador | `POST /api/ordenes`, `crear_orden()` | Orden en `Recibido` e historial inicial en la misma transacción; el ingreso nuevo y su validación se confirman juntos. | Implementada; el cupo se serializa por jornada, y las pruebas cubren rechazo, reutilización y auditoría. |
-| 1 → 2 | Primera asignación válida; la reasignación posterior conserva estado. | Administrador | `PUT /api/ordenes/{id}/mecanico`, `asignar_mecanico()` | Responsable e historiales de asignación, estado y validación de capacidad; `PATCH` responde `409`. | Implementada para la primera asignación y la capacidad configurable; rol remoto del mecánico sigue pendiente. |
-| 2 → 3 | Enviar versión 1 como primer presupuesto; última versión en borrador, con ítems y precios. | Administrador | MS3 `POST /presupuestos/{id}/versiones/{numero}/envio`; coordinación MS2 `POST /ordenes/{id}/envios-presupuesto`; reintento MS3 `POST /presupuestos/{id}/envio-inicial/aplicacion`. | MS3 conserva el envío; MS2 verifica el hecho y guarda estado e historial con actor; reintentar no duplica historial. | Implementada y cubierta por `test_envio_inicial_coordina_estado_historial_y_actor_administrador`, `test_fallo_de_ms2_deja_envio_guardado_y_reintento_idempotente`. Migración 0007 aún requiere PostgreSQL real. |
-| 3 → 4 | Primera aprobación y disponibilidad insuficiente evaluada al decidir. | Cliente propietario; MS3 evalúa y MS2 deriva | MS3 `POST /presupuestos/{id}/versiones/{n}/decision`; aplicación MS2 `POST /ordenes/{id}/decisiones-presupuesto`; retry MS3 `POST /presupuestos/decisiones/{id}/aplicacion`. | `Esperando repuestos`, una decisión y un historial asociados; la evaluación queda como instantánea y no se reserva nada (todo o nada). MS3 permite reintentar la reserva con `POST /inventario/ordenes/{id}/reserva`. | Implementada; rama incluida en `test_decision_coordina_estado_historial_actor_y_motivo` y pruebas de retry. |
+| 1 → 2 | Primera asignación válida; la reasignación posterior conserva estado. | Administrador | `PUT /api/ordenes/{id}/mecanico`, `asignar_mecanico()` | Responsable e historiales de asignación, estado y validación de capacidad; `PATCH` responde `409`. | Implementada con capacidad configurable y validación HTTP en MS1 de existencia, actividad y rol del mecánico de destino. |
+| 2 → 3 | Enviar versión 1 como primer presupuesto; última versión en borrador, con ítems y precios. | Administrador | MS3 `POST /presupuestos/{id}/versiones/{numero}/envio`; coordinación MS2 `POST /ordenes/{id}/envios-presupuesto`; reintento MS3 `POST /presupuestos/{id}/envio-inicial/aplicacion`. | MS3 conserva el envío; MS2 verifica el hecho y guarda estado e historial con actor; reintentar no duplica historial. | Implementada y cubierta por `test_envio_inicial_coordina_estado_historial_y_actor_administrador`, `test_fallo_de_ms2_deja_envio_guardado_y_reintento_idempotente`. Probada en PostgreSQL local migrado en SCRUM-724. |
+| 3 → 4 | Primera aprobación y disponibilidad insuficiente evaluada al decidir. | Cliente propietario; MS3 evalúa y MS2 deriva | MS3 `POST /presupuestos/{id}/versiones/{n}/decision`; aplicación MS2 `POST /ordenes/{id}/decisiones-presupuesto`; retry MS3 `POST /presupuestos/decisiones/{id}/aplicacion`. | `Esperando repuestos`, una decisión y un historial asociados; la evaluación queda como instantánea y no se reserva nada (todo o nada). La reserva de inventario por sí sola conserva el estado 4. Para pasar a 5 se usa la confirmación de disponibilidad. | Implementada; rama incluida en `test_decision_coordina_estado_historial_actor_y_motivo` y pruebas de retry. |
 | 3 → 5 | Primera aprobación y disponibilidad suficiente evaluada al decidir. | Cliente propietario; MS3 evalúa y MS2 deriva | Mismas operaciones de decisión 3 → 4. | `En reparación`, con decisión e historial asociados. | Implementada; al aprobar, MS3 reserva (compromisos) lo que falta usar en la misma transacción de la decisión. Misma prueba parametrizada de decisión. |
 | 3 → 8 | Rechazo inicial con motivo, sin aprobación previa. | Cliente propietario | MS3 `POST /presupuestos/{id}/versiones/{n}/decision`; aplicación MS2 `POST /ordenes/{id}/decisiones-presupuesto`; reintento por `POST /presupuestos/decisiones/{id}/aplicacion`. | `Cancelado`, decisión/motivo e historial preservados; retry idempotente. | Implementada por operación específica; `test_decision_coordina_estado_historial_actor_y_motivo`, `test_repetir_decision_aplicacion_y_retry_no_duplica_historial`. El `PATCH` directo devuelve `409`. |
 | 4 → 5 | Stock libre suficiente para los repuestos de la versión aprobada; unidades reservadas por otras órdenes descontadas. | Administrador confirma; MS3 reserva y MS2 deriva | MS3 `POST /api/inventario/ordenes/{id}/disponibilidad`; MS2 `POST /ordenes/{id}/disponibilidad-repuestos`; MS2 verifica la reserva con MS3. | MS3 confirma sus compromisos; MS2 confirma `En reparación` e historial con actor/operación. Son transacciones locales separadas; el reintento no duplica movimientos ni historial. | Implementada con pruebas de stock libre, entero, autenticación, transición e idempotencia. El `PATCH` sigue bloqueado. |
@@ -312,10 +311,10 @@ flowchart LR
     S1 -->|Primera asignación · ✅ Implementada| S2["2 · Esperando diagnóstico"]
     S2 -->|Enviar primer presupuesto · ✅ Implementada y verificada| S3["3 · Esperando aprobación de presupuesto"]
     S3 -->|Aprobación inicial y sin stock · ✅ Implementada y verificada| S4["4 · Esperando repuestos"]
-    S3 -->|Aprobación inicial y con stock en evaluación · ✅ Implementada¹| S5["5 · En reparación"]
-    S4 -->|Disponibilidad posterior · ⛔ Bloqueada hasta operación de inventario| S5
+    S3 -->|Aprobación inicial con stock y reserva · ✅ Implementada| S5["5 · En reparación"]
+    S4 -->|Confirmar disponibilidad y reserva · ✅ Implementada| S5
     S5 -->|Trabajo terminado · 🟡 Autorización implementada; evidencia pendiente| S6["6 · Listo"]
-    S6 -->|Entrega física · ⛔ Bloqueada hasta registrar entrega| S7["7 · Entregado · terminal"]
+    S6 -->|Registrar entrega física · ✅ Implementada| S7["7 · Entregado · terminal"]
     S3 -->|Rechazo inicial confirmado · ✅ Implementada y verificada| S8["8 · Cancelado · terminal"]
     S1 -->|Solicitud Cliente + confirmación Admin · ✅ Implementada| S8
     S2 -->|Solicitud Cliente + confirmación Admin · ✅ Implementada| S8
@@ -326,11 +325,9 @@ flowchart LR
 ```
 
 **Leyenda:** ✅ operación implementada con pruebas; 🟡 control parcial con una
-precondición funcional pendiente; ⛔ transición bloqueada deliberadamente hasta
-implementar una operación que valide el hecho de negocio. La aprobación con stock
-usa la instantánea de MS3 al decidir y no reserva inventario. La primera
-asignación valida la capacidad local configurada, pero no valida aquí el rol
-remoto del mecánico.
+precondición funcional pendiente. En una aprobación con stock, MS3 guarda
+la evaluación y los compromisos en la misma transacción. La asignación
+valida la capacidad local y el rol del mecánico mediante MS1.
 La finalización solo valida al Mecánico asignado y aún no acredita que el alcance
 autorizado esté terminado. `Entregado` y `Cancelado` no tienen salidas.
 
@@ -434,8 +431,10 @@ la cancelación independiente usa solicitud del propietario y confirmación admi
 El portal mecánico ofrece `5 → 6`, y MS2 exige que el actor tenga rol Mecánico y
 sea el responsable asignado. Esa transición todavía no acredita por sí sola que
 el alcance autorizado esté terminado.
-La asignación específica valida la capacidad configurable según §4.7. La
-comprobación remota del rol del destino sigue pendiente de un contrato con MS1.
+La asignación específica valida la capacidad configurable según §4.7.
+`actualizar_mecanico_responsable()` usa el verificador HTTP de MS1 para confirmar
+que el usuario de destino existe, está activo y tiene rol Mecánico. Rechaza un
+destino inválido con `422` y una verificación no disponible con `503`.
 
 #### Envío inicial (2 → 3) — SCRUM-435
 
@@ -464,12 +463,10 @@ sin volver a enviar la versión. La migración `0007_ms2` agrega la referencia �
 al historial. El catálogo de órdenes continúa compuesto por los ocho estados
 oficiales; “Esperando aprobación de documento” no se incorpora.
 
-**Verificación de despliegue pendiente:** la migración `0007_ms2` no se ha
-validado aplicada sobre una instancia PostgreSQL real. Tampoco se han ejecutado
-las 26 pruebas omitidas del conjunto vinculado a SCRUM-435. La última ejecución
-completa reportó 733 pruebas aprobadas y 197 omitidas; las omitidas no cuentan
-como aprobadas. Hasta ejecutar esas comprobaciones, no se declara validado el
-despliegue PostgreSQL de esta coordinación.
+**Evidencia local:** SCRUM-724 aplicó las migraciones desde cero en PostgreSQL 16
+y ejecutó el envío inicial por Gateway. Para el despliegue, verificar el commit
+y las revisiones de Alembic del ambiente de destino por separado.
+[Evidencia de SCRUM-724](https://taller-mecanico-sistematizado.atlassian.net/browse/SCRUM-724?focusedCommentId=10098).
 
 El título de [SCRUM-435](https://taller-mecanico-sistematizado.atlassian.net/browse/SCRUM-435)
 también menciona “Esperando aprobación de documento”. El equipo confirmó que esa

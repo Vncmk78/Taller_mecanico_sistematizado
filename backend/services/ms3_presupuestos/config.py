@@ -43,6 +43,7 @@ class Settings(ServiceSettings):
     # (p. ej. si el cliente es su dueño) reenviando su mismo JWT. Es la única
     # forma de validar la referencia lógica orden_id sin compartir base (§8).
     MS2_URL: str = "http://localhost:8002"
+    MS2_CANCELACION_SECRET: SecretStr | None = Field(default=None, min_length=32)
     MS2_TIMEOUT_SEGUNDOS: float = Field(default=3.0, gt=0, le=30)
 
 

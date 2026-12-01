@@ -1,6 +1,6 @@
 # Secuencia completa del ciclo de una orden
 
-Semana 8 · SCRUM-524 / SCRUM-708
+SCRUM-524 / SCRUM-708 · Revisión de operaciones locales SCRUM-728
 
 ## Alcance y fuentes
 
@@ -17,17 +17,18 @@ ningún cliente modifica directamente tablas de otro dominio.
 
 ## Preparación de una atención
 
-El Cliente registra su cuenta y vehículo. El Administrador configura la
-capacidad por mecánico y el cupo diario de ingresos físicos con los contratos
+El Cliente registra su cuenta, prepara su perfil con `POST /api/clientes/perfil`
+y registra el vehículo mediante `POST /api/vehiculos`. El Administrador configura
+la capacidad por mecánico y el cupo diario de ingresos físicos con los contratos
 `/api/ordenes/configuracion/capacidad/mecanicos` y
 `/api/ordenes/configuracion/capacidad/ingresos-diarios` (PUT).
 
 La orden puede nacer sin mecánico. El cupo diario cuenta ingresos físicos de la
 jornada del taller, no órdenes; reutilizar un ingreso abierto no consume otro
 cupo. La capacidad del mecánico cuenta órdenes asignadas que no estén
-`Entregado` ni `Cancelado`; `Listo` todavía ocupa capacidad. La asignación remota
-debe conservar el contrato pendiente de validación de usuario/rol con MS1:
-no se comprueba consultando directamente su base.
+`Entregado` ni `Cancelado`; `Listo` todavía ocupa capacidad. MS2 valida al
+mecánico de destino por HTTP contra MS1. Un usuario inexistente, inactivo o
+sin el rol Mecánico devuelve `422`; si MS1 no puede verificarlo, devuelve `503`.
 
 ## Recorrido normal y alternativa de espera
 
@@ -37,13 +38,13 @@ Todos los pasos requieren JWT. En esta tabla, `p` es el ID del presupuesto y
 | Paso | Actor y operación pública | Resultado y comprobación |
 | --- | --- | --- |
 | 1 | Administrador: `POST /api/ordenes`, body `{ "vehiculo_id": 12 }` | `201`, nueva orden en `Recibido` (1), ingreso nuevo o reutilizado e historial inicial en una transacción de MS2. |
-| 2 | Administrador: `PUT /api/ordenes/{id}/mecanico`, body `{ "mecanico_id": 50 }` | Primera asignación: `Esperando diagnóstico` (2), responsable e historiales de estado y asignación. Una reasignación conserva el estado. El límite de capacidad puede rechazarla con `409`. |
-| 3 | Mecánico o Administrador: `POST /api/presupuestos` con `orden_id` e `items`; ajuste por `PUT /api/presupuestos/{p}/versiones/{n}/items` | Borrador de la propuesta en MS3. Crear un presupuesto no cambia por sí solo el estado de la orden. El registro autónomo del diagnóstico no se presupone a partir de las columnas del modelo. |
-| 4 | Administrador: `POST /api/presupuestos/{p}/versiones/{n}/envio` | MS3 conserva el envío; MS2 verifica el hecho y deriva `Esperando aprobación de presupuesto` (3). Solo el envío inicial produce esta transición. |
-| 5a | Cliente propietario: `POST /api/presupuestos/{p}/versiones/{n}/decision`, body `{ "decision": "aprobado" }` | MS3 conserva la primera decisión y su evaluación de stock. Si alcanza, MS2 deriva `En reparación` (5); si no, `Esperando repuestos` (4). |
+| 2 | Administrador: `PUT /api/ordenes/{id}/mecanico`, body `{ "mecanico_id": 50 }` | `200`. La primera asignación lleva a `Esperando diagnóstico` (2) y registra historiales de estado y asignación. Reasignar conserva el estado. Un límite ausente o alcanzado devuelve `409`. |
+| 3 | Mecánico asignado o Administrador: `POST /api/presupuestos` con `orden_id` e `items`; ajuste por `PUT /api/presupuestos/{p}/versiones/{n}/items` | `201` con el borrador de MS3; la orden conserva su estado. El Mecánico asignado puede registrar observaciones de diagnóstico con `POST /api/ordenes/{id}/bitacora` (`201`). El envío inicial es el evento que cambia el estado. Orden fuera de alcance: `404`; estado incompatible: `409`. |
+| 4 | Administrador: `POST /api/presupuestos/{p}/versiones/{n}/envio` | `200` con el envío aplicado. MS3 guarda el envío y MS2 deriva `Esperando aprobación de presupuesto` (3) solo para el envío inicial. Si MS3 guardó el envío y queda pendiente su aplicación, devuelve `503` con la ruta de reintento. |
+| 5a | Cliente propietario: `POST /api/presupuestos/{p}/versiones/{n}/decision`, body `{ "decision": "aprobado" }` | `201`. Si alcanza el stock libre, MS3 compromete las unidades y MS2 deriva `En reparación` (5). Si faltan unidades, MS3 conserva la decisión sin reserva parcial y MS2 deriva `Esperando repuestos` (4). |
 | 5b | Administrador, cuando la orden está en 4: `POST /api/inventario/ordenes/{id}/disponibilidad` | MS3 evalúa stock libre y conserva compromisos. MS2 verifica la reserva y deriva 4 → 5. Si falta stock responde `409`; repetir no duplica la reserva ni el historial. |
 | 6 | Mecánico asignado: `PATCH /api/ordenes/{id}/estado`, body `{ "estado_destino": 6, "observacion": "Trabajo autorizado terminado" }` | Deriva `Listo` (6) y conserva actor e historial. Solo se permite desde `En reparación`. La observación es opcional en esta transición; no constituye evidencia automática del alcance terminado. |
-| 7 | Administrador: `POST /api/ordenes/{id}/entrega`, sin body obligatorio | Deriva `Entregado` (7), guarda `entregado_en`, `entregado_por_id` e historial. Un reintento conserva el registro original y no duplica el historial. |
+| 7 | Administrador: `POST /api/ordenes/{id}/entrega`, sin body obligatorio | `200` con `Entregado` (7), `entregado_en`, `entregado_por_id` e `historial_id`. MS2 cierra el ingreso físico. Un reintento conserva la auditoría original; una orden en otro estado devuelve `409`. |
 
 Los ítems del presupuesto distinguen `mano_de_obra` y `repuesto`. El segundo
 requiere `repuesto_id`. Las versiones enviadas/aprobadas no se sobrescriben:
@@ -128,10 +129,19 @@ El frontend conserva el estado real de la orden después de solicitar y muestra
 que falta confirmación administrativa. El Administrador usa el endpoint de
 confirmación específico; no intenta cancelar por PATCH.
 
-Las órdenes `Cancelado` y `Entregado` son terminales. Devolver físicamente un
-vehículo cancelado no lo convierte en `Entregado`. Una nueva atención crea
-otra orden y conserva el antecedente; los campos previstos en los modelos no
-demuestran por sí solos que existan endpoints de devolución o nueva atención.
+`Cancelado` y `Entregado` son terminales. Tras una cancelación, el
+Administrador puede registrar la devolución con
+`POST /api/ordenes/{id}/devolucion` y body `{}`. El `200` conserva
+`Cancelado` y cierra el ingreso. El Cliente puede solicitar una nueva
+atención, que genera otra orden al completar la revisión y el alta.
+
+En las dos rutas de cancelación sin compromisos previos, el stock y los
+movimientos se conservaron. En la prueba con una unidad comprometida
+manualmente, la unidad siguió reservada después de cancelar y después del
+reintento válido. Una operación posterior de presupuesto que detectó la
+orden cerrada devolvió `409` y registró una única `liberacion`. El stock
+físico se conservó y el stock libre recuperó esa unidad. Queda por confirmar
+cuándo corresponde liberarla. [Evidencia de SCRUM-730](https://taller-mecanico-sistematizado.atlassian.net/browse/SCRUM-730?focusedCommentId=10101) · [Seguimiento en SCRUM-642](https://taller-mecanico-sistematizado.atlassian.net/browse/SCRUM-642?focusedCommentId=10102).
 
 ## Persistencia, errores y reintentos
 
@@ -183,11 +193,11 @@ Se comprobó la migración de bases vacías y la actualización de un esquema
 histórico de MartinH en `0009_ms2` con una orden e historial existentes:
 sus datos se conservaron y quedaron disponibles bitácora, cancelación y outbox.
 
-Sigue pendiente definir cómo acreditar que todo el trabajo autorizado terminó
-antes de `Listo`. Tampoco se presume
-implementación de diagnóstico, devolución o nueva atención por existir columnas
-o transiciones documentadas. Ninguna de estas brechas se resuelve inventando
-permisos, estados o campos controlados por el cliente.
+Queda pendiente definir cómo acreditar que todo el trabajo autorizado terminó
+antes de `Listo`. La bitácora registra observaciones, y devolución y nueva
+atención tienen operaciones explícitas. Las pruebas y la comparación del
+despliegue se detallan en el
+[traspaso de OpenAPI](versionado-contrato-openapi.md#verificación-local-y-traspaso-a-despliegue-scrum-728).
 
 
 ## Nueva atención después de cancelar

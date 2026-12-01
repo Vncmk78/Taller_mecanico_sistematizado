@@ -18,6 +18,7 @@ from services.ms3_presupuestos.persistencia import (
     ReglaDeDatosViolada,
     UnidadDeTrabajo,
 )
+from services.ms3_presupuestos.services.cancelaciones import exigir_orden_no_cancelada
 from shared.auth import PrincipalAutenticado
 
 
@@ -42,6 +43,8 @@ def reservar_repuestos_aprobados(
     """
     with uow.transaccion():
         presupuesto = uow.presupuestos.obtener_de_orden_para_actualizar(orden_id)
+        uow.bloquear_inventario_de_orden(orden_id)
+        exigir_orden_no_cancelada(uow, orden_id)
         version = presupuesto.version_vigente
         if version is None or version.decision is None or version.decision.decision != "aprobado":
             raise ConflictoDeDatos("La orden no tiene una versión aprobada vigente")

@@ -28,7 +28,7 @@ class EventoReclamado:
 def segundos_espera_reintento(intento: int, maximo: int) -> int:
     """Espera exponencial acotada: 1, 2, 4… hasta el máximo configurado."""
 
-    return min(2 ** max(0, intento - 1), maximo)
+    return min(2 ** min(max(0, intento - 1), maximo.bit_length()), maximo)
 
 
 def _reclamar_evento() -> EventoReclamado | None:
@@ -99,26 +99,32 @@ async def publicar_siguiente_evento(cliente_http: httpx.AsyncClient) -> bool:
         return False
 
     try:
-        rutas = {
-            "orden.estado_cambiado": "/interno/eventos/ordenes/estado",
-            "nueva_atencion.revisada": "/interno/eventos/nuevas-atenciones/revision",
-            "nueva_atencion.solicitada": "/interno/eventos/nuevas-atenciones/solicitud",
-        }
-        ruta = rutas.get(evento.payload.get("tipo"))
+        tipo = evento.payload.get("tipo")
+        if tipo == "orden.cancelada":
+            base = settings.MS3_URL
+            ruta = "/interno/eventos/ordenes/cancelacion"
+            secreto = settings.MS3_CANCELACION_SECRET
+        else:
+            base = settings.MS1_URL
+            ruta = {
+                "orden.estado_cambiado": "/interno/eventos/ordenes/estado",
+                "nueva_atencion.revisada": "/interno/eventos/nuevas-atenciones/revision",
+                "nueva_atencion.solicitada": "/interno/eventos/nuevas-atenciones/solicitud",
+            }.get(tipo)
+            secreto = settings.EVENT_SHARED_SECRET
         if ruta is None:
             raise ValueError("Tipo de evento MS2 sin receptor configurado")
-        url = f"{settings.MS1_URL.rstrip('/')}{ruta}"
+        if secreto is None:
+            raise ValueError("Falta MS2_MS3_CANCELACION_SECRET")
         respuesta = await cliente_http.post(
-            url,
+            f"{base.rstrip('/')}{ruta}",
             json=evento.payload,
-            headers={
-                "X-Service-Token": settings.EVENT_SHARED_SECRET.get_secret_value()
-            },
+            headers={"X-Service-Token": secreto.get_secret_value()},
         )
         respuesta.raise_for_status()
         recibo = respuesta.json()
         if not isinstance(recibo, dict) or recibo.get("evento_id") != evento.evento_id:
-            raise ValueError("MS1 no confirmó la misma clave de evento")
+            raise ValueError("El receptor no confirmó la misma clave de evento")
     except (httpx.HTTPError, ValueError, TypeError) as exc:
         error = f"{type(exc).__name__}: {str(exc)[:240]}"
         await asyncio.to_thread(_programar_reintento, evento, error)

@@ -49,6 +49,7 @@ from services.ms3_presupuestos.schemas.presupuesto import (
     VersionDetalle,
 )
 from services.ms3_presupuestos.services import disponibilidad, reservas
+from services.ms3_presupuestos.services.cancelaciones import exigir_orden_no_cancelada
 from shared.contratos_decisiones import (
     DecisionPresupuestoVerificada,
     EnvioPresupuestoVerificado,
@@ -350,6 +351,8 @@ def decidir_version(
             raise ConflictoDeDatos(f"La versión {numero} ya tiene una decisión registrada")
         _exigir_ultima(presupuesto, version)
 
+        uow.bloquear_inventario_de_orden(presupuesto.orden_id)
+        exigir_orden_no_cancelada(uow, presupuesto.orden_id)
         primera_decision = presupuesto.version_vigente is None
         if decision == "rechazado" and primera_decision and not confirmar_cancelacion:
             raise ReglaDeDatosViolada(

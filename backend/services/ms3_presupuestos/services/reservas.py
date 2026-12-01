@@ -31,7 +31,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Mapping
 
-from services.ms3_presupuestos.models import MovimientoInventario, Repuesto
+from services.ms3_presupuestos.models import MovimientoInventario, OrdenCancelada, Repuesto
 from services.ms3_presupuestos.persistencia import (
     ConflictoDeDatos,
     RecursoNoEncontrado,
@@ -46,6 +46,7 @@ from services.ms3_presupuestos.schemas.inventario import (
 from services.ms3_presupuestos.services import disponibilidad
 from services.ms3_presupuestos.services.inventario import StockInsuficiente,umbral_general,umbral_efectivo,esta_bajo_umbral
 from services.ms3_presupuestos.services.avisos import registrar_alerta
+from services.ms3_presupuestos.services.cancelaciones import exigir_orden_no_cancelada
 
 
 def _mover(uow: UnidadDeTrabajo, repuesto: Repuesto, tipo: str, cantidad: int, orden_id: int,
@@ -116,6 +117,8 @@ def reservar_presupuesto_aprobado(
     repuestos. Si no alcanza devuelve `reservado: false` con los faltantes.
     """
     with uow.transaccion():
+        uow.bloquear_inventario_de_orden(orden_id)
+        exigir_orden_no_cancelada(uow, orden_id)
         _, pendientes = disponibilidad.pendientes_de_orden(uow, orden_id)
         faltantes, movimientos = ajustar_reserva(uow, orden_id, pendientes, usuario_id=usuario_id)
         resultado = ResultadoReserva(orden_id=orden_id, reservado=not faltantes,
@@ -173,6 +176,21 @@ def consumir_para_orden(
 
 
 # --------------------------------------------------------------- liberación --
+
+def aplicar_cancelacion(
+    uow: UnidadDeTrabajo, orden_id: int, *, evento_id: uuid.UUID, usuario_id: int,
+) -> None:
+    """Marca el cierre y libera el saldo en la misma transacción de MS3."""
+    with uow.transaccion():
+        uow.bloquear_inventario_de_orden(orden_id)
+        if uow.sesion.get(OrdenCancelada, orden_id) is not None:
+            return
+        uow.sesion.add(OrdenCancelada(orden_id=orden_id))
+        liberar_orden(
+            uow, orden_id, usuario_id=usuario_id,
+            clave_operacion=f"cancelacion:{evento_id}",
+        )
+
 
 def liberar_orden(
     uow: UnidadDeTrabajo, orden_id: int, *, usuario_id: int, clave_operacion: str,

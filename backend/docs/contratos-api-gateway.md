@@ -45,7 +45,8 @@ Reglas que se aplican a todos los endpoints:
   `escenarios-error-gateway.md`).
 - Límites de body por prefijo (checklist 4.2): la Gateway rechaza con `413`
   (`CUERPO_DEMASIADO_GRANDE`, mensaje genérico) los bodies mayores al límite
-  del prefijo **antes de leerlos o llamar al microservicio**. El `prefijo`
+  del prefijo antes de llamar al microservicio. Si la longitud declarada
+  supera el límite, puede rechazar la petición antes de leer el body. El `prefijo`
   `evidencias` admite hasta 12 MiB (multipart con foto de hasta 10 MB); el
   resto de los prefijos (JSON de MS1/MS2/MS3) admite hasta 1 MiB. Un
   `Content-Length` no numérica responde `400` (`ERROR_HTTP`).
@@ -103,13 +104,13 @@ JSON es <http://localhost:8000/openapi.json>. Además de los esquemas, el esquem
 publica **un ejemplo real por body y por respuesta**, para que el frontend y la
 app móvil puedan copiar un payload sin inventarlo.
 
-### Cobertura (Semana 7)
+### Cobertura de la versión 3.1.0
 
 El Swagger de la Gateway documenta **todos** los endpoints de negocio de los
-cuatro microservicios (71 operaciones): MS1 completo (incluida la gestión de
-usuarios y roles), MS2 completo (incluida la coordinación
-`POST /api/ordenes/{orden_id}/envios-presupuesto`), MS3 completo (presupuestos,
-repuestos, proveedores e inventario, ver la sección de MS3 más abajo) y MS4.
+cuatro microservicios (91 operaciones en 3.1.0, sin contar salud). Cubre la
+gestión de usuarios y roles en MS1, la coordinación
+`POST /api/ordenes/{orden_id}/envios-presupuesto` en MS2, presupuestos,
+repuestos, proveedores e inventario en MS3 y evidencias en MS4.
 `tests/test_gateway_openapi.py::test_cada_endpoint_de_los_cuatro_microservicios_esta_documentado`
 lee el OpenAPI real de los cuatro apps y falla si un endpoint queda sin
 documentar o si se documenta uno que no existe. Los contratos de MS3 son copias
@@ -148,10 +149,12 @@ operaciones, con su cabecera `X-Request-ID` y sus ejemplos:
 | `GatewaySaturada` | 503 | El pool de conexiones de la Gateway está agotado |
 | `TiempoAgotado` | 504 | El microservicio tardó demasiado |
 
-El `503` y el `504` de cada operación de negocio se referencian con `$ref` a
-`GatewaySaturada` y `TiempoAgotado`. Excepción: en `/api/evidencias*` el `503`
-también puede venir de MS4 (almacenamiento o MS2 caídos), así que se describe en
-línea con ambos formatos y sus ejemplos. El `401`, el `500` y el `502` se describen en
+Las operaciones de negocio describen el `504` de la Gateway. El `503` puede
+indicar saturación de la Gateway o una dependencia fallida en el microservicio.
+Por ejemplo, MS2 lo devuelve al validar un mecánico en MS1 o al consultar MS3
+antes de cancelar. Revisa el cuerpo antes de elegir la acción: el error de
+la Gateway incluye `error.codigo`; una aplicación de presupuesto pendiente
+puede incluir un ID de operación y una ruta de reintento. El `401`, el `500` y el `502` se describen en
 línea en cada operación porque no son idénticos en todas: dependen de si el error
 lo genera la Gateway (`ErrorRespuesta`) o el microservicio (`ErrorDetalle`), y el
 OpenAPI publica en cada caso el esquema que corresponde.
@@ -435,7 +438,7 @@ responde `422`. MS1 no disponible o respuesta incompleta/incompatible responde
 `MS2_MS1_TIMEOUT_SEGUNDOS` (3 segundos por defecto). No se accede a tablas de MS1.
 La comprobación es puntual: no constituye una transacción distribuida con MS1.
 
-### Flujo implementado hasta Semana 3
+### Alta y asignación inicial
 
 1. Un Cliente autenticado (con su perfil preparado mediante
    `POST /api/clientes/perfil`) registra uno o varios vehículos propios.
@@ -453,19 +456,19 @@ La comprobación es puntual: no constituye una transacción distribuida con MS1.
 8. `Entregado` y `Cancelado` son estados terminales y rechazan asignaciones o
    reasignaciones.
 
-El resto del ciclo de atención no está implementado en estos contratos. Los
-ocho estados y la tabla completa de transiciones están documentados en
-[`maquina-estados-ordenes.md`](maquina-estados-ordenes.md); ese documento no
-autoriza por sí solo endpoints o transiciones futuras.
+El [ciclo completo](ciclo-completo-orden.md) reúne las operaciones de
+presupuesto, inventario, entrega y cancelación. La
+[máquina de estados](maquina-estados-ordenes.md) detalla las precondiciones
+y los ocho estados oficiales.
 
 ### Roles y visibilidad actuales
 
 | Rol efectivo | Vehículos | Órdenes |
 |---|---|---|
-| Administrador | Consulta cualquiera de los vehículos del taller y puede registrarlos | Crea órdenes, ve todas, asigna o reasigna mecánicos y cambia su estado |
-| Cliente | Registra, lista, consulta y modifica únicamente sus vehículos | Lista y consulta únicamente órdenes asociadas a sus vehículos; no crea órdenes |
-| Mecánico | Lista sus vehículos asignados en `/api/vehiculos/asignados` y consulta los asignados a él | Lista, consulta y cambia el estado únicamente de órdenes cuyo `mecanico_actual_id` coincide con su usuario; consulta su historial |
-| Multirol | Acumula los permisos de sus roles | Une los alcances Cliente y Mecánico sin duplicados; si incluye Administrador, conserva visibilidad global |
+| Administrador | Lista y consulta todos los vehículos | Crea, lista, consulta, asigna y reasigna órdenes. Registra entrega o devolución y confirma cancelaciones. |
+| Cliente | Registra, lista, consulta y modifica sus vehículos con perfil local en MS2 | Lee sus órdenes e historial, decide sobre su presupuesto y solicita cancelación antes de la primera aprobación. |
+| Mecánico | Lista vehículos asignados en `/api/vehiculos/asignados` y consulta su detalle | Lee las órdenes a su cargo y su historial. Registra bitácora, prepara presupuesto y marca `Listo` en las órdenes que tiene asignadas. |
+| Multirol | En GET de listado general y detalle, MS2 aplica prioridad Administrador y luego Cliente. El listado `asignados` exige Mecánico y filtra por su ID. | En lecturas de órdenes, MS2 une los alcances Cliente y Mecánico. Administrador tiene visibilidad global. Las escrituras conservan los requisitos de cada operación. |
 
 Una orden inexistente y una orden fuera del alcance del Cliente o Mecánico
 responden el mismo `404`, para no revelar la existencia de recursos ajenos.
@@ -771,9 +774,10 @@ Cliente. Igual que `GET /api/vehiculos`, una consulta nunca crea el perfil.
 
 ## Vehículos (MS2)
 
-Todas requieren `Authorization: Bearer <token>` con rol Cliente y un perfil
-`Cliente` local en MS2 (se prepara con `POST /api/clientes/perfil`). Una cuenta multirol puede usarlas si incluye Cliente;
-el propietario siempre se resuelve desde el JWT y nunca se recibe en el body.
+Todas requieren `Authorization: Bearer <token>`. Para registrar o editar,
+el Cliente necesita su perfil local en MS2, creado con
+`POST /api/clientes/perfil`. El JWT identifica al propietario. El listado
+general y el detalle aplican los alcances de lectura descritos arriba.
 
 ### POST `/api/vehiculos`
 
@@ -791,7 +795,7 @@ un largo funcional ni una combinación de letras y números. `anio` y
 | Respuesta OK | `201` con `VehiculoRespuesta` |
 | Errores | `401` JWT ausente/inválido · `403` sin rol Cliente · `404` sin perfil Cliente local · `409` patente existente · `422` datos inválidos · `502/500` de infraestructura |
 
-```json
+```jsonc
 // Request
 { "patente": "AB1234", "marca": "Toyota", "modelo": "Corolla", "anio": 2018, "kilometraje": 45000 }
 // Response 201
@@ -834,7 +838,11 @@ sin duplicados (una misma patente con varias órdenes aparece una sola vez).
 
 Devuelve un vehículo según el rol: el Cliente solo los propios, el
 Administrador cualquiera del taller y el Mecánico solo los asignados a él.
-Un vehículo ajeno y uno inexistente producen el mismo `404`.
+El detalle comprueba primero Administrador, luego Cliente y finalmente el
+alcance por asignación. Un Cliente + Mecánico sin rol Administrador puede
+obtener `404` en el detalle de un vehículo asignado que no es suyo, aunque
+figure en `GET /api/vehiculos/asignados`. Un vehículo ajeno y uno inexistente
+producen el mismo `404`.
 
 | Atributo | Descripción |
 |---|---|
@@ -855,7 +863,7 @@ patente y el propietario no son modificables después del registro.
 | Respuesta OK | `200` con `VehiculoRespuesta` |
 | Errores | `401` JWT ausente/inválido · `403` sin rol Cliente · `404` vehículo inexistente, ajeno o perfil local ausente · `422` datos inválidos · `502/500` de infraestructura |
 
-```json
+```jsonc
 // Request
 { "modelo": "Corolla Cross" }
 // Response 200
@@ -878,7 +886,9 @@ historiales se consultan por separado con `GET /api/ordenes/{orden_id}/historial
   "mecanico_actual_id": null,
   "creado_por_id": 99,
   "creado_en": "2026-09-28T10:30:00-03:00",
-  "actualizado_en": "2026-09-28T10:30:00-03:00"
+  "actualizado_en": "2026-09-28T10:30:00-03:00",
+  "devuelto_en": null,
+  "devuelto_por_id": null
 }
 ```
 
@@ -893,16 +903,18 @@ La orden se crea en `Recibido` (`estado_codigo=1`) y puede permanecer con
 `mecanico_actual_id=null`. En la misma transacción se crea o reutiliza el ingreso
 físico y se registra el historial inicial con el Administrador como actor. Si
 no existe un ingreso abierto, se comprueba y audita el cupo diario antes de
-crear el ingreso. Reutilizar un ingreso abierto no consume otro cupo.
+crear el ingreso. Reutilizar un ingreso abierto no consume otro cupo. Si ya
+hay una orden activa para el vehículo, MS2 responde `409` con el número de esa
+orden antes de registrar otro ingreso, orden, historial o auditoría de cupo.
 
 | Atributo | Descripción |
 |---|---|
 | Auth | `Authorization: Bearer <token>` con rol Administrador |
 | Body | `{"vehiculo_id": int positivo}` |
 | Respuesta OK | `201` con `OrdenRespuesta` |
-| Errores | `401` JWT ausente/inválido · `403` sin rol Administrador · `404` vehículo inexistente · `409` cupo diario agotado o no configurado · `422` body inválido o campos controlados · `500` persistencia · `502` MS2 no disponible |
+| Errores | `401` JWT ausente/inválido · `403` sin rol Administrador · `404` vehículo inexistente · `409` orden activa, cupo diario agotado o no configurado · `422` body inválido o campos controlados · `500` persistencia · `502` MS2 no disponible |
 
-```json
+```jsonc
 // Request
 { "vehiculo_id": 12 }
 ```
@@ -964,7 +976,7 @@ no autoriza a guardar una decisión.
 | Auth | `Authorization: Bearer <token>` |
 | Body | — |
 | Respuesta OK | `200` con `OrdenRespuesta` |
-| Errores | `401` JWT ausente/inválido · `404` orden inexistente o no visible · `500` consulta · `502` MS2 no disponible |
+| Errores | `401` JWT ausente/inválido · `404` orden inexistente o no visible · `422` ID o query inválidos · `500` consulta · `502` MS2 no disponible |
 
 ### PUT `/api/ordenes/{orden_id}/mecanico`
 
@@ -984,9 +996,9 @@ reasignaciones.
 | Auth | `Authorization: Bearer <token>` con rol Administrador |
 | Body | `{"mecanico_id": int positivo, "observacion"?: string no vacío}` |
 | Respuesta OK | `200` con `OrdenRespuesta` |
-| Errores | `401` JWT ausente/inválido · `403` sin rol Administrador · `404` orden inexistente · `409` autoasignación, estado terminal, capacidad no configurada o límite alcanzado · `422` body inválido · `500` persistencia · `502` MS2 no disponible |
+| Errores | `401` JWT ausente/inválido · `403` sin rol Administrador · `404` orden inexistente · `409` autoasignación, estado terminal, capacidad no configurada o límite alcanzado · `422` body inválido o destino inválido · `500` persistencia · `502` MS2 no disponible · `503` MS2 no pudo validar el destino con MS1 |
 
-```json
+```jsonc
 // Request
 { "mecanico_id": 50, "observacion": "Asignación inicial" }
 // Response 200 en primera asignación
@@ -998,14 +1010,17 @@ reasignaciones.
   "mecanico_actual_id": 50,
   "creado_por_id": 99,
   "creado_en": "2026-09-28T10:30:00-03:00",
-  "actualizado_en": "2026-09-28T10:35:00-03:00"
+  "actualizado_en": "2026-09-28T10:35:00-03:00",
+  "devuelto_en": null,
+  "devuelto_por_id": null
 }
 ```
 
 `mecanico_id` sigue siendo una referencia lógica a MS1. Antes de cualquier
 escritura se valida su existencia, actividad y rol mediante la API de MS1 con el
 JWT del Administrador: `422` si el destino no cumple, `503` si no puede validarse.
-Los rechazos no modifican responsable, estado, historial, outbox ni capacidad.
+Los rechazos conservan el responsable, el estado, los historiales de cambio
+y el outbox. Un rechazo por capacidad puede dejar un registro de validación.
 Antes de cambiar el responsable, MS2 valida el máximo configurable de órdenes
 activas del mecánico de destino. Se cuentan sus órdenes asignadas cuyo estado no
 sea `Entregado` ni `Cancelado`; una orden `Recibido` sin asignar no consume
@@ -1143,7 +1158,7 @@ límite se reduce por debajo de la carga actual, la respuesta informa los
 mecánicos sobre el nuevo límite; sus órdenes existentes no se cancelan ni se
 desasignan, y las operaciones que aumenten una carga ya excedida se rechazan.
 
-```json
+```http
 PUT /api/ordenes/configuracion/capacidad/mecanicos
 { "max_ordenes_activas": 5 }
 ```
@@ -1152,7 +1167,10 @@ La respuesta incluye `max_ordenes_activas`, `actualizado_por_id`,
 `actualizado_en` y `mecanicos_sobre_limite` (`mecanico_id` y `ordenes_activas`).
 Si el límite aún no se configuró, el valor es `null` y las asignaciones o
 reasignaciones se rechazan con `409` hasta que un Administrador lo establezca.
-Un valor igual al actual no genera una nueva fila de historial.
+Un valor igual al actual no genera una nueva fila de historial. GET y PUT
+responden `200` al tener éxito, `401` por JWT ausente o inválido y `403` si
+falta el rol Administrador. El PUT responde `422` ante valores como `0`,
+`1.5` o `"5"`: el límite es un entero estricto positivo.
 
 ### GET y PUT `/api/ordenes/configuracion/capacidad/ingresos-diarios`
 
@@ -1163,7 +1181,7 @@ administrador y fecha/hora. La respuesta incluye la jornada local actual, los
 ingresos ya registrados y `sobre_limite`; si el límite se reduce por debajo del
 uso actual, no elimina ingresos y rechaza nuevas entradas físicas.
 
-```json
+```http
 PUT /api/ordenes/configuracion/capacidad/ingresos-diarios
 { "max_ingresos_diarios": 12 }
 ```
@@ -1173,8 +1191,11 @@ ingresos físicos registrados en esa jornada, aunque el vehículo haya salido o
 su orden se haya cancelado. Crear otra orden mientras el vehículo conserva un
 ingreso abierto reutiliza esa estancia y no consume un cupo adicional. Antes
 del primer ingreso, el Administrador debe configurar el límite; de lo
-contrario, `POST /api/ordenes` responde `409`. Los intentos aceptados y
-rechazados quedan auditados en MS2.
+contrario, `POST /api/ordenes` responde `409` si debe abrir un ingreso.
+Las validaciones de cupo aceptadas y rechazadas quedan auditadas en MS2. GET y
+PUT devuelven `200` al tener éxito, `401` por JWT inválido o ausente y `403`
+sin Administrador. Un límite distinto de un entero estricto positivo devuelve
+`422` en el PUT.
 
 ### GET `/api/ordenes/{orden_id}/historial`
 
@@ -1200,15 +1221,15 @@ necesariamente el mecánico asignado. No se consultan nombres en MS1.
 | Respuesta OK | `200` con lista de `HistorialEstadoRespuesta` |
 | Errores | `401` JWT ausente/inválido · `404` orden inexistente o no visible · `422` identificador inválido · `500` consulta · `502` MS2 no disponible |
 
-```json
+```jsonc
 // Response 200
 [
   { "historial_id": 40, "orden_id": 31, "estado_anterior": null, "estado_nuevo": 1,
     "actor_usuario_id": 99, "origen": "usuario", "fecha_hora": "2026-09-28T10:30:00-03:00",
     "observacion": null },
   { "historial_id": 41, "orden_id": 31, "estado_anterior": 1, "estado_nuevo": 2,
-    "actor_usuario_id": 50, "origen": "usuario", "fecha_hora": "2026-09-28T11:00:00-03:00",
-    "observacion": "Inicia evaluación técnica" }
+    "actor_usuario_id": 99, "origen": "usuario", "fecha_hora": "2026-09-28T11:00:00-03:00",
+    "observacion": "Asignación inicial" }
 ]
 ```
 
@@ -1294,16 +1315,20 @@ no agrega un campo al endpoint de historial.
 El `POST .../versiones/{numero}/decision` de MS3 persiste primero la decisión y
 solicita aplicar su efecto inicial en MS2. En éxito (`201`), incorpora
 `decision_id` y `aplicacion_en_orden` al resultado. Para la primera aprobación,
-la instantánea de disponibilidad decide entre `Esperando repuestos` y
-`En reparación`; el segundo resultado no implica reserva. El rechazo inicial
+MS3 evalúa el stock libre y guarda el resultado. Con stock suficiente,
+registra los compromisos necesarios en la misma transacción que la decisión
+y MS2 aplica `En reparación`. Si falta stock, MS3 no crea una reserva parcial
+y MS2 aplica `Esperando repuestos`. El rechazo inicial
 antes de cualquier aprobación lleva a `Cancelado`, guardando decisión, motivo e
 historial. La aplicación/reintento no vuelve a decidir ni duplica el historial.
 
 Las modificaciones posteriores son independientes de esa transición inicial:
 enviar o rechazar una modificación no cancela la orden ni invalida el alcance ya
 autorizado; aprobar otra versión tampoco vuelve a aplicar el evento inicial. La
-modificación y su decisión quedan en MS3. El efecto que una versión posterior
-aprobada tenga sobre el alcance de reparación permanece por definir.
+modificación y su decisión quedan en MS3. Cuando la nueva aprobación cuenta
+con stock para su alcance pendiente, MS3 ajusta la reserva a lo aprobado.
+Con stock insuficiente conserva la reserva anterior. La decisión posterior
+no vuelve a ejecutar la transición inicial de MS2.
 
 Si el efecto no se confirma, MS3 responde `503`: la decisión queda guardada.
 El body contiene `detail`, `decision_id`, `orden_id`, `decision_registrada=true`,
@@ -1315,31 +1340,30 @@ Errores comunes: `401` JWT ausente/inválido, `403` sin rol Cliente, `404` recur
 inexistente/ajeno y `422` datos inválidos. MS2 agrega `409` por estado/evento
 incompatible o modificación y `503` por verificación fallida de MS3. Consultar
 una aprobación histórica sin evaluación de stock devuelve `409`.
-No se reserva stock ni hay transacción SQL entre ambos servicios.
+Cada servicio escribe en su propia transacción. Reintentar solo la aplicación
+en MS2 conserva la evaluación y los compromisos ya registrados por MS3.
 
 ### PATCH `/api/ordenes/{orden_id}/estado`
 
 Cambia el estado de una orden validando rol, catálogo oficial (1 a 8) y la
 transición declarada por el dominio. Solo permite `5 → 6` al Mecánico asignado;
 esta llamada registra el cambio y el historial, pero todavía no comprueba el
-término del alcance autorizado. El Administrador no puede finalizar el trabajo
-por PATCH, aunque tenga otro rol asociado.
+término del alcance autorizado. Una identidad que también sea Administrador
+solo puede finalizar si tiene rol Mecánico y es el responsable asignado.
 
 Las transiciones `1 → 2`, `2 → 3` y `3 → 4/5/8` requieren las operaciones
 específicas de asignación, envío inicial y decisión verificada. El `PATCH`
 devuelve `409` para esos pares, incluso si el usuario tiene varios roles.
-También bloquea `4 → 5` hasta contar con verificación de disponibilidad, `6 → 7`
-hasta registrar la entrega física y cualquier transición genérica a `Cancelado`
-hasta que exista el flujo de negocio correspondiente. El rechazo inicial `3 → 8`
-sigue disponible por la operación específica de decisión; ese hecho no habilita
-la cancelación independiente. Los rechazos no modifican estado ni historial.
-`Entregado` y `Cancelado` son terminales; estado e historial se actualizan en la
-misma transacción local cuando una transición permitida se confirma.
+También devuelve `409` para `4 → 5`, `6 → 7` y los cambios genéricos a
+`Cancelado`. Usa los endpoints específicos de disponibilidad, entrega,
+decisión de rechazo o confirmación de solicitud, según el hecho que corresponda.
+Los rechazos conservan estado e historial. `Entregado` y `Cancelado` son
+terminales. El cambio válido guarda estado e historial en una transacción.
 
-Toda transición hacia `Cancelado` exige `observacion` con un motivo no vacío.
-En los demás destinos puede omitirse o ser `null`; si se proporciona texto,
-no puede estar vacío ni contener solo whitespace. Esta regla condicional se
-valida en el servicio de MS2 y no cambia las precondiciones de cada transición.
+Para un par estructuralmente válido hacia `Cancelado`, la validación devuelve
+`422` si falta la observación y `409` si se aporta un motivo válido. Para
+`Listo` la observación es opcional, admite `null` y, si se envía como texto,
+debe contener caracteres distintos de espacios.
 
 | Atributo | Descripción |
 |---|---|
@@ -1348,13 +1372,14 @@ valida en el servicio de MS2 y no cambia las precondiciones de cada transición.
 | Respuesta OK | `200` con `OrdenRespuesta` |
 | Errores | `401` JWT ausente/inválido · `403` actor sin autorización para el recurso o finalización por alguien distinto del Mecánico asignado · `404` orden inexistente · `409` transición no permitida, terminal, protegida por operación específica o sin precondición funcional verificable · `422` estado de destino desconocido o body inválido (incluido motivo de cancelación ausente) · `500` persistencia · `502` MS2 no disponible |
 
-```json
+```jsonc
 // Request
 { "estado_destino": 6, "observacion": "Trabajo autorizado finalizado" }
 // Response 200
 { "orden_id": 31, "vehiculo_id": 12, "ingreso_id": 18, "estado_codigo": 6,
   "mecanico_actual_id": 50, "creado_por_id": 99,
-  "creado_en": "2026-09-28T10:30:00-03:00", "actualizado_en": "2026-09-28T11:00:00-03:00" }
+  "creado_en": "2026-09-28T10:30:00-03:00", "actualizado_en": "2026-09-28T11:00:00-03:00",
+  "devuelto_en": null, "devuelto_por_id": null }
 ```
 
 ### POST `/api/ordenes/{orden_id}/cancelacion`
@@ -1374,8 +1399,10 @@ existente (`200`); un motivo distinto para la misma orden responde `409`.
 | Errores | `401` JWT ausente/inválido · `403` sin rol Cliente · `404` orden inexistente o ajena · `409` estado no cancelable, solicitud distinta ya registrada o aprobación inicial existente · `422` motivo vacío · `500` persistencia · `503` MS3 no disponible |
 
 La respuesta contiene `solicitud_id`, `orden_id`, `cliente_usuario_id`,
-`estado_al_solicitar`, `motivo`, `estado` (`pendiente`), `solicitada_en`,
-`administrador_id` y `confirmada_en`.
+`estado_al_solicitar`, `motivo`, `estado` (`pendiente` al crear),
+`solicitada_en`, `administrador_id` y `confirmada_en`. Un reintento con
+el mismo motivo después de confirmar devuelve la misma solicitud en
+`confirmada`, con los datos de revisión conservados.
 
 ### GET `/api/ordenes/cancelaciones/pendientes`
 
@@ -1406,7 +1433,16 @@ Repetir una confirmación ya aplicada devuelve la orden sin duplicar historial.
 
 El rechazo de un presupuesto inicial sigue su propio endpoint de decisión: el
 Cliente confirma el rechazo y la integración MS3–MS2 lo aplica sin usar este
-flujo administrativo.
+flujo administrativo. En ambas rutas, la transición deja el motivo como
+`historial_estado.observacion`. La procedencia se conserva en la decisión
+de MS3 o en la solicitud de MS2. Para compromisos manuales previos, véase
+[el caso de inventario del ciclo completo](ciclo-completo-orden.md#rechazo-inicial-y-cancelación-independiente).
+
+Una ruta con un ID no numérico, como
+`POST /api/ordenes/invalido/cancelacion/confirmacion`, devuelve `422` con
+`detail[0].loc = ["path", "orden_id"]`. Esta respuesta falta en el OpenAPI
+3.1.0 para esa operación. Ver
+[registro de diferencias](diferencias-contrato-consumo-real.md#revisión-del-contrato-310-scrum-728).
 
 ## Evidencias multimedia (MS4)
 

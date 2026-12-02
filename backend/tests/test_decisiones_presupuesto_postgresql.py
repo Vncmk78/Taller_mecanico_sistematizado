@@ -21,7 +21,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
 
 from services.ms2_taller.models import HistorialAsignacion, HistorialEstado, OrdenTrabajo
-from services.ms2_taller.services import ordenes as servicio_ordenes
+from services.ms2_taller.adapters.persistence import historial_ordenes
 from services.ms3_presupuestos.models import DecisionPresupuesto, VersionPresupuesto
 from shared.auth import NombreRol
 from test_ordenes_api import _crear_orden, _crear_vehiculo
@@ -215,14 +215,14 @@ def test_finalizacion_conservada_persiste_actor_jwt_y_campos_en_postgresql(flujo
 
 def test_error_tras_flush_del_patch_revierte_estado_e_historial_en_postgresql(flujo_pg, monkeypatch):
     _preparar_finalizacion(flujo_pg)
-    registrar = servicio_ordenes.registrar_historial_estado
+    registrar = historial_ordenes.registrar_historial_estado
 
     def fallar_despues_de_escribir(db, **datos):
         registrar(db, **datos)
         db.flush()  # Ejecuta las escrituras reales antes de provocar el error.
         raise SQLAlchemyError("Fallo de persistencia simulado")
 
-    monkeypatch.setattr(servicio_ordenes, "registrar_historial_estado", fallar_despues_de_escribir)
+    monkeypatch.setattr(historial_ordenes, "registrar_historial_estado", fallar_despues_de_escribir)
     respuesta = flujo_pg.ms2.patch(
         f"/ordenes/{flujo_pg.orden_id}/estado", json={"estado_destino": 6},
         headers=_headers(50, NombreRol.MECANICO),

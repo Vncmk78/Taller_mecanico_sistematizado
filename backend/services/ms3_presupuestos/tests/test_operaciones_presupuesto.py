@@ -381,10 +381,13 @@ def test_si_falla_despues_de_registrar_la_decision_no_queda_nada(
     _del_cliente(ms2, presupuesto_enviado)
     db.commit()
 
-    def falla(_version):
+    guardar = presupuestos_sql.RegistroDecisionSQL.guardar_decision
+
+    def falla(registro, *args, **kwargs):
+        guardar(registro, *args, **kwargs)
         raise RuntimeError("falla simulada después del INSERT de la decisión")
 
-    monkeypatch.setattr(presupuestos_sql, "_repuestos_faltantes", falla)
+    monkeypatch.setattr(presupuestos_sql.RegistroDecisionSQL, "guardar_decision", falla)
     with TestClient(app, raise_server_exceptions=False) as cliente:
         r = cliente.post(_ruta(presupuesto_enviado, accion="decision"), headers=CLIENTE,
                          json={"decision": "aprobado"})

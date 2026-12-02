@@ -42,19 +42,20 @@ class RegistroDecisionSQL:
         self.uow.bloquear_inventario_de_orden(orden_id)
         exigir_orden_no_cancelada(self.uow, orden_id)
 
-    def reservar_si_hay_stock(self, cliente_usuario_id: int) -> tuple[list[RepuestoFaltante], dict[int, int]]:
-        pendientes = _pendientes(self.uow, self.version)
-        bloqueo = (
+    def calcular_pendientes(self) -> dict[int, int]:
+        return _pendientes(self.uow, self.version)
+
+    def bloquear_y_consultar_faltantes(self, pendientes: dict[int, int]) -> list[RepuestoFaltante]:
+        self._bloqueo_stock = (
             disponibilidad.bloquear_y_leer_compromisos(self.uow, pendientes) if pendientes else None
         )
-        faltantes = _repuestos_faltantes(self.uow, self.version, pendientes, bloqueo=bloqueo)
-        if faltantes:
-            return faltantes, {}
+        return _repuestos_faltantes(self.uow, self.version, pendientes, bloqueo=self._bloqueo_stock)
+
+    def ajustar_reserva(self, pendientes: dict[int, int], cliente_usuario_id: int) -> None:
         reservas.ajustar_reserva(
             self.uow, self.presupuesto.orden_id, pendientes, usuario_id=cliente_usuario_id,
-            bloqueo=bloqueo,
+            bloqueo=self._bloqueo_stock,
         )
-        return [], {repuesto_id: cantidad for repuesto_id, cantidad in pendientes.items() if cantidad}
 
     def guardar_decision(
         self, cliente_usuario_id: int, decision: str, motivo: str | None,

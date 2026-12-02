@@ -37,9 +37,14 @@ def decidir(
             raise ReglaDeDatosViolada(str(exc)) from exc
 
         aprobada = decision == "aprobado"
-        faltantes, reservados = (
-            registro.reservar_si_hay_stock(cliente_usuario_id) if aprobada else ([], {})
-        )
+        faltantes: list[Faltante] = []
+        reservados: dict[int, int] = {}
+        if aprobada:
+            pendientes = registro.calcular_pendientes()
+            faltantes = registro.bloquear_y_consultar_faltantes(pendientes)
+            if not faltantes:
+                registro.ajustar_reserva(pendientes, cliente_usuario_id)
+                reservados = {repuesto_id: cantidad for repuesto_id, cantidad in pendientes.items() if cantidad}
         decision_id = registro.guardar_decision(
             cliente_usuario_id, decision, motivo or None, not faltantes if aprobada else None,
         )

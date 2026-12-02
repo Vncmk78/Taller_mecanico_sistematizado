@@ -1,7 +1,8 @@
 """Aplica en el inventario el cierre confirmado por el servicio de órdenes."""
 from services.ms3_presupuestos.infrastructure.config import settings
-from services.ms3_presupuestos.adapters.outbound.persistence.models.orden_cancelada import OrdenCancelada
-from services.ms3_presupuestos.adapters.outbound.persistence import ConflictoDeDatos, UnidadDeTrabajo
+from services.ms3_presupuestos.adapters.outbound.persistence import UnidadDeTrabajo
+from services.ms3_presupuestos.adapters.outbound.persistence.cancelaciones_sql import cancelacion_registrada
+from services.ms3_presupuestos.application.use_cases.ordenes.validar_cancelacion import exigir_orden_activa
 
 
 def exigir_orden_no_cancelada(uow: UnidadDeTrabajo, orden_id: int) -> None:
@@ -10,5 +11,4 @@ def exigir_orden_no_cancelada(uow: UnidadDeTrabajo, orden_id: int) -> None:
     # después de migrar permite mantener operativo el inventario durante el cambio.
     if settings.MS2_CANCELACION_SECRET is None:
         return
-    if uow.sesion.get(OrdenCancelada, orden_id) is not None:
-        raise ConflictoDeDatos(f"La orden {orden_id} está Cancelada")
+    exigir_orden_activa(orden_id, cancelacion_registrada(uow, orden_id))

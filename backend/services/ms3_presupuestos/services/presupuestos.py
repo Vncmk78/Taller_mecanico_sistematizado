@@ -21,7 +21,8 @@ from __future__ import annotations
 
 from services.ms3_presupuestos.adapters.outbound.persistence.borradores_sql import RegistroBorradoresSQL
 from services.ms3_presupuestos.application.ports.borradores import Partida
-from services.ms3_presupuestos.application.use_cases.presupuestos import borradores
+from services.ms3_presupuestos.application.use_cases.presupuestos import borradores, consultar
+from services.ms3_presupuestos.domain.rules.presupuestos import calcular_estado, calcular_total, dos_decimales
 from services.ms3_presupuestos.application.use_cases.presupuestos.consultar_decision import consultar_decision as consultar_decision_guardada
 from services.ms3_presupuestos.application.use_cases.presupuestos.decidir import decidir
 from services.ms3_presupuestos.application.use_cases.presupuestos.enviar import enviar
@@ -208,30 +209,19 @@ def obtener_version(
 ) -> VersionPresupuesto:
     uow.presupuestos.obtener_o_error(presupuesto_id)
     version = uow.presupuestos.version(presupuesto_id, numero)
-    if solo_enviadas and not version.enviada:
-        # El cliente no ve borradores: para él esa versión no existe todavía.
-        raise RecursoNoEncontrado(f"El presupuesto {presupuesto_id} no tiene versión {numero}")
+    consultar.exigir_version_visible(presupuesto_id, numero, version.enviada, solo_enviadas=solo_enviadas)
     return version
 
 
 # ---------------------------------------------------- ORM → contrato HTTP --
 
 def estado_version(version: VersionPresupuesto) -> str:
-    if version.decision is not None:
-        return "aprobada" if version.decision.decision == "aprobado" else "rechazada"
-    return "enviada" if version.enviada else "borrador"
-
-
-CENTAVOS = Decimal("0.01")
-
-
-def _dos_decimales(valor: Decimal) -> Decimal:
-    """Misma escala siempre (recién creado o leído de la base): 68990.00."""
-    return Decimal(valor).quantize(CENTAVOS)
+    decision = version.decision
+    return calcular_estado(version.enviada, decision.decision if decision is not None else None)
 
 
 def total_version(version: VersionPresupuesto) -> Decimal:
-    return _dos_decimales(sum((i.subtotal for i in version.items), Decimal("0")))
+    return calcular_total(item.subtotal for item in version.items)
 
 
 def a_version_detalle(version: VersionPresupuesto) -> VersionDetalle:
@@ -254,21 +244,17 @@ def _a_item(item: ItemPresupuesto) -> ItemSalida:
     repuesto = item.repuesto
     return ItemSalida(
         item_id=item.item_id, tipo=item.tipo, descripcion=item.descripcion,
-        cantidad=_dos_decimales(item.cantidad),
-        precio_unitario=_dos_decimales(item.precio_unitario),
-        subtotal=_dos_decimales(item.subtotal), repuesto_id=item.repuesto_id,
+        cantidad=dos_decimales(item.cantidad),
+        precio_unitario=dos_decimales(item.precio_unitario),
+        subtotal=dos_decimales(item.subtotal), repuesto_id=item.repuesto_id,
         repuesto_nombre=repuesto.nombre if repuesto else None,
         proveedor_nombre=repuesto.proveedor.nombre if repuesto else None,
     )
 
 
 def _datos_resumen(
-    presupuesto: Presupuesto, versiones: Sequence[VersionPresupuesto] | None = None
+    presupuesto: Presupuesto, versiones: Sequence[VersionPresupuesto],
 ) -> dict:
-    versiones = presupuesto.versiones if versiones is None else versiones
-    if not versiones:
-        # Para el cliente, un presupuesto que solo tiene borradores no existe aún.
-        raise RecursoNoEncontrado(f"Presupuesto {presupuesto.presupuesto_id} no existe")
     ultima = versiones[-1]
     vigente = presupuesto.version_vigente
     return {
@@ -284,11 +270,15 @@ def _datos_resumen(
 
 
 def a_resumen(presupuesto: Presupuesto, *, solo_enviadas: bool = False) -> PresupuestoResumen:
-    versiones = [v for v in presupuesto.versiones if v.enviada or not solo_enviadas]
+    versiones = consultar.seleccionar_versiones(
+        presupuesto.presupuesto_id, presupuesto.versiones, solo_enviadas=solo_enviadas,
+    )
     return PresupuestoResumen(**_datos_resumen(presupuesto, versiones))
 
 
 def a_detalle(presupuesto: Presupuesto, *, solo_enviadas: bool = False) -> PresupuestoDetalle:
-    versiones = [v for v in presupuesto.versiones if v.enviada or not solo_enviadas]
+    versiones = consultar.seleccionar_versiones(
+        presupuesto.presupuesto_id, presupuesto.versiones, solo_enviadas=solo_enviadas,
+    )
     datos = _datos_resumen(presupuesto, versiones)
     return PresupuestoDetalle(**datos, versiones=[a_version_detalle(v) for v in versiones])

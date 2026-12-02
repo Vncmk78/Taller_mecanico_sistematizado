@@ -22,7 +22,7 @@ import { useServicios } from '@/infrastructure/composicion';
 import { getApiErrorMessage } from '@/infrastructure/api/errors';
 import { generarIdOperacion } from '@/infrastructure/utils/idOperacion';
 import type { ResultadoDisponibilidad } from '@/domain/entities/Inventario';
-import type { Order } from '@/domain/entities/Order';
+import { actualizarOrdenYStock } from '@/application/use_cases/ordenes/actualizar_orden_y_stock';
 import { useOrderStore } from '@/infrastructure/stores/useOrderStore';
 import { useOrderHistoryStore } from '@/infrastructure/stores/useOrderHistoryStore';
 import { useVehicleStore } from '@/infrastructure/stores/useVehicleStore';
@@ -143,19 +143,14 @@ export function AdminOrderDetailPage() {
     };
 
     const recargarOrdenYStock = async (orderId: number) => {
-        const orderIdString = String(orderId);
-        const [orderResult, , availabilityResult] = await Promise.allSettled([
-            orderService.getOrderById(orderIdString),
-            refreshOrderHistory(orderIdString, orderService.getOrderHistory),
-            inventarioService.getDisponibilidadOrden(orderId),
-        ]);
-        let actualizado: Order | undefined;
-        if (orderResult.status === 'fulfilled') {
-            actualizado = orderResult.value;
-            updateOrder(actualizado);
-        }
-        if (availabilityResult.status === 'fulfilled') setDisponibilidad(availabilityResult.value);
-        return actualizado;
+        const resultado = await actualizarOrdenYStock(orderId, {
+            ordenes: orderService,
+            inventario: inventarioService,
+            actualizarHistorial: refreshOrderHistory,
+        });
+        if (resultado.orden) updateOrder(resultado.orden);
+        if (resultado.disponibilidad !== undefined) setDisponibilidad(resultado.disponibilidad);
+        return resultado.orden;
     };
 
     const handleLiberar = async () => {

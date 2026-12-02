@@ -1,4 +1,6 @@
-import type { OrderPort } from '@/domain/ports/OrderPort';
+import {
+    tomarInstantaneaIngreso, verificarIngreso, type InstantaneaIngreso, type ResultadoVerificacionIngreso,
+} from '@/application/use_cases/ordenes/verificar_ingreso';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ClipboardPlus } from 'lucide-react';
@@ -27,35 +29,6 @@ interface RegistrarIngresoPanelProps {
 
 const etiquetaVehiculo = (v: Vehicle) => `${v.patent} · ${v.brand} ${v.model}`;
 
-/** Órdenes del vehículo justo antes de pedir la creación (la más reciente primero). */
-interface Instantanea {
-    total: number;
-    ultimoId: string | null;
-}
-
-/**
- * - verificando: consultando el historial del vehículo.
- * - sin_confirmar: no se pudo consultar (o no hay instantánea previa).
- * - no_encontrada: aún no aparece una orden nueva; MS2 podría seguir procesando.
- * - por_revisar: aparecieron órdenes nuevas, pero nada prueba que sean las de
- *   esta petición (otra pestaña u otro administrador pudo crearlas).
- * En todos los casos la creación queda bloqueada hasta que el administrador
- * revise y lo indique.
- */
-type EstadoIncierto = 'verificando' | 'sin_confirmar' | 'no_encontrada' | 'por_revisar';
-
-/** Máximo de órdenes nuevas que se listan para revisión. */
-const MAX_ORDENES_REVISION = 10;
-
-async function tomarInstantanea(orderService: OrderPort, vehiculoId: string): Promise<Instantanea | null> {
-    try {
-        const pagina = await orderService.getVehicleOrderHistory(vehiculoId, { limit: 1, offset: 0 });
-        return { total: pagina.total, ultimoId: pagina.items[0]?.id ?? null };
-    } catch {
-        return null;
-    }
-}
-
 /**
  * Registro del ingreso físico y creación de la orden (POST /api/ordenes).
  *
@@ -79,8 +52,8 @@ export function RegistrarIngresoPanel({ vehiculo, className = '' }: RegistrarIng
     const enviando = useRef(false);
     const [incierto, setIncierto] = useState<{
         vehiculo: Vehicle;
-        instantanea: Instantanea | null;
-        estado: EstadoIncierto;
+        instantanea: InstantaneaIngreso | null;
+        estado: ResultadoVerificacionIngreso['estado'] | 'verificando';
         nuevas: Order[];
     } | null>(null);
 
@@ -106,35 +79,13 @@ export function RegistrarIngresoPanel({ vehiculo, className = '' }: RegistrarIng
 
     const elegido = vehiculo ?? vehiculos.find((v) => v.id === vehiculoId);
 
-    /**
-     * Tras un resultado incierto, consulta si aparecieron órdenes nuevas del
-     * vehículo respecto de la instantánea previa. No reintenta la creación ni
-     * atribuye esas órdenes a la petición fallida: solo las muestra.
-     */
-    const verificar = async (vehiculoAfectado: Vehicle, instantanea: Instantanea | null) => {
-        const estado = (e: EstadoIncierto, nuevas: Order[] = []) =>
-            setIncierto({ vehiculo: vehiculoAfectado, instantanea, estado: e, nuevas });
-        estado('verificando');
-        if (!instantanea) {
-            estado('sin_confirmar');
-            return;
-        }
-        try {
-            const pagina = await orderService.getVehicleOrderHistory(vehiculoAfectado.id, {
-                limit: MAX_ORDENES_REVISION,
-                offset: 0,
-            });
-            const cantidadNuevas = pagina.total - instantanea.total;
-            if (cantidadNuevas <= 0) {
-                estado('no_encontrada');
-                return;
-            }
-            // El historial viene de la más reciente a la más antigua.
-            estado('por_revisar', pagina.items.slice(0, cantidadNuevas));
-            // Un ingreso nuevo pudo consumir cupo: se actualiza el uso mostrado.
+    const verificar = async (vehiculoAfectado: Vehicle, instantanea: InstantaneaIngreso | null) => {
+        const contexto = { vehiculo: vehiculoAfectado, instantanea };
+        setIncierto({ ...contexto, estado: 'verificando', nuevas: [] });
+        const resultado = await verificarIngreso(orderService, vehiculoAfectado.id, instantanea);
+        setIncierto({ ...contexto, ...resultado });
+        if (resultado.estado === 'por_revisar') {
             configuracionTallerService.obtenerCupoDiario().then(setCupo, () => undefined);
-        } catch {
-            estado('sin_confirmar');
         }
     };
 
@@ -144,7 +95,7 @@ export function RegistrarIngresoPanel({ vehiculo, className = '' }: RegistrarIng
         setCreando(true);
         setError(null);
         setIncierto(null);
-        const instantanea = await tomarInstantanea(orderService, elegido.id);
+        const instantanea = await tomarInstantaneaIngreso(orderService, elegido.id);
         try {
             const orden = await orderService.crearOrden(elegido.id);
             updateOrder(orden);

@@ -42,10 +42,10 @@ El backend Node, su suite Jest de la raíz y el MS1 alternativo `auth-service/`
 se retiraron por no formar parte de esta implementación. Los ejemplos de esos
 sistemas que permanecen en documentos son registros históricos.
 
-`backend/_legacy_monolito_20260907/` y `presupuestos-service/` conservan versiones
-anteriores con sus propias migraciones. No son los servicios configurados en
-`vercel.json`; se mantienen pendientes de revisión antes de retirar esos
-historiales.
+Las implementaciones anteriores y la maqueta se pueden consultar en el
+historial de Git. La configuración y migraciones del ambiente están en
+[la guía de despliegue](backend/docs/despliegue-base-datos.md). Para trabajar
+con MS2, ver [los casos de uso de órdenes](docs/refactor-hexagonal-ms2.md).
 
 ## Para ejecutar el frontend localmente
 

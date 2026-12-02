@@ -4,6 +4,11 @@
 **Alcance:** Frontend Web (React) — layouts y vistas por rol (Administrador, Cliente, Mecánico), incluyendo centro de avisos/notificaciones, navegación y manejo de errores.  
 **Base de referencia:** breakpoints Tailwind del proyecto (`sm` 640px, `md` 768px, `lg` 1024px, `xl` 1280px) y comportamiento responsive implementado.
 
+El layout usa un panel lateral móvil hasta el breakpoint `lg`, navegación
+horizontal desplazable para el cliente y grillas que adaptan sus columnas.
+Las páginas mantienen campos y diálogos dentro del viewport y las tablas
+densas permiten desplazamiento horizontal dentro de su contenedor.
+
 ## 1. Tamaños de pantalla evaluados (viewports)
 
 | ID | Dispositivo/contexto | Viewport (ancho × alto) | Orientación | Breakpoint objetivo |

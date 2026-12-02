@@ -36,10 +36,10 @@ autorización ocurre en el microservicio que atiende la ruta.
 | [`modelo-evidencias.md`](modelo-evidencias.md) §Reglas de visibilidad | La visibilidad de evidencias por rol, en detalle |
 | [`maquina-estados-ordenes.md`](maquina-estados-ordenes.md) | Los ocho estados y sus transiciones |
 
-> La sección 6 de `TAREA_6_FLUJO_AUTENTICACION.md` contiene una tabla de permisos
-> heredada del monolito Node (`/orders/me`, `PATCH /orders/:id`, `GET /users`,
-> claim `role` singular, `id="usr_222"`). Describe endpoints que **no existen** y un
-> contrato de token incompatible. Está **superada por este documento**.
+El JWT contiene `sub` (identificador positivo de usuario como texto),
+`roles` (lista de roles del usuario) y `exp` (fecha de expiración).
+Viaja en `Authorization: Bearer <jwt>`. Ver
+[las pruebas de acceso cruzado](../tests/test_acceso_indebido_roles.py).
 
 ## 3. Los tres roles
 
@@ -56,8 +56,8 @@ siempre el rol `cliente` en el servidor; el body de registro **no acepta** `role
 ### 3.1 Regla multirol
 
 Los roles **se acumulan**: un usuario Administrador+Mecánico tiene ambos alcances.
-La forma concreta está en `_filtro_visibilidad`
-(`services/ms2_taller/services/ordenes.py`):
+La aplicación calcula el alcance del usuario y el adaptador aplica el filtro
+en [las consultas SQL de órdenes](../services/ms2_taller/adapters/persistence/consultas_orden.py).
 
 | Situación | Resultado |
 |---|---|

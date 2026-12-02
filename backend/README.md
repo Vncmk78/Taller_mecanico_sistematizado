@@ -738,8 +738,7 @@ suelto (los campos marcados `REF` en el MER) y se resuelven por API.
 
 ## Historial
 
-`_legacy_monolito_20260907/` conserva el primer intento con una sola base y con
-el rol como enumeración dentro de `Usuario`. Se reemplazó porque la
-sistematización final define cuatro bases independientes (§1.2) y roles
-múltiples por usuario mediante `Usuario` / `UsuarioRol` / `Rol` (§1.1). Se deja
-como referencia y se puede borrar cuando el equipo lo confirme.
+La primera implementación usaba una sola base y definía el rol como una
+enumeración en `Usuario`. El código anterior se puede consultar en Git. La
+implementación vigente de esta rama usa cuatro bases independientes y admite
+varios roles por usuario mediante `Usuario`, `UsuarioRol` y `Rol`.

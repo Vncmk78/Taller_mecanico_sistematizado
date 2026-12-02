@@ -83,6 +83,8 @@ y arquitectura hexagonal.
   adaptado; `VehicleInfoPanel` permite envolver título/patente y `ServiceCard`
   mantiene el badge fijo frente al título truncado.
 
+Ver [matriz de pruebas en tamaños de pantalla](docs/matriz-manual-pruebas-pantallas-principales.md).
+
 ### Tarea 8 — Crear pruebas de visualización de información según cliente autenticado
 - Pruebas de que el portal Cliente muestra información según la **identidad de la
   sesión** (`user.id`), no según el cliente demo:

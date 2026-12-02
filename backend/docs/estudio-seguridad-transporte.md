@@ -424,7 +424,5 @@ un dato de usuario a la salida estándar.
 conserva la inicial y el dominio (`c***@pruebas.cl`), que basta para saber qué
 cuenta se sembró.
 
-Residual aceptable y documentado a propósito: el propio archivo sigue
-conteniendo las credenciales de prueba en su docstring, y
-`CONEXIONES.md` las documenta. Son cuentas de la revisión, no datos reales; el
-cambio evita que el patrón se arrastre a un seed de usuarios reales.
+El script conserva las cuentas de prueba en su docstring. Consultar
+[datos de demostración](datos-demostracion.md) para preparar un ambiente de pruebas.

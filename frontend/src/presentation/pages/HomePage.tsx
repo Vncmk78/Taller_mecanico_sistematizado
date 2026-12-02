@@ -8,6 +8,7 @@ import {
   Phone,
   Mail,
 } from 'lucide-react';
+import { BotonDescargaApp } from '@/presentation/components/descargas/BotonDescargaApp';
 
 const features = [
   {
@@ -127,6 +128,9 @@ export function HomePage() {
           >
             Crear cuenta de cliente
           </Link>
+        </div>
+        <div className="mt-6">
+          <BotonDescargaApp />
         </div>
       </section>
 

@@ -1,11 +1,13 @@
 """Guarda una evidencia y compensa la transferencia ante un fallo de persistencia."""
 import uuid
+from collections.abc import Callable
 from datetime import datetime, timezone
-from typing import BinaryIO
+from typing import BinaryIO, Protocol
 
 from services.ms4_evidencias.application.ports.recepcion import ArchivosEvidencia, RegistroEvidencias
 from services.ms4_evidencias.application.use_cases.evidencias.preparar_archivo import preparar_archivo
 from services.ms4_evidencias.domain.entities.evidencia import ContextoEvidencia, EstadoEvidencia
+from services.ms4_evidencias.domain.rules.asociacion import exigir_orden_abierta
 from services.ms4_evidencias.domain.rules.clave_objeto import generar_clave_objeto, nombre_limpio
 from services.ms4_evidencias.domain.rules.contexto import normalizar_request_id
 from services.ms4_evidencias.domain.rules.validacion_archivos import PoliticaArchivos
@@ -80,3 +82,24 @@ def registrar_evidencia(
             clave_huerfana = clave
         raise GuardadoEvidenciaError(clave_huerfana, evidencia_id) from exc
     return evidencia_id
+
+
+class DatosDeCarga(Protocol):
+    @property
+    def orden_id(self) -> int: ...
+    @property
+    def presupuesto_id(self) -> int | None: ...
+
+
+def validar_carga[Datos: DatosDeCarga](
+    orden_id: int,
+    consultar_orden: Callable[[int], int | None],
+    leer_datos: Callable[[], Datos],
+    verificar_presupuesto: Callable[[int, int], None],
+) -> Datos:
+    """Comprueba las referencias antes de transferir el archivo al bucket."""
+    exigir_orden_abierta(consultar_orden(orden_id))
+    datos = leer_datos()
+    if datos.presupuesto_id is not None:
+        verificar_presupuesto(datos.presupuesto_id, datos.orden_id)
+    return datos

@@ -67,7 +67,7 @@ from fastapi import (
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
-from services.ms4_evidencias.domain.rules.asociacion import OrdenCerrada, PresupuestoDeOtraOrden, exigir_orden_abierta
+from services.ms4_evidencias.domain.rules.asociacion import OrdenCerrada, PresupuestoDeOtraOrden
 from services.ms4_evidencias.application.use_cases.evidencias.verificar_asociacion import verificar_presupuesto
 from services.ms4_evidencias.infrastructure.politica_archivos import politica_desde_configuracion
 from services.ms4_evidencias.infrastructure.config import settings
@@ -105,6 +105,7 @@ from services.ms4_evidencias.services.evidencias import (
     recibir_evidencia,
 )
 from services.ms4_evidencias.application.use_cases.evidencias import consultar
+from services.ms4_evidencias.application.use_cases.evidencias.registrar import validar_carga
 from services.ms4_evidencias.domain.rules.permisos import puede_subir
 from services.ms4_evidencias.infrastructure.registro import nivel_para, registrar
 from services.ms4_evidencias.domain.rules.validacion_archivos import (
@@ -243,20 +244,6 @@ def _exigir_orden_accesible(
         ) from exc
 
 
-def _exigir_orden_abierta(estado_codigo: int | None) -> None:
-    """Una orden entregada o cancelada no admite nuevas evidencias (409)."""
-    try:
-        exigir_orden_abierta(estado_codigo)
-    except OrdenCerrada as exc:
-        registrar(
-            "subida_rechazada",
-            logging.WARNING,
-            motivo="orden_cerrada",
-            estado_http=status.HTTP_409_CONFLICT,
-        )
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=_MSG_ORDEN_CERRADA) from exc
-
-
 def _exigir_presupuesto_de_la_orden(
     presupuesto_id: int,
     orden_id: int,
@@ -367,17 +354,28 @@ def subir(
         obtener_verificador_presupuestos
     ),
 ) -> EvidenciaLeida:
-    estado_orden = _exigir_orden_accesible(
-        orden_id, token, verificador, detalle_no_visible="Orden no encontrada"
-    )
-    _exigir_orden_abierta(estado_orden)
     try:
-        datos = DatosRecepcion(
-            orden_id=orden_id,
-            contexto=contexto,
-            presupuesto_id=presupuesto_id,
-            visible_cliente=visible_cliente,
+        datos = validar_carga(
+            orden_id,
+            lambda id_: _exigir_orden_accesible(
+                id_, token, verificador, detalle_no_visible="Orden no encontrada"
+            ),
+            lambda: DatosRecepcion(
+                orden_id=orden_id, contexto=contexto, presupuesto_id=presupuesto_id,
+                visible_cliente=visible_cliente,
+            ),
+            lambda presupuesto, orden: _exigir_presupuesto_de_la_orden(
+                presupuesto, orden, token, verificador_presupuestos,
+            ),
         )
+    except OrdenCerrada as exc:
+        registrar(
+            "subida_rechazada",
+            logging.WARNING,
+            motivo="orden_cerrada",
+            estado_http=status.HTTP_409_CONFLICT,
+        )
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=_MSG_ORDEN_CERRADA) from exc
     except ValidationError as exc:
         registrar(
             "subida_rechazada",
@@ -388,11 +386,6 @@ def subir(
             usuario_id=principal.usuario_id,
         )
         raise _error_422_por_validacion(exc)
-    if datos.presupuesto_id is not None:
-        _exigir_presupuesto_de_la_orden(
-            datos.presupuesto_id, datos.orden_id, token, verificador_presupuestos
-        )
-
     try:
         evidencia = recibir_evidencia(
             db,

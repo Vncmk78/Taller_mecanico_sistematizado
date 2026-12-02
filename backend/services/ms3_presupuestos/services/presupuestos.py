@@ -20,15 +20,16 @@ presupuesto para que dos peticiones simultáneas no creen dos "versión 3".
 from __future__ import annotations
 
 from services.ms3_presupuestos.application.use_cases.presupuestos.decidir import decidir
+from services.ms3_presupuestos.application.use_cases.presupuestos.enviar import enviar
 from services.ms3_presupuestos.services.avisos import registrar_hecho
 
 from collections.abc import Iterable, Sequence
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from services.ms3_presupuestos.adapters.outbound.persistence.presupuestos_sql import (
-    RegistroDecisionSQL, version_de,
+    RegistroDecisionSQL, RegistroEnvioSQL, version_de,
 )
 from services.ms3_presupuestos.adapters.outbound.persistence.models import (
     DecisionPresupuesto,
@@ -52,8 +53,7 @@ from services.ms3_presupuestos.adapters.inbound.http.schemas.presupuesto import 
     ResultadoOperacion,
     VersionDetalle,
 )
-from services.ms3_presupuestos.services import disponibilidad, reservas
-from services.ms3_presupuestos.services.cancelaciones import exigir_orden_no_cancelada
+from services.ms3_presupuestos.services import reservas
 from shared.domain.estados_orden import (
     CANCELADO, ENTREGADO, ESPERANDO_APROBACION_PRESUPUESTO as ESPERANDO_APROBACION, ESTADOS_ORDEN,
 )
@@ -283,25 +283,9 @@ def enviar_version(uow: UnidadDeTrabajo, *, presupuesto_id: int, numero: int) ->
     Efecto: la primera vez (sin aprobación previa) la orden pasa a "Esperando
     aprobación de presupuesto"; una modificación posterior no cambia la orden.
     """
-    with uow.transaccion():
-        presupuesto = uow.presupuestos.obtener_para_actualizar(presupuesto_id)
-        version = version_de(presupuesto, numero)
-        if version.enviada:
-            raise ConflictoDeDatos(f"La versión {numero} ya fue enviada")
-        _exigir_ultima(presupuesto, version)
-        if not version.items:
-            raise ReglaDeDatosViolada(f"La versión {numero} no tiene ítems; no se puede enviar")
-        sin_precio = [i.descripcion for i in version.items if i.precio_unitario <= 0]
-        if sin_precio:
-            raise ReglaDeDatosViolada(
-                "Complete el precio de estos ítems antes de enviar: " + ", ".join(sin_precio)
-            )
-        version.enviado_en = func.now()
-        uow.sesion.flush()
-        uow.sesion.refresh(version, attribute_names=["enviado_en"])  # hora real del servidor
-        efecto = None if presupuesto.version_vigente else "esperando_aprobacion"
-        registrar_hecho(uow,'presupuesto.enviado',presupuesto_id=presupuesto_id,orden_id=presupuesto.orden_id,version=numero)
-    return ResultadoOperacion(presupuesto=a_detalle(presupuesto), efecto_en_orden=efecto)
+    registro = RegistroEnvioSQL(uow, presupuesto_id, numero, registrar_hecho)
+    efecto = enviar(registro)
+    return ResultadoOperacion(presupuesto=a_detalle(registro.presupuesto), efecto_en_orden=efecto)
 
 
 def consultar_envio_inicial(
@@ -355,14 +339,6 @@ def decidir_version(
         ], repuestos_reservados=resultado.reservados,
         decision_id=resultado.decision_id,
     )
-
-
-def _exigir_ultima(presupuesto: Presupuesto, version: VersionPresupuesto) -> None:
-    ultima = presupuesto.versiones[-1]
-    if version.numero != ultima.numero:
-        raise ConflictoDeDatos(
-            f"La versión {version.numero} fue reemplazada por la versión {ultima.numero}"
-        )
 
 
 # ----------------------------------------------------------------- lectura --

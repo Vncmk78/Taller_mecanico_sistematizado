@@ -1,5 +1,10 @@
 """Persistencia y bloqueos de la decisión sobre un presupuesto."""
+from collections.abc import Callable
 from decimal import Decimal
+
+from sqlalchemy import func
+
+from services.ms3_presupuestos.application.ports.envio_presupuesto import VersionParaEnviar
 
 from services.ms3_presupuestos.adapters.outbound.persistence import UnidadDeTrabajo, RecursoNoEncontrado
 from services.ms3_presupuestos.adapters.outbound.persistence.models import (
@@ -67,6 +72,38 @@ class RegistroDecisionSQL:
             decision=decision,
         )
         return registro.decision_id
+
+
+class RegistroEnvioSQL:
+    def __init__(
+        self, uow: UnidadDeTrabajo, presupuesto_id: int, numero: int, publicar: Callable[..., None],
+    ):
+        self.uow = uow
+        self.presupuesto_id = presupuesto_id
+        self.numero = numero
+        self.publicar = publicar
+
+    def transaccion(self):
+        return self.uow.transaccion()
+
+    def bloquear_version(self) -> VersionParaEnviar:
+        self.presupuesto = self.uow.presupuestos.obtener_para_actualizar(self.presupuesto_id)
+        self.version = version_de(self.presupuesto, self.numero)
+        return VersionParaEnviar(
+            self.numero, self.presupuesto.versiones[-1].numero, self.version.enviada,
+            bool(self.version.items),
+            tuple(item.descripcion for item in self.version.items if item.precio_unitario <= 0),
+            self.presupuesto.version_vigente is not None,
+        )
+
+    def confirmar_envio(self) -> None:
+        self.version.enviado_en = func.now()
+        self.uow.sesion.flush()
+        self.uow.sesion.refresh(self.version, attribute_names=["enviado_en"])
+        self.publicar(
+            self.uow, "presupuesto.enviado", presupuesto_id=self.presupuesto_id,
+            orden_id=self.presupuesto.orden_id, version=self.numero,
+        )
 
 
 def version_de(presupuesto: Presupuesto, numero: int) -> VersionPresupuesto:

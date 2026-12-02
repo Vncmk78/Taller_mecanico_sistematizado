@@ -1,12 +1,15 @@
 import { Link } from 'react-router-dom';
 import {
-  Settings,
-  Wrench,
-  Shield,
-  Search,
+  ArrowRight,
   Camera,
-  Phone,
+  Clock,
   Mail,
+  Phone,
+  Search,
+  Settings,
+  Shield,
+  ShieldCheck,
+  Wrench,
 } from 'lucide-react';
 import { BotonDescargaApp } from '@/presentation/components/descargas/BotonDescargaApp';
 
@@ -73,7 +76,7 @@ export function HomePage() {
             <Settings className="absolute left-0 top-0 w-6 h-6" />
             <Wrench className="absolute left-3 top-3 w-4 h-4 text-primary-orange -rotate-15" />
           </span>
-          TallerConect
+          TallerConnect
         </Link>
         <div className="hidden md:flex gap-6">
           <a href="#inicio" className="text-text-muted text-sm hover:text-primary-orange transition-colors">
@@ -170,28 +173,86 @@ className="card text-left p-6 sm:p-8 lg:p-10 hover:-translate-y-2.5 hover:border
       </section>
       </main>
 
-      <footer id="contacto" className="flex flex-col sm:flex-row gap-6 sm:justify-between sm:items-center px-4 sm:px-6 lg:px-12 py-8 sm:py-10 bg-primary-blue text-white text-sm text-center sm:text-left">
-        <div className="flex items-center justify-center sm:justify-start gap-2.5 text-xl text-white">
-          <span className="relative inline-block w-[28px] h-[28px] text-white/60 scale-80">
-            <Settings className="absolute left-0 top-0 w-5 h-5" />
-            <Wrench className="absolute left-2.5 top-2.5 w-3 h-3 text-primary-orange -rotate-15" />
-          </span>
-          TallerConect
+      <footer
+        id="contacto"
+        className="bg-primary-blue px-4 py-10 text-sm text-white sm:px-6 sm:py-12 lg:px-12"
+      >
+        <div className="mx-auto grid w-full max-w-[1200px] grid-cols-1 gap-8 md:grid-cols-3">
+          <div className="text-center md:text-left">
+            <Link
+              to="/"
+              className="inline-flex items-center justify-center gap-2.5 text-2xl font-bold text-white no-underline md:justify-start"
+            >
+              <span className="relative inline-block h-[30px] w-[30px] text-white/60">
+                <Settings className="absolute left-0 top-0 h-5 w-5" aria-hidden />
+                <Wrench
+                  className="absolute left-2.5 top-2.5 h-3 w-3 text-primary-orange -rotate-15"
+                  aria-hidden
+                />
+              </span>
+              TallerConnect
+            </Link>
+            <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-white/70 md:mx-0">
+              Gestión integral de talleres mecánicos: órdenes, presupuestos,
+              repuestos y evidencias en un solo lugar.
+            </p>
+          </div>
+
+          <div className="text-center md:text-left">
+            <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-white/60">
+              Contacto
+            </h2>
+            <ul className="mt-4 space-y-3 text-white/80">
+              <li>
+                <a
+                  href="tel:+56987654321"
+                  className="inline-flex items-center gap-2 text-white/80 no-underline transition-colors hover:text-primary-orange"
+                >
+                  <Phone className="h-4 w-4 text-white/60" aria-hidden />
+                  +56 9 8765 4321
+                </a>
+              </li>
+              <li>
+                <a
+                  href="mailto:mecanica@sistema.cl"
+                  className="inline-flex items-center gap-2 text-white/80 no-underline transition-colors hover:text-primary-orange"
+                >
+                  <Mail className="h-4 w-4 text-white/60" aria-hidden />
+                  mecanica@sistema.cl
+                </a>
+              </li>
+              <li className="inline-flex items-center gap-2 text-white/70">
+                <Clock className="h-4 w-4 text-white/60" aria-hidden />
+                Lun a vie · 09:00 a 18:00
+              </li>
+            </ul>
+          </div>
+
+          <div className="text-center md:text-left">
+            <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-white/60">
+              Información legal
+            </h2>
+            <div className="mt-4 flex flex-col items-center gap-3 md:items-start">
+              <Link
+                to="/privacidad"
+                className="inline-flex items-center gap-2 rounded-lg border border-white/25 px-5 py-2.5 font-bold text-white no-underline transition-colors hover:border-primary-orange hover:text-primary-orange"
+              >
+                <ShieldCheck className="h-4 w-4" aria-hidden />
+                Política de Privacidad
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+              <Link
+                to="/cookies"
+                className="text-sm text-white/70 underline underline-offset-4 transition-colors hover:text-white"
+              >
+                Política de cookies
+              </Link>
+            </div>
+          </div>
         </div>
-        <div className="text-center sm:text-right leading-relaxed text-white/80">
-          Soporte Técnico y Ventas
-          <br />
-          <Phone className="w-5 inline text-white/60 mr-1" /> +443 379 771
-          <br />
-          <Mail className="w-5 inline text-white/60 mr-1" />{' '}
-          mecanica@sistema.cl
-          <br />
-          <Link
-            to="/cookies"
-            className="text-white underline underline-offset-2 hover:text-primary-orange"
-          >
-            Política de cookies
-          </Link>
+
+        <div className="mx-auto mt-8 max-w-[1200px] border-t border-white/15 pt-5 text-center text-xs text-white/50">
+          © 2026 TallerConnect. Todos los derechos reservados.
         </div>
       </footer>
     </div>

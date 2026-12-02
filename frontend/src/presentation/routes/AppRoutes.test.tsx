@@ -171,13 +171,37 @@ describe('AppRoutes: navegación por los tres roles', () => {
       ).toBeInTheDocument();
     });
 
-    it('el home enlaza a la política de cookies', () => {
+    it('/privacidad muestra el apartado público sin iniciar sesión', () => {
+      renderApp('/privacidad');
+
+      expect(
+        screen.getByRole('heading', {
+          name: 'Política de Privacidad',
+          level: 1,
+        })
+      ).toBeInTheDocument();
+    });
+
+    it('el home enlaza a la política de privacidad y a la de cookies', () => {
       renderApp('/');
 
+      expect(
+        screen.getByRole('link', { name: /Política de Privacidad/ })
+      ).toHaveAttribute('href', '/privacidad');
       expect(screen.getByRole('link', { name: 'Política de cookies' })).toHaveAttribute(
         'href',
         '/cookies'
       );
+    });
+
+    it('el home muestra la marca corregida y el teléfono de contacto', () => {
+      renderApp('/');
+
+      expect(screen.getAllByText('TallerConnect').length).toBeGreaterThan(0);
+      expect(screen.queryByText('TallerConect')).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: /\+56 9 8765 4321/ })
+      ).toHaveAttribute('href', 'tel:+56987654321');
     });
 
     it('una ruta inexistente cae en el home', () => {

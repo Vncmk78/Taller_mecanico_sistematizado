@@ -27,12 +27,12 @@ La implementación parte de `7c2e016`. `origin/MartinH` era ancestro de ese comm
 | Control | Resultado observado |
 | --- | --- |
 | Arquitectura | La prueba revisa los imports de cada módulo de aplicación y dominio, ejecuta el núcleo con Python sin paquetes de terceros y comprueba que las fachadas históricas deleguen las operaciones SQL. Incluye los subpaquetes sin `__init__.py` y el dominio compartido. |
-| Backend | La primera entrega aprobó 3.164 pruebas. En esta continuación, la suite del primer candidato aprobó 3.178 pruebas con PostgreSQL y MinIO reales. La suite registra una advertencia de deprecación de Starlette/TestClient. |
+| Backend | La primera entrega aprobó 3.164 pruebas. La suite local de la continuación aprobó 3.184 pruebas con PostgreSQL y MinIO reales antes de la comprobación final del commit publicado en GitHub Actions. La suite registra una advertencia de deprecación de Starlette/TestClient. |
 | Contratos | Los JSON estructurales de Gateway y MS1–MS4 coinciden con la línea base. La verificación del contrato congelado de Gateway 3.1.0 pasa. |
 | Frontend | 1.348 pruebas aprobadas en la continuación, lint limpio y build correcto. Vite mantiene la advertencia de tamaño del bundle que ya aparecía en la línea base. |
 | Docker | Ambas imágenes compilaron. Gateway, MS1 a MS4 y web arrancaron en contenedores. Las sondas, OpenAPI, PostgreSQL, MinIO y el paso de `/api/health` por Nginx respondieron correctamente. |
 | Alembic | Las cuatro cadenas completaron `upgrade head`, `downgrade base` y otro `upgrade head` en bases desechables. MS3 conserva los tres índices trigram que el propio diagnóstico clasifica como drift aceptado. |
-| Recorridos | 61 de 61 pasos del script E2E pasaron contra las imágenes y PostgreSQL/MinIO reales, con Cliente, Mecánico y Administrador. Incluyen acceso, configuración, orden completa, presupuesto rechazado, cancelación y verificaciones de permisos. El recorrido de inventario en Chromium aprobó sus 11 comprobaciones. |
+| Recorridos | 61 de 61 pasos del script E2E pasaron contra las imágenes y PostgreSQL/MinIO reales, con Cliente, Mecánico y Administrador. Incluyen acceso, configuración, orden completa, presupuesto rechazado, cancelación y verificaciones de permisos. El recorrido de inventario en Chromium aprobó sus 11 comprobaciones. Busca el proveedor y el repuesto por el nombre de la ejecución para que las filas de recorridos anteriores no afecten la prueba. |
 
 ## Git, CI e infraestructura de producción
 

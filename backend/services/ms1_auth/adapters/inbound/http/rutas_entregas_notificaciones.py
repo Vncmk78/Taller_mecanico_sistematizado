@@ -2,16 +2,13 @@
 
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, Path
-from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 from services.ms1_auth.infrastructure.database import get_db
 from services.ms1_auth.infrastructure.dependencies import obtener_principal_actual
-from services.ms1_auth.adapters.outbound.persistence.models import (
-    DispositivoPush,
-    EntregaNotificacion,
-    IntentoEntrega,
-    Notificacion,
+from services.ms1_auth.adapters.outbound.persistence.entregas_sql import (
+    EntregaLeida, PersistenciaEntregaError, RecursoDeNotificacionNoEncontrado,
+    consultar_entregas, desactivar_dispositivo, listar_dispositivos, reintentar_entregas,
 )
 from services.ms1_auth.adapters.inbound.http.schemas.entrega_notificacion import (
     DispositivoRegistrar,
@@ -20,7 +17,6 @@ from services.ms1_auth.adapters.inbound.http.schemas.entrega_notificacion import
     IntentoEntregaRespuesta,
 )
 from services.ms1_auth.services.entregas_notificaciones import (
-    encolar_canales,
     registrar_dispositivo,
 )
 from shared.auth import PrincipalAutenticado
@@ -72,19 +68,9 @@ def listar(
     principal: PrincipalAutenticado = Depends(obtener_principal_actual),
     db: Session = Depends(get_db),
 ):
-    propios = select(DispositivoPush).where(
-        DispositivoPush.usuario_id == principal.usuario_id
-    )
-    response.headers["X-Total-Count"] = str(
-        db.scalar(select(func.count()).select_from(propios.subquery())) or 0
-    )
-    return list(
-        db.scalars(
-            propios.order_by(DispositivoPush.creado_en)
-            .limit(limite)
-            .offset(desde)
-        )
-    )
+    filas, total = listar_dispositivos(db, principal.usuario_id, limite=limite, desde=desde)
+    response.headers["X-Total-Count"] = str(total)
+    return filas
 
 
 @router.delete(
@@ -97,65 +83,14 @@ def desactivar(
     principal: PrincipalAutenticado = Depends(obtener_principal_actual),
     db: Session = Depends(get_db),
 ) -> None:
-    d = db.scalar(
-        select(DispositivoPush)
-        .where(
-            DispositivoPush.dispositivo_id == dispositivo_id,
-            DispositivoPush.usuario_id == principal.usuario_id,
-        )
-        .with_for_update()
-    )
-    if d is None:
-        raise HTTPException(status_code=404, detail="Dispositivo no encontrado")
-    d.activo = False
     try:
-        db.commit()
-    except SQLAlchemyError as exc:
-        db.rollback()
-        raise HTTPException(
-            status_code=500, detail="No fue posible desactivar el dispositivo"
-        ) from exc
+        desactivar_dispositivo(db, principal.usuario_id, dispositivo_id)
+    except RecursoDeNotificacionNoEncontrado as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PersistenciaEntregaError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
-def propia(db, uid, nid):
-    n = db.scalar(
-        select(Notificacion).where(
-            Notificacion.notificacion_id == nid, Notificacion.destinatario_id == uid
-        )
-    )
-    if n is None:
-        raise HTTPException(status_code=404, detail="Notificación no encontrada")
-    return n
-
-
-def respuestas(db, nid, *, limite: int | None = None, desde: int = 0):
-    consulta = (
-        select(EntregaNotificacion)
-        .where(EntregaNotificacion.notificacion_id == nid)
-        .order_by(EntregaNotificacion.entrega_id)
-    )
-    if limite is not None:
-        consulta = consulta.limit(limite).offset(desde)
-    entregas = db.scalars(consulta)
-    return [
-        EntregaRespuesta(
-            entrega_id=e.entrega_id,
-            canal=e.canal,
-            estado=e.estado,
-            intentos=e.intentos,
-            aceptada_en=e.aceptada_en,
-            ultimo_error=e.ultimo_error,
-            intentos_registrados=[
-                IntentoEntregaRespuesta.model_validate(i)
-                for i in db.scalars(
-                    select(IntentoEntrega)
-                    .where(IntentoEntrega.entrega_id == e.entrega_id)
-                    .order_by(IntentoEntrega.numero)
-                )
-            ],
-        )
-        for e in entregas
-    ]
 
 
 @router.get(
@@ -171,16 +106,14 @@ def consultar(
     principal: PrincipalAutenticado = Depends(obtener_principal_actual),
     db: Session = Depends(get_db),
 ):
-    propia(db, principal.usuario_id, notificacion_id)
-    response.headers["X-Total-Count"] = str(
-        db.scalar(
-            select(func.count(EntregaNotificacion.entrega_id)).where(
-                EntregaNotificacion.notificacion_id == notificacion_id
-            )
+    try:
+        entregas, total = consultar_entregas(
+            db, principal.usuario_id, notificacion_id, limite=limite, desde=desde,
         )
-        or 0
-    )
-    return respuestas(db, notificacion_id, limite=limite, desde=desde)
+    except RecursoDeNotificacionNoEncontrado as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    response.headers["X-Total-Count"] = str(total)
+    return [_a_respuesta(entrega) for entrega in entregas]
 
 
 @router.post(
@@ -193,23 +126,24 @@ def reintentar(
     principal: PrincipalAutenticado = Depends(obtener_principal_actual),
     db: Session = Depends(get_db),
 ):
-    from datetime import datetime, timezone
-
-    n = propia(db, principal.usuario_id, notificacion_id)
     try:
-        encolar_canales(db, n)
-        for e in db.scalars(
-            select(EntregaNotificacion)
-            .where(EntregaNotificacion.notificacion_id == notificacion_id)
-            .with_for_update()
-        ):
-            if e.estado in {"fallida", "sin_configuracion"}:
-                e.estado = "pendiente"
-                e.proxima_tentativa_en = datetime.now(timezone.utc)
-        db.commit()
-    except SQLAlchemyError as exc:
-        db.rollback()
-        raise HTTPException(
-            status_code=500, detail="No fue posible registrar el reintento"
-        ) from exc
-    return respuestas(db, notificacion_id)
+        entregas = reintentar_entregas(db, principal.usuario_id, notificacion_id)
+    except RecursoDeNotificacionNoEncontrado as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PersistenciaEntregaError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    return [_a_respuesta(entrega) for entrega in entregas]
+
+
+def _a_respuesta(entrega: EntregaLeida) -> EntregaRespuesta:
+    return EntregaRespuesta(
+        entrega_id=entrega.entrega_id,
+        canal=entrega.canal,
+        estado=entrega.estado,
+        intentos=entrega.intentos,
+        aceptada_en=entrega.aceptada_en,
+        ultimo_error=entrega.ultimo_error,
+        intentos_registrados=[
+            IntentoEntregaRespuesta.model_validate(intento) for intento in entrega.intentos_registrados
+        ],
+    )

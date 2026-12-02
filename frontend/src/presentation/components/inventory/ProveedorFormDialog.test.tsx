@@ -189,6 +189,16 @@ describe('ProveedorFormDialog: tipo de distribuidor, edición y estado', () => {
         });
     });
 
+    it('preserva la edición si llega otro objeto con el mismo proveedor', () => {
+        const acciones = { onSubmit: vi.fn(), onClose: vi.fn() };
+        const { rerender } = render(<ProveedorFormDialog open initial={PROVEEDOR} {...acciones} />);
+
+        escribir('Nombre', 'Cambio sin guardar');
+        rerender(<ProveedorFormDialog open initial={{ ...PROVEEDOR }} {...acciones} />);
+
+        expect(screen.getByLabelText('Nombre')).toHaveValue('Cambio sin guardar');
+    });
+
     it('deshabilita el envío mientras se está guardando', () => {
         setup({ isSubmitting: true });
 

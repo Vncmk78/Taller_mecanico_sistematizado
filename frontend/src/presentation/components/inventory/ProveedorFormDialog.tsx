@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -26,11 +25,15 @@ interface Props {
     onClose: () => void;
 }
 
-export function ProveedorFormDialog({ open, initial, isSubmitting, error, onSubmit, onClose }: Props) {
+export function ProveedorFormDialog({ open, ...props }: Props) {
+    if (!open) return null;
+    return <FormularioProveedor key={props.initial?.proveedorId ?? 'nuevo'} {...props} />;
+}
+
+function FormularioProveedor({ initial, isSubmitting, error, onSubmit, onClose }: Omit<Props, 'open'>) {
     const {
         register,
         handleSubmit,
-        reset,
         formState: { errors },
     } = useForm<FormValues>({
         resolver: zodResolver(schema),
@@ -41,20 +44,9 @@ export function ProveedorFormDialog({ open, initial, isSubmitting, error, onSubm
         },
     });
 
-    useEffect(() => {
-        if (!open) return;
-        reset({
-            nombre: initial?.nombre ?? '',
-            contacto: initial?.contacto ?? '',
-            tipoDistribuidor: initial?.tipoDistribuidor ?? 'generico',
-        });
-    }, [open, initial, reset]);
-
-    if (!open) return null;
-
     return (
         <FormModal
-            open={open}
+            open
             title={initial ? 'Editar proveedor' : 'Nuevo proveedor'}
             onClose={onClose}
         >

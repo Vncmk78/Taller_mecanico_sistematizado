@@ -12,11 +12,12 @@ import { LoadingState } from '@/presentation/components/ui/LoadingState';
 import { RetryButton } from '@/presentation/components/ui/RetryButton';
 import { orderPatente, orderVehicleLabel } from '@/presentation/utils/orderDisplay';
 import { useOrderDetail } from '@/presentation/hooks/useOrderDetail';
-import { orderService } from '@/infrastructure/api/OrderService';
+import { useServicios } from '@/infrastructure/composicion';
 import { useOrderStore } from '@/infrastructure/stores/useOrderStore';
 import { useVehicleStore } from '@/infrastructure/stores/useVehicleStore';
 
 export function ClientOrderDetailPage() {
+    const { orderService } = useServicios();
     const { id } = useParams<{ id: string }>();
     const { order, loading, notFound, failed, refetch, verified } = useOrderDetail(id, 'cliente', (oid) =>
         orderService.getOrderById(oid, { soloPropietario: true })

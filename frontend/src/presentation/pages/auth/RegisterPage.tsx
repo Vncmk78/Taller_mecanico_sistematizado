@@ -9,7 +9,7 @@ import { Button } from '@/presentation/components/ui/Button';
 import { Input } from '@/presentation/components/ui/Input';
 import { GlassCard } from '@/presentation/components/ui/GlassCard';
 import { Alert } from '@/presentation/components/ui/Alert';
-import { authService } from '@/infrastructure/api/AuthService';
+import { useServicios } from '@/infrastructure/composicion';
 import { getApiErrorMessage, isConflictError, isOfflineError } from '@/infrastructure/api/errors';
 import { usePerfilClienteStore } from '@/infrastructure/stores/usePerfilClienteStore';
 
@@ -69,6 +69,7 @@ function aplicarErroresDeCampo(error: unknown, setError: UseFormSetError<Registe
 }
 
 export function RegisterPage() {
+    const { authService } = useServicios();
   const navigate = useNavigate();
   const recordarTelefono = usePerfilClienteStore((s) => s.recordarTelefono);
   const [showPassword, setShowPassword] = useState(false);

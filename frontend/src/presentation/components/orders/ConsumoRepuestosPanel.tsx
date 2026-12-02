@@ -4,7 +4,7 @@ import type {
     DisponibilidadRepuesto,
     ResultadoDisponibilidad,
 } from '@/domain/entities/Inventario';
-import { inventarioService } from '@/infrastructure/api/InventarioService';
+import { useServicios } from '@/infrastructure/composicion';
 import {
     esResultadoIncierto,
     getApiErrorMessage,
@@ -77,6 +77,7 @@ export function ConsumoRepuestosPanel({
     onConsumed,
     className = '',
 }: ConsumoRepuestosPanelProps) {
+    const { inventarioService } = useServicios();
     const orderIdNumerico = Number(orderId);
     const [disponibilidad, setDisponibilidad] = useState<ResultadoDisponibilidad | null>(null);
     const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
@@ -131,7 +132,7 @@ export function ConsumoRepuestosPanel({
             setRequestId(getApiErrorRequestId(err));
             setStatus('error');
         }
-    }, [orderIdNumerico]);
+    }, [orderIdNumerico, inventarioService]);
 
     useEffect(() => {
         // eslint-disable-next-line react/set-state-in-effect

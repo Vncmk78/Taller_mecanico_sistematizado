@@ -12,7 +12,7 @@ import {
 import { useEstadoOrden } from '@/presentation/hooks/useEstadoOrden';
 import { AplicacionPresupuestoPendienteError } from '@/domain/ports/PresupuestoPort';
 import { PresupuestoAplicacionPanel } from '@/presentation/components/budgets/PresupuestoAplicacionPanel';
-import { presupuestoService } from '@/infrastructure/api/PresupuestoService';
+import { useServicios } from '@/infrastructure/composicion';
 import { esResultadoIncierto, getApiErrorMessage, isConflictError } from '@/infrastructure/api/errors';
 import { useBudgetStore } from '@/infrastructure/stores/useBudgetStore';
 import { useOrderStore } from '@/infrastructure/stores/useOrderStore';
@@ -39,6 +39,7 @@ interface DecisionResuelta {
 }
 
 export function ClientBudgetDetailPage() {
+    const { presupuestoService } = useServicios();
     const { ordenId } = useParams<{ ordenId: string }>();
     const { presupuesto, loading, notFound, failed, error, isOffline, requestId, refetch } =
         useBudgetDetail(ordenId);

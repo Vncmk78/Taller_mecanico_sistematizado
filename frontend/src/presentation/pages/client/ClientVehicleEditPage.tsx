@@ -6,11 +6,12 @@ import { GlassCard } from '@/presentation/components/ui/GlassCard';
 import { LoadingState } from '@/presentation/components/ui/LoadingState';
 import { VehicleForm } from '@/presentation/components/vehicles/VehicleForm';
 import { useVehicleDetail } from '@/presentation/hooks/useVehicleDetail';
-import { vehicleService } from '@/infrastructure/api/VehicleService';
+import { useServicios } from '@/infrastructure/composicion';
 import { useAuthStore } from '@/infrastructure/stores/useAuthStore';
 import { useVehicleStore } from '@/infrastructure/stores/useVehicleStore';
 
 export function ClientVehicleEditPage() {
+    const { vehicleService } = useServicios();
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const user = useAuthStore((s) => s.user);

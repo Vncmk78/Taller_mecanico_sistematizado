@@ -7,7 +7,7 @@ import {
     type SolicitudNuevaAtencion,
 } from '@/domain/entities/SolicitudNuevaAtencion';
 import { esResultadoIncierto, getApiErrorMessage, isConflictError } from '@/infrastructure/api/errors';
-import { nuevaAtencionService } from '@/infrastructure/api/NuevaAtencionService';
+import { useServicios } from '@/infrastructure/composicion';
 import { useOrderStore } from '@/infrastructure/stores/useOrderStore';
 import { Alert } from '@/presentation/components/ui/Alert';
 import { Button } from '@/presentation/components/ui/Button';
@@ -44,6 +44,7 @@ interface GenerarOrdenSolicitudPanelProps {
  * cancelada, no asigna mecánico ni exige una devolución previa.
  */
 export function GenerarOrdenSolicitudPanel({ solicitud, alGenerar, comprobar }: GenerarOrdenSolicitudPanelProps) {
+    const { nuevaAtencionService } = useServicios();
     const updateOrder = useOrderStore((s) => s.updateOrder);
     const [confirmando, setConfirmando] = useState(false);
     const [enviando, setEnviando] = useState(false);

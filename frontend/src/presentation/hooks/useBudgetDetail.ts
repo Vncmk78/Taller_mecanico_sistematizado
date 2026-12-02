@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Presupuesto } from '@/domain/entities/Presupuesto';
-import { presupuestoService } from '@/infrastructure/api/PresupuestoService';
+import { useServicios } from '@/infrastructure/composicion';
 import { useBudgetStore } from '@/infrastructure/stores/useBudgetStore';
 
 export interface UseBudgetDetailResult {
@@ -24,6 +24,7 @@ export interface UseBudgetDetailResult {
  * de la petición en curso, sin disparar renders desde el efecto.
  */
 export function useBudgetDetail(ordenId: string | undefined): UseBudgetDetailResult {
+    const { presupuestoService } = useServicios();
     const presupuestos = useBudgetStore((s) => s.presupuestos);
     const fetchByOrder = useBudgetStore((s) => s.fetchByOrder);
     const fetchById = useBudgetStore((s) => s.fetchById);
@@ -69,7 +70,7 @@ export function useBudgetDetail(ordenId: string | undefined): UseBudgetDetailRes
         return () => {
             active = false;
         };
-    }, [ordenId, requestKey, fetchByOrder, fetchById]);
+    }, [ordenId, requestKey, fetchByOrder, fetchById, presupuestoService]);
 
     const sinOrden = !ordenId;
     return {

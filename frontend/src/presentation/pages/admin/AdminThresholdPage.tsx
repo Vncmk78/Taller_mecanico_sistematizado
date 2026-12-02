@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { inventarioService } from '@/infrastructure/api/InventarioService';
+import { useServicios } from '@/infrastructure/composicion';
 import { getApiErrorMessage, getApiErrorRequestId, isOfflineError } from '@/infrastructure/api/errors';
 import type { CambioUmbral, UmbralGeneral } from '@/domain/entities/Inventario';
 import { Button } from '@/presentation/components/ui/Button';
@@ -21,6 +21,7 @@ interface AdminThresholdPageProps {
 }
 
 export function AdminThresholdPage({ mode = 'admin' }: AdminThresholdPageProps) {
+    const { inventarioService } = useServicios();
     const isAdmin = isAdminInventoryMode(mode);
     const [umbral, setUmbral] = useState<UmbralGeneral | null>(null);
     const [historial, setHistorial] = useState<CambioUmbral[]>([]);
@@ -56,7 +57,7 @@ export function AdminThresholdPage({ mode = 'admin' }: AdminThresholdPageProps) 
             setRequestId(getApiErrorRequestId(err));
             setStatus('error');
         }
-    }, []);
+    }, [inventarioService]);
 
     useEffect(() => {
         // eslint-disable-next-line react/set-state-in-effect

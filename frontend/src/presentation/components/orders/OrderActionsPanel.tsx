@@ -9,9 +9,8 @@ import {
     type ActorOrden,
 } from '@/domain/entities/OrderActions';
 import type { UsuarioListado } from '@/domain/entities/User';
-import { authService } from '@/infrastructure/api/AuthService';
+import { useServicios } from '@/infrastructure/composicion';
 import { getApiErrorMessage } from '@/infrastructure/api/errors';
-import { orderService } from '@/infrastructure/api/OrderService';
 import { useAuthStore } from '@/infrastructure/stores/useAuthStore';
 import { useOrderHistoryStore } from '@/infrastructure/stores/useOrderHistoryStore';
 import { useOrderStore } from '@/infrastructure/stores/useOrderStore';
@@ -73,6 +72,7 @@ interface OrderActionsPanelContentProps {
 }
 
 function OrderActionsPanelContent({ order, actor, acciones, className }: OrderActionsPanelContentProps) {
+    const { authService, orderService } = useServicios();
     const updateOrder = useOrderStore((s) => s.updateOrder);
     const isOffline = useOrderStore((s) => s.isOffline);
     const { showToast } = useToast();
@@ -118,7 +118,7 @@ function OrderActionsPanelContent({ order, actor, acciones, className }: OrderAc
         return () => {
             active = false;
         };
-    }, [requiereMecanicos]);
+    }, [requiereMecanicos, authService]);
 
     const resetCampos = () => {
         setDestino('');

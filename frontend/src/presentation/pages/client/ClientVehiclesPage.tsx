@@ -13,10 +13,11 @@ import { useClientPagination } from '@/presentation/hooks/useClientPagination';
 import { useAuthStore } from '@/infrastructure/stores/useAuthStore';
 import { useVehicleStore } from '@/infrastructure/stores/useVehicleStore';
 import { isInitialLoad } from '@/infrastructure/stores/asyncCollection';
-import { vehicleService } from '@/infrastructure/api/VehicleService';
+import { useServicios } from '@/infrastructure/composicion';
 import { useDebouncedValue } from '@/presentation/hooks/useDebouncedValue';
 
 export function ClientVehiclesPage() {
+    const { vehicleService } = useServicios();
     const location = useLocation();
     const [search, setSearch] = useState('');
     const debouncedSearch = useDebouncedValue(search);

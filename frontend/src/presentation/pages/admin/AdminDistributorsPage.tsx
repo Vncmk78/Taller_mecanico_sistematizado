@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Search, Truck, X } from 'lucide-react';
-import { proveedorService } from '@/infrastructure/api/ProveedorService';
+import { useServicios } from '@/infrastructure/composicion';
 import { ProveedorFormDialog } from '@/presentation/components/inventory/ProveedorFormDialog';
 import { ConfirmDialog } from '@/presentation/components/ui/ConfirmDialog';
 import { getApiErrorMessage, getApiErrorRequestId, isOfflineError } from '@/infrastructure/api/errors';
@@ -49,6 +49,7 @@ interface AdminDistributorsPageProps {
 }
 
 export function AdminDistributorsPage({ mode = 'admin' }: AdminDistributorsPageProps) {
+    const { proveedorService } = useServicios();
     const isAdmin = isAdminInventoryMode(mode);
     const [proveedores, setProveedores] = useState<Proveedor[]>([]);
     const [total, setTotal] = useState(0);
@@ -124,7 +125,7 @@ export function AdminDistributorsPage({ mode = 'admin' }: AdminDistributorsPageP
         } finally {
             if (seq === requestSeq.current) setIsSearching(false);
         }
-    }, []);
+    }, [proveedorService]);
 
     useEffect(() => {
         // La carga inicial es async: los setState ocurren después del await.

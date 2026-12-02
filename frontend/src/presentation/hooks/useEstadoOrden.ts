@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { orderService } from '@/infrastructure/api/OrderService';
+import { useServicios } from '@/infrastructure/composicion';
 import { useOrderStore } from '@/infrastructure/stores/useOrderStore';
 
 /**
@@ -9,6 +9,7 @@ import { useOrderStore } from '@/infrastructure/stores/useOrderStore';
  * supone nada.
  */
 export function useEstadoOrden(ordenId: string | undefined, options?: { soloPropietario?: boolean }) {
+    const { orderService } = useServicios();
     const [estado, setEstado] = useState<number | null>(null);
     const soloPropietario = options?.soloPropietario ?? false;
 
@@ -23,7 +24,7 @@ export function useEstadoOrden(ordenId: string | undefined, options?: { soloProp
             setEstado(null);
             return null;
         }
-    }, [ordenId, soloPropietario]);
+    }, [ordenId, soloPropietario, orderService]);
 
     useEffect(() => {
         // eslint-disable-next-line react/set-state-in-effect

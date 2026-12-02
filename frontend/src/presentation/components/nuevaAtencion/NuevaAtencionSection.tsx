@@ -9,7 +9,7 @@ import {
     type SolicitudNuevaAtencion,
 } from '@/domain/entities/SolicitudNuevaAtencion';
 import { esResultadoIncierto, getApiErrorMessage, isConflictError } from '@/infrastructure/api/errors';
-import { nuevaAtencionService } from '@/infrastructure/api/NuevaAtencionService';
+import { useServicios } from '@/infrastructure/composicion';
 import { useAuthStore } from '@/infrastructure/stores/useAuthStore';
 import { Alert } from '@/presentation/components/ui/Alert';
 import { Button } from '@/presentation/components/ui/Button';
@@ -51,6 +51,7 @@ interface NuevaAtencionSectionProps {
  * devuelto. La propiedad y las reglas las decide MS2: aquí solo se orienta.
  */
 export function NuevaAtencionSection({ order, className = '' }: NuevaAtencionSectionProps) {
+    const { nuevaAtencionService } = useServicios();
     const user = useAuthStore((s) => s.user);
     const esCliente = hasAnyRole(user, 'cliente');
     const visible = esCliente && order.estadoCodigo === CANCELADO;
@@ -87,7 +88,7 @@ export function NuevaAtencionSection({ order, className = '' }: NuevaAtencionSec
         } finally {
             setCargando(false);
         }
-    }, [order.id]);
+    }, [order.id, nuevaAtencionService]);
 
     useEffect(() => {
         if (!visible) return;

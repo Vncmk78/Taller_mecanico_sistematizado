@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Order } from '@/domain/entities/Order';
 import type { Presupuesto } from '@/domain/entities/Presupuesto';
-import { presupuestoService } from '@/infrastructure/api/PresupuestoService';
+import { useServicios } from '@/infrastructure/composicion';
 import { useBudgetStore } from '@/infrastructure/stores/useBudgetStore';
 import { useOrderList } from './useOrderList';
 import { useOrderStore } from '@/infrastructure/stores/useOrderStore';
@@ -31,6 +31,7 @@ function sortBudgets(a: ClientBudgetItem, b: ClientBudgetItem): number {
  * "sin presupuestos" con "no se pudieron cargar".
  */
 export function useClientBudgets() {
+    const { presupuestoService } = useServicios();
     const {
         orders, loadOrders, scope, status: ordersStatus, error: ordersError, isOffline: ordersOffline,
     } = useOrderList('cliente', false);
@@ -64,7 +65,7 @@ export function useClientBudgets() {
         return () => {
             active = false;
         };
-    }, [reloadKey, scope, loadOrders, fetchForOrders]);
+    }, [reloadKey, scope, loadOrders, fetchForOrders, presupuestoService]);
 
     const items = useMemo(() => {
         const byOrderId = new Map(presupuestos.map((presupuesto) => [presupuesto.orderId, presupuesto]));

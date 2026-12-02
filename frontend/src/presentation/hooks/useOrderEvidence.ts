@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Evidencia } from '@/domain/entities/Evidencia';
-import { evidenciaService } from '@/infrastructure/api/EvidenciaService';
+import { useServicios } from '@/infrastructure/composicion';
 import { useEvidenceStore } from '@/infrastructure/stores/useEvidenceStore';
 
 export interface UseOrderEvidenceResult {
@@ -23,6 +23,7 @@ export interface UseOrderEvidenceResult {
  * useBudgetDetail).
  */
 export function useOrderEvidence(ordenId: string | undefined): UseOrderEvidenceResult {
+    const { evidenciaService } = useServicios();
     const evidencias = useEvidenceStore((s) => s.evidencias);
     const fetchByOrder = useEvidenceStore((s) => s.fetchByOrder);
     const error = useEvidenceStore((s) => s.error);
@@ -50,7 +51,7 @@ export function useOrderEvidence(ordenId: string | undefined): UseOrderEvidenceR
         return () => {
             active = false;
         };
-    }, [ordenId, requestKey, fetchByOrder]);
+    }, [ordenId, requestKey, fetchByOrder, evidenciaService]);
 
     const sinOrden = !ordenId;
     return {

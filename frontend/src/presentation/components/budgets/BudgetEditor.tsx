@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Plus, Send } from 'lucide-react';
-import { presupuestoService } from '@/infrastructure/api/PresupuestoService';
-import { repuestoService } from '@/infrastructure/api/RepuestoService';
+import { useServicios } from '@/infrastructure/composicion';
 import { AplicacionPresupuestoPendienteError } from '@/domain/ports/PresupuestoPort';
 import { aplicacionPendiente } from '@/domain/entities/Presupuesto';
 import { useEstadoOrden } from '@/presentation/hooks/useEstadoOrden';
@@ -37,6 +36,7 @@ const emptyItem: ItemForm = {
 };
 
 export function BudgetEditor({ administrador }: { administrador: boolean }) {
+    const { presupuestoService, repuestoService } = useServicios();
     const { id } = useParams<{ id: string }>();
     const [presupuesto, setPresupuesto] = useState<Presupuesto | null>(null);
     const [loading, setLoading] = useState(true);
@@ -80,7 +80,7 @@ export function BudgetEditor({ administrador }: { administrador: boolean }) {
         } finally {
             setLoading(false);
         }
-    }, [id]);
+    }, [id, presupuestoService]);
 
     const loadRepuestos = useCallback(async () => {
         try {
@@ -95,7 +95,7 @@ export function BudgetEditor({ administrador }: { administrador: boolean }) {
                 getApiErrorMessage(err, 'No se pudo cargar el catálogo de repuestos.')
             );
         }
-    }, []);
+    }, [repuestoService]);
 
     useEffect(() => {
         // eslint-disable-next-line react/set-state-in-effect

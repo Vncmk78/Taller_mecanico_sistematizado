@@ -1,8 +1,7 @@
+import { consultarOrdenes } from '@/application/use_cases/ordenes/consultar_ordenes';
 import { useCallback, useMemo, useRef } from 'react';
 import type { User, UserRole } from '@/domain/entities/User';
-import { orderService } from '@/infrastructure/api/OrderService';
-import { perfilClienteService } from '@/infrastructure/api/PerfilClienteService';
-import { vehicleService } from '@/infrastructure/api/VehicleService';
+import { useServicios } from '@/infrastructure/composicion';
 import { useAuthStore } from '@/infrastructure/stores/useAuthStore';
 import { emptyOrderList, useOrderStore } from '@/infrastructure/stores/useOrderStore';
 import { useOrderRevalidation } from './useOrderRevalidation';
@@ -12,6 +11,7 @@ export function orderListScope(user: User | null, portal: UserRole): string {
 }
 
 export function useOrderList(portal: UserRole, automatic = true) {
+    const servicios = useServicios();
     const user = useAuthStore((state) => state.user);
     const scope = orderListScope(user, portal);
     const mountedSession = useRef(useOrderStore.getState().sessionVersion);
@@ -21,23 +21,8 @@ export function useOrderList(portal: UserRole, automatic = true) {
 
     const load = useCallback(async (background: boolean) => {
         if (useOrderStore.getState().sessionVersion !== mountedSession.current) return;
-        await fetchOrders(scope, async () => {
-            const roles = user?.roles ?? (user ? [user.role] : []);
-            if (portal !== 'cliente' || !roles.some((role) => role !== 'cliente')) {
-                return orderService.getOrders();
-            }
-
-            // MS2 suma la visibilidad de los roles. El listado de vehículos también
-            // puede incluir todo el taller, por lo que usamos el ID del perfil MS2.
-            const [orders, vehicles, perfil] = await Promise.all([
-                orderService.getOrders(),
-                vehicleService.getAllVehicles(),
-                perfilClienteService.consultar(),
-            ]);
-            const propios = new Set(vehicles.filter((v) => v.clientId === perfil.clienteId).map((v) => v.id));
-            return orders.filter((order) => propios.has(order.vehicleId));
-        }, { background, join: true });
-    }, [scope, fetchOrders, portal, user]);
+        await fetchOrders(scope, () => consultarOrdenes(servicios, user, portal), { background, join: true });
+    }, [scope, fetchOrders, portal, user, servicios]);
 
     const markRead = useOrderRevalidation(portal, scope, automatic, () => load(true));
     const loadOrders = useCallback(() => {

@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Package, X } from 'lucide-react';
-import { repuestoService } from '@/infrastructure/api/RepuestoService';
-import { proveedorService } from '@/infrastructure/api/ProveedorService';
+import { useServicios } from '@/infrastructure/composicion';
 import { RepuestoFormDialog } from '@/presentation/components/inventory/RepuestoFormDialog';
 import { ConfirmDialog } from '@/presentation/components/ui/ConfirmDialog';
 import { getApiErrorMessage, getApiErrorRequestId, isOfflineError } from '@/infrastructure/api/errors';
@@ -54,6 +53,7 @@ interface AdminInventoryPageProps {
 }
 
 export function AdminInventoryPage({ mode = 'admin' }: AdminInventoryPageProps) {
+    const { proveedorService, repuestoService } = useServicios();
     const isAdmin = isAdminInventoryMode(mode);
     const stockDetailBase = isAdmin ? '/admin/inventario/stock' : '/mechanic/inventario/stock';
     // Catálogo completo cargado sin filtro (hasta LIMITE_REPUESTOS).
@@ -108,7 +108,7 @@ export function AdminInventoryPage({ mode = 'admin' }: AdminInventoryPageProps) 
             setRequestId(getApiErrorRequestId(err));
             setStatus('error');
         }
-    }, []);
+    }, [repuestoService]);
 
     const buscar = useCallback(async (term: string) => {
         const seq = ++busquedaSeq.current;
@@ -134,7 +134,7 @@ export function AdminInventoryPage({ mode = 'admin' }: AdminInventoryPageProps) 
         } finally {
             if (seq === busquedaSeq.current) setIsSearching(false);
         }
-    }, []);
+    }, [repuestoService]);
 
     useEffect(() => {
         // La carga inicial es una llamada async: los setState ocurren después
@@ -168,7 +168,7 @@ export function AdminInventoryPage({ mode = 'admin' }: AdminInventoryPageProps) 
                 setProveedores([]);
             }
         })();
-    }, [isAdmin]);
+    }, [isAdmin, proveedorService]);
 
     const recargar = async () => {
         await loadRepuestos();

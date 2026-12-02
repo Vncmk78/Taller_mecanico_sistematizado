@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { NotificationDelivery } from '@/domain/entities/Notification';
-import { notificationService } from '@/infrastructure/api/NotificationService';
+import { useServicios } from '@/infrastructure/composicion';
 import { getApiErrorMessage } from '@/infrastructure/api/errors';
 import { Button } from '@/presentation/components/ui/Button';
 
@@ -11,6 +11,7 @@ const ESTADOS: Record<string, string> = {
 };
 
 export function NotificationDeliveryPanel({ id }: { id: string }) {
+    const { notificationService } = useServicios();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<NotificationDelivery[] | null>(null);
   const [busy, setBusy] = useState(false);

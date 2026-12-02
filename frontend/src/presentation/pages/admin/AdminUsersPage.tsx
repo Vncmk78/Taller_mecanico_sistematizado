@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Search, ShieldCheck, UserCog, X } from 'lucide-react';
 import type { UserRole, UsuarioListado } from '@/domain/entities/User';
-import { authService } from '@/infrastructure/api/AuthService';
+import { useServicios } from '@/infrastructure/composicion';
 import {
     getApiErrorMessage,
     getApiErrorRequestId,
@@ -56,6 +56,7 @@ function tieneRol(usuario: UsuarioListado, rol: UserRole): boolean {
  * a sí mismo el acceso, y se advierte cuando una cuenta quedaría sin roles.
  */
 export function AdminUsersPage() {
+    const { authService } = useServicios();
     const user = useAuthStore((s) => s.user);
     const { showToast } = useToast();
 
@@ -87,7 +88,7 @@ export function AdminUsersPage() {
             setRequestId(getApiErrorRequestId(err));
             setStatus('error');
         }
-    }, []);
+    }, [authService]);
 
     useEffect(() => {
         // La carga inicial es async: los setState ocurren después del await.

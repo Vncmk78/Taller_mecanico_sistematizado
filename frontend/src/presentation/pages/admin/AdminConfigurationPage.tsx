@@ -3,8 +3,7 @@ import axios from 'axios';
 import { CalendarCheck, Wrench } from 'lucide-react';
 import type { CapacidadMecanicos, CupoDiarioIngresos } from '@/domain/entities/ConfiguracionTaller';
 import type { UsuarioListado } from '@/domain/entities/User';
-import { authService } from '@/infrastructure/api/AuthService';
-import { configuracionTallerService } from '@/infrastructure/api/ConfiguracionTallerService';
+import { useServicios } from '@/infrastructure/composicion';
 import { getApiErrorMessage, getApiErrorRequestId } from '@/infrastructure/api/errors';
 import { Alert } from '@/presentation/components/ui/Alert';
 import { Button } from '@/presentation/components/ui/Button';
@@ -103,6 +102,7 @@ function Tarjeta({ icono, titulo, descripcion, children }: {
 }
 
 export function AdminConfigurationPage() {
+    const { authService, configuracionTallerService } = useServicios();
     const { showToast } = useToast();
     const [cupo, setCupo] = useState<Estado<CupoDiarioIngresos>>({ fase: 'cargando' });
     const [capacidad, setCapacidad] = useState<Estado<CapacidadMecanicos>>({ fase: 'cargando' });
@@ -121,7 +121,7 @@ export function AdminConfigurationPage() {
                 requestId: getApiErrorRequestId(err),
             });
         }
-    }, []);
+    }, [configuracionTallerService]);
 
     const cargarCapacidad = useCallback(async () => {
         try {
@@ -133,7 +133,7 @@ export function AdminConfigurationPage() {
                 requestId: getApiErrorRequestId(err),
             });
         }
-    }, []);
+    }, [configuracionTallerService]);
 
     useEffect(() => {
         // Las cargas solo actualizan el estado después del await (no en el
@@ -144,7 +144,7 @@ export function AdminConfigurationPage() {
         void cargarCapacidad();
         // Los nombres solo mejoran la lectura: si fallan se muestran los ids.
         authService.listarUsuarios().then(setUsuarios, () => setUsuarios([]));
-    }, [cargarCupo, cargarCapacidad]);
+    }, [cargarCupo, cargarCapacidad, authService]);
 
     const guardarCupo = async (valor: number) => {
         const dato = await configuracionTallerService.configurarCupoDiario(valor);

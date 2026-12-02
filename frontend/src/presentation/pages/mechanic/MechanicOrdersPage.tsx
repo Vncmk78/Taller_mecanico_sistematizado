@@ -13,13 +13,14 @@ import { RetryButton } from '@/presentation/components/ui/RetryButton';
 import { useOrderListFilters } from '@/presentation/hooks/useOrderListFilters';
 import { filterOrdersByMechanic, filterVehiclesByOrders } from '@/presentation/utils/mechanicScope';
 import { orderPatente, orderVehicleLabel } from '@/presentation/utils/orderDisplay';
-import { vehicleService } from '@/infrastructure/api/VehicleService';
+import { useServicios } from '@/infrastructure/composicion';
 import { useAuthStore } from '@/infrastructure/stores/useAuthStore';
 import { useOrderList } from '@/presentation/hooks/useOrderList';
 import { useVehicleStore } from '@/infrastructure/stores/useVehicleStore';
 import { isInitialLoad } from '@/infrastructure/stores/asyncCollection';
 
 export function MechanicOrdersPage() {
+    const { vehicleService } = useServicios();
     const { orders, status, error, isOffline, requestId, loadOrders } = useOrderList('mecanico');
     const { vehicles: allVehicles, fetchVehicles } = useVehicleStore();
     // Identidad real de la sesión (usuario_id de MS1), la misma que usa la Gateway
@@ -31,7 +32,7 @@ export function MechanicOrdersPage() {
         // Sin los vehículos asignados, ordenPatente/orderVehicleLabel no pueden
         // resolver patente ni modelo y la lista cae al identificador interno.
         fetchVehicles(() => vehicleService.getAssignedVehicles());
-    }, [loadOrders, fetchVehicles]);
+    }, [loadOrders, fetchVehicles, vehicleService]);
 
     const myOrders = filterOrdersByMechanic(orders, mechanicId);
     const vehicles = filterVehiclesByOrders(allVehicles, myOrders);

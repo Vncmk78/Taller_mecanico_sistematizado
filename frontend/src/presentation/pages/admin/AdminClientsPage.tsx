@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Search, Users, X } from 'lucide-react';
-import { authService } from '@/infrastructure/api/AuthService';
+import { useServicios } from '@/infrastructure/composicion';
 import { getApiErrorMessage, getApiErrorRequestId, isOfflineError } from '@/infrastructure/api/errors';
 import type { UsuarioListado } from '@/domain/entities/User';
 import { useDebouncedValue } from '@/presentation/hooks/useDebouncedValue';
@@ -35,6 +35,7 @@ function textoBuscable(usuario: UsuarioListado): string {
  * (solo administrador) y aquí se conservan las cuentas con rol `cliente`.
  */
 export function AdminClientsPage() {
+    const { authService } = useServicios();
     const [clientes, setClientes] = useState<UsuarioListado[]>([]);
     const [status, setStatus] = useState<FetchStatus>('loading');
     const [error, setError] = useState<string | null>(null);
@@ -58,7 +59,7 @@ export function AdminClientsPage() {
             setRequestId(getApiErrorRequestId(err));
             setStatus('error');
         }
-    }, []);
+    }, [authService]);
 
     useEffect(() => {
         // La carga inicial es async: los setState ocurren después del await.

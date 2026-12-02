@@ -8,7 +8,7 @@ import {
     type SolicitudNuevaAtencion,
 } from '@/domain/entities/SolicitudNuevaAtencion';
 import { getApiErrorMessage } from '@/infrastructure/api/errors';
-import { nuevaAtencionService } from '@/infrastructure/api/NuevaAtencionService';
+import { useServicios } from '@/infrastructure/composicion';
 import { Alert } from '@/presentation/components/ui/Alert';
 import { Button } from '@/presentation/components/ui/Button';
 import { EmptyState } from '@/presentation/components/ui/EmptyState';
@@ -45,6 +45,7 @@ export function ListadoSolicitudes({
     mostrarCliente = false,
     vacio,
 }: ListadoSolicitudesProps) {
+    const { nuevaAtencionService } = useServicios();
     const [filtros, setFiltros] = useState<FiltrosSolicitudes>({});
     const [offset, setOffset] = useState(0);
     const [items, setItems] = useState<SolicitudNuevaAtencion[]>([]);
@@ -76,7 +77,7 @@ export function ListadoSolicitudes({
         return () => {
             activo = false;
         };
-    }, [filtros, offset, reintento]);
+    }, [filtros, offset, reintento, nuevaAtencionService]);
 
     const recargar = (cambio: () => void) => {
         setCargando(true);

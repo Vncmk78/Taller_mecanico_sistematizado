@@ -9,11 +9,12 @@ import { LoadingState } from '@/presentation/components/ui/LoadingState';
 import { RetryButton } from '@/presentation/components/ui/RetryButton';
 import { useVehicleDetail } from '@/presentation/hooks/useVehicleDetail';
 import { useVehicleStore } from '@/infrastructure/stores/useVehicleStore';
-import { vehicleService } from '@/infrastructure/api/VehicleService';
+import { useServicios } from '@/infrastructure/composicion';
 import { VehicleOrderHistoryPanel } from '@/presentation/components/orders/VehicleOrderHistoryPanel';
 import { RegistrarIngresoPanel } from '@/presentation/components/orders/RegistrarIngresoPanel';
 
 export function AdminVehicleDetailPage() {
+    const { vehicleService } = useServicios();
     const { id } = useParams<{ id: string }>();
     const { vehicle, loading, notFound, failed, refetch } = useVehicleDetail(id, (vid) =>
     vehicleService.getVehicleById(vid)

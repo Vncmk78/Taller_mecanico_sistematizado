@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
-import { inventarioService } from '@/infrastructure/api/InventarioService';
+import { useServicios } from '@/infrastructure/composicion';
 import { getApiErrorMessage, getApiErrorRequestId, isOfflineError } from '@/infrastructure/api/errors';
 import type { AlertaStock } from '@/domain/entities/Inventario';
 import { Alert } from '@/presentation/components/ui/Alert';
@@ -16,6 +16,7 @@ import {
 type FetchStatus = 'idle' | 'loading' | 'success' | 'error';
 
 export function AdminInventoryAlertsPage() {
+    const { inventarioService } = useServicios();
     const [alertas, setAlertas] = useState<AlertaStock[]>([]);
     const [umbralGeneral, setUmbralGeneral] = useState<number | null>(null);
     const [status, setStatus] = useState<FetchStatus>('loading');
@@ -39,7 +40,7 @@ export function AdminInventoryAlertsPage() {
             setRequestId(getApiErrorRequestId(err));
             setStatus('error');
         }
-    }, []);
+    }, [inventarioService]);
 
     useEffect(() => {
         // eslint-disable-next-line react/set-state-in-effect

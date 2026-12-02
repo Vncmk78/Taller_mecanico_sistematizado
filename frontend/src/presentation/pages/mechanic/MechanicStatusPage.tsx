@@ -4,8 +4,7 @@ import type { Order } from '@/domain/entities/Order';
 import { ESTADOS_ORDEN, ordenStatusLabel } from '@/domain/entities/Order';
 import { destinosAvanceMecanico } from '@/domain/entities/OrderActions';
 import { getApiErrorMessage } from '@/infrastructure/api/errors';
-import { orderService } from '@/infrastructure/api/OrderService';
-import { vehicleService } from '@/infrastructure/api/VehicleService';
+import { useServicios } from '@/infrastructure/composicion';
 import { useAuthStore } from '@/infrastructure/stores/useAuthStore';
 import { useOrderList } from '@/presentation/hooks/useOrderList';
 import { useOrderHistoryStore } from '@/infrastructure/stores/useOrderHistoryStore';
@@ -44,6 +43,7 @@ interface OrderAdvanceCardProps {
 }
 
 function OrderAdvanceCard({ order, patente, vehicleLabel, allowed, isOffline }: OrderAdvanceCardProps) {
+    const { orderService } = useServicios();
     const [destino, setDestino] = useState('');
     const [observacion, setObservacion] = useState('');
     const [confirming, setConfirming] = useState(false);
@@ -210,6 +210,7 @@ function ClosedOrderCard({ order, patente, vehicleLabel }: ClosedOrderCardProps)
 }
 
 export function MechanicStatusPage() {
+    const { vehicleService } = useServicios();
     const { orders, status, error, isOffline, requestId, loadOrders } = useOrderList('mecanico');
     const { vehicles: allVehicles, fetchVehicles } = useVehicleStore();
     const user = useAuthStore((s) => s.user);
@@ -220,7 +221,7 @@ export function MechanicStatusPage() {
         // Las tarjetas muestran patente y modelo, que solo se resuelven con los
         // vehículos asignados cargados en la caché compartida.
         fetchVehicles(() => vehicleService.getAssignedVehicles());
-    }, [loadOrders, fetchVehicles]);
+    }, [loadOrders, fetchVehicles, vehicleService]);
 
     const myOrders = filterOrdersByMechanic(orders, mechanicId);
     const vehicles = filterVehiclesByOrders(allVehicles, myOrders);

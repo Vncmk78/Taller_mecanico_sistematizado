@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { presupuestoService } from '@/infrastructure/api/PresupuestoService';
+import { useServicios } from '@/infrastructure/composicion';
 import { getApiErrorMessage } from '@/infrastructure/api/errors';
 import { Button } from '@/presentation/components/ui/Button';
 
@@ -28,6 +28,7 @@ export function PresupuestoAplicacionPanel({ tipo, id, onConfirmed }: {
     ordenId?: string;
     onConfirmed: () => void | Promise<void>;
 }) {
+    const { presupuestoService } = useServicios();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const textos = TEXTOS[tipo];

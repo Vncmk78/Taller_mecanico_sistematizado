@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Bell, CheckCheck, ExternalLink, X } from 'lucide-react';
 import type { Notification } from '@/domain/entities/Notification';
-import { notificationService } from '@/infrastructure/api/NotificationService';
+import { useServicios } from '@/infrastructure/composicion';
 
 function formatFecha(fechaIso: string): string {
   const fecha = new Date(fechaIso);
@@ -28,6 +28,7 @@ function getCenterPath(pathname: string): string | null {
 }
 
 export function NotificationBell({ className = '', tone = 'light' }: NotificationBellProps) {
+    const { notificationService } = useServicios();
   const { pathname } = useLocation();
   const centerPath = getCenterPath(pathname);
   const [open, setOpen] = useState(false);
@@ -58,7 +59,7 @@ export function NotificationBell({ className = '', tone = 'light' }: Notificatio
       inflightRef.current = false;
       if (!silencioso) setLoading(false);
     }
-  }, []);
+  }, [notificationService]);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => void cargar(true), 0);

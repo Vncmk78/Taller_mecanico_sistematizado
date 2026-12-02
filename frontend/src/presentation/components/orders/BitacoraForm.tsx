@@ -5,7 +5,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { z } from 'zod';
 import type { BitacoraEntradaCrear, BitacoraEntry } from '@/domain/entities/Bitacora';
 import { getApiErrorMessage, isOfflineError } from '@/infrastructure/api/errors';
-import { orderService } from '@/infrastructure/api/OrderService';
+import { useServicios } from '@/infrastructure/composicion';
 import { useOrderBitacoraStore } from '@/infrastructure/stores/useOrderBitacoraStore';
 import { useOrderStore } from '@/infrastructure/stores/useOrderStore';
 import { Alert } from '@/presentation/components/ui/Alert';
@@ -51,6 +51,7 @@ interface BitacoraFormProps {
  * al elegir "observación": una observación nunca registra repuestos.
  */
 export function BitacoraForm({ ordenId, onSuccess, className }: BitacoraFormProps) {
+    const { orderService } = useServicios();
     const addEntry = useOrderBitacoraStore((s) => s.addEntry);
     const isOffline = useOrderStore((s) => s.isOffline);
     const { showToast } = useToast();

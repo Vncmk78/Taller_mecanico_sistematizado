@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { inventarioService } from '@/infrastructure/api/InventarioService';
+import { useServicios } from '@/infrastructure/composicion';
 import { getApiErrorMessage, getApiErrorRequestId, isOfflineError } from '@/infrastructure/api/errors';
 import type { StockDetalle } from '@/domain/entities/Inventario';
 import { EmptyState } from '@/presentation/components/ui/EmptyState';
@@ -14,6 +14,7 @@ import {
 type FetchStatus = 'idle' | 'loading' | 'success' | 'error';
 
 export function AdminStockDetailPage() {
+    const { inventarioService } = useServicios();
     const { repuestoId } = useParams();
     const id = Number(repuestoId);
     const [stock, setStock] = useState<StockDetalle | null>(null);
@@ -38,7 +39,7 @@ export function AdminStockDetailPage() {
             setRequestId(getApiErrorRequestId(err));
             setStatus('error');
         }
-    }, [id]);
+    }, [id, inventarioService]);
 
     useEffect(() => {
         // eslint-disable-next-line react/set-state-in-effect

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { SolicitudNuevaAtencion } from '@/domain/entities/SolicitudNuevaAtencion';
 import { getApiErrorMessage, isNotFoundError } from '@/infrastructure/api/errors';
-import { nuevaAtencionService } from '@/infrastructure/api/NuevaAtencionService';
+import { useServicios } from '@/infrastructure/composicion';
 
 export type CargaSolicitud =
     | { estado: 'cargando' }
@@ -24,6 +24,7 @@ export interface UseSolicitudNuevaAtencionResult {
 
 /** Carga de una solicitud de nueva atención (GET /ordenes/nuevas-atenciones/{id}). */
 export function useSolicitudNuevaAtencion(id: string | undefined): UseSolicitudNuevaAtencionResult {
+    const { nuevaAtencionService } = useServicios();
     const [carga, setCarga] = useState<CargaSolicitud>({ estado: 'cargando' });
     const [reintento, setReintento] = useState(0);
 
@@ -46,7 +47,7 @@ export function useSolicitudNuevaAtencion(id: string | undefined): UseSolicitudN
         return () => {
             activo = false;
         };
-    }, [id, reintento]);
+    }, [id, reintento, nuevaAtencionService]);
 
     const recargar = useCallback(() => {
         setCarga({ estado: 'cargando' });
@@ -66,7 +67,7 @@ export function useSolicitudNuevaAtencion(id: string | undefined): UseSolicitudN
         } catch {
             return null;
         }
-    }, [id]);
+    }, [id, nuevaAtencionService]);
 
     return { carga, recargar, reemplazar, comprobar };
 }

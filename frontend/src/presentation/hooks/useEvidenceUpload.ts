@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import type { Evidencia, EvidenciaEntradaCrear } from '@/domain/entities/Evidencia';
-import { evidenciaService } from '@/infrastructure/api/EvidenciaService';
+import { useServicios } from '@/infrastructure/composicion';
 import { useEvidenceStore } from '@/infrastructure/stores/useEvidenceStore';
 
 export type EvidenciaEntradaSubir = Omit<EvidenciaEntradaCrear, 'ordenId'>;
@@ -25,6 +25,7 @@ export interface UseEvidenceUploadResult {
  * traduce el estado a banderas para la vista y expone `subir`.
  */
 export function useEvidenceUpload(ordenId: string | undefined): UseEvidenceUploadResult {
+    const { evidenciaService } = useServicios();
     const subirStore = useEvidenceStore((s) => s.subir);
     const reset = useEvidenceStore((s) => s.resetUpload);
     const uploadStatus = useEvidenceStore((s) => s.uploadStatus);
@@ -40,7 +41,7 @@ export function useEvidenceUpload(ordenId: string | undefined): UseEvidenceUploa
                 evidenciaService.crear(datos, onProgress)
             );
         },
-        [ordenId, subirStore]
+        [ordenId, subirStore, evidenciaService]
     );
 
     return {

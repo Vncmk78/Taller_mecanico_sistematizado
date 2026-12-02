@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { AlertTriangle, Car, ClipboardList, RefreshCw } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { ESTADOS_ORDEN, AVANCES_MECANICO } from '@/domain/entities/Order';
-import { vehicleService } from '@/infrastructure/api/VehicleService';
+import { useServicios } from '@/infrastructure/composicion';
 import { useAuthStore } from '@/infrastructure/stores/useAuthStore';
 import { useOrderList } from '@/presentation/hooks/useOrderList';
 import { useVehicleStore } from '@/infrastructure/stores/useVehicleStore';
@@ -41,6 +41,7 @@ function KpiCard({ label, value, icon, accent }: KpiCardProps) {
 }
 
 export function MechanicDashboardPage() {
+    const { vehicleService } = useServicios();
     const { orders, status, error, isOffline, requestId, loadOrders } = useOrderList('mecanico');
     const { vehicles: allVehicles, fetchVehicles } = useVehicleStore();
     const mechanicId = useAuthStore((s) => s.user?.id);
@@ -48,7 +49,7 @@ export function MechanicDashboardPage() {
     useEffect(() => {
         loadOrders();
         fetchVehicles(() => vehicleService.getAssignedVehicles());
-    }, [loadOrders, fetchVehicles]);
+    }, [loadOrders, fetchVehicles, vehicleService]);
 
     const myOrders = filterOrdersByMechanic(orders, mechanicId);
     const vehicles = filterVehiclesByOrders(allVehicles, myOrders);

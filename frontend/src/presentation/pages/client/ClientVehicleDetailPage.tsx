@@ -11,9 +11,10 @@ import { VehicleOrderHistoryPanel } from '@/presentation/components/orders/Vehic
 import { useVehicleDetail } from '@/presentation/hooks/useVehicleDetail';
 import { useAuthStore } from '@/infrastructure/stores/useAuthStore';
 import { useVehicleStore } from '@/infrastructure/stores/useVehicleStore';
-import { vehicleService } from '@/infrastructure/api/VehicleService';
+import { useServicios } from '@/infrastructure/composicion';
 
 export function ClientVehicleDetailPage() {
+    const { vehicleService } = useServicios();
     const { id } = useParams<{ id: string }>();
     const location = useLocation();
     const user = useAuthStore((s) => s.user);

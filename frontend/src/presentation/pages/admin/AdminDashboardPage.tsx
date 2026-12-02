@@ -19,13 +19,7 @@ import { Link } from 'react-router-dom';
 import type { Order } from '@/domain/entities/Order';
 import type { AlertaStock, Movimiento, TipoMovimiento } from '@/domain/entities/Inventario';
 import type { Vehicle } from '@/domain/entities/Vehicle';
-import { vehicleService } from '@/infrastructure/api/VehicleService';
-import { authService } from '@/infrastructure/api/AuthService';
-import { orderService } from '@/infrastructure/api/OrderService';
-import { presupuestoService } from '@/infrastructure/api/PresupuestoService';
-import { inventarioService } from '@/infrastructure/api/InventarioService';
-import { proveedorService } from '@/infrastructure/api/ProveedorService';
-import { repuestoService } from '@/infrastructure/api/RepuestoService';
+import { useServicios } from '@/infrastructure/composicion';
 import { getApiErrorMessage } from '@/infrastructure/api/errors';
 import { Alert } from '@/presentation/components/ui/Alert';
 import { LoadingState } from '@/presentation/components/ui/LoadingState';
@@ -87,6 +81,7 @@ function MiniStat({ label, value, tone = 'blue', testId }: MiniStatProps) {
 }
 
 export function AdminDashboardPage() {
+    const { authService, inventarioService, orderService, presupuestoService, proveedorService, repuestoService, vehicleService } = useServicios();
   const [vehiculos, setVehiculos] = useState<Vehicle[]>([]);
   const [totalVehiculos, setTotalVehiculos] = useState<number | null>(null);
   const [totalMecanicos, setTotalMecanicos] = useState<number | null>(null);

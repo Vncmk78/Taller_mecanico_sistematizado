@@ -11,10 +11,11 @@ import { RetryButton } from '@/presentation/components/ui/RetryButton';
 import { useClientPagination } from '@/presentation/hooks/useClientPagination';
 import { useVehicleStore } from '@/infrastructure/stores/useVehicleStore';
 import { isInitialLoad } from '@/infrastructure/stores/asyncCollection';
-import { vehicleService } from '@/infrastructure/api/VehicleService';
+import { useServicios } from '@/infrastructure/composicion';
 import { useDebouncedValue } from '@/presentation/hooks/useDebouncedValue';
 
 export function AdminVehiclesPage() {
+    const { vehicleService } = useServicios();
     const [search, setSearch] = useState('');
     const debouncedSearch = useDebouncedValue(search);
     const { vehicles, status, error, isOffline, requestId, fetchVehicles } = useVehicleStore();

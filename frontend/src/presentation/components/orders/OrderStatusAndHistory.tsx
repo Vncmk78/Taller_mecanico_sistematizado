@@ -1,5 +1,5 @@
 import type { Order } from '@/domain/entities/Order';
-import { orderService } from '@/infrastructure/api/OrderService';
+import { useServicios } from '@/infrastructure/composicion';
 import { useOrderHistoryStore } from '@/infrastructure/stores/useOrderHistoryStore';
 import { useOrderHistory } from '@/presentation/hooks/useOrderHistory';
 import { OfflineBanner } from '@/presentation/components/vehicles/OfflineBanner';
@@ -18,6 +18,7 @@ interface OrderStatusAndHistoryProps {
  * información de la orden.
  */
 export function OrderStatusAndHistory({ order }: OrderStatusAndHistoryProps) {
+    const { orderService } = useServicios();
     const { entries, loading, refetch } = useOrderHistory(
         order.id,
         (ordenId) => orderService.getOrderHistory(ordenId)

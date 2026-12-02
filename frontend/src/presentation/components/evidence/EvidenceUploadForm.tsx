@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'r
 import { Upload } from 'lucide-react';
 import { CONTEXTO_EVIDENCIA_LABEL, type ContextoEvidencia, type Evidencia } from '@/domain/entities/Evidencia';
 import type { Presupuesto } from '@/domain/entities/Presupuesto';
-import { presupuestoService } from '@/infrastructure/api/PresupuestoService';
+import { useServicios } from '@/infrastructure/composicion';
 import { Alert } from '@/presentation/components/ui/Alert';
 import { Button } from '@/presentation/components/ui/Button';
 import { ProgressBar } from '@/presentation/components/ui/ProgressBar';
@@ -32,6 +32,7 @@ type EstadoPresupuesto = 'idle' | 'loading' | 'listo' | 'ausente' | 'error';
  * presupuesto de la orden para asociarlo; la evidencia queda visible al cliente.
  */
 export function EvidenceUploadForm({ orderId, onSuccess, className }: EvidenceUploadFormProps) {
+    const { presupuestoService } = useServicios();
     const { subir, progress, isUploading, success, error, requestId, isOffline, reset } =
         useEvidenceUpload(orderId);
     const { showToast } = useToast();
@@ -97,7 +98,7 @@ export function EvidenceUploadForm({ orderId, onSuccess, className }: EvidenceUp
         return () => {
             active = false;
         };
-    }, [esPresupuesto, orderId, intentoPresupuesto]);
+    }, [esPresupuesto, orderId, intentoPresupuesto, presupuestoService]);
 
     const reintentarPresupuesto = () => {
         consultaPresupuestoRef.current = null;

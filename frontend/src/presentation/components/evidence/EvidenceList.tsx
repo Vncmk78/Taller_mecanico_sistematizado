@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Download, Eye, FileVideo, Image, ImageOff } from 'lucide-react';
 import { contextoEvidenciaLabel, esImagen, esVideo, type Evidencia } from '@/domain/entities/Evidencia';
-import { evidenciaService } from '@/infrastructure/api/EvidenciaService';
+import { useServicios } from '@/infrastructure/composicion';
 
 const ESTADO_LABEL: Record<Evidencia['estado'], string> = {
     confirmada: 'Confirmada',
@@ -47,6 +47,7 @@ function getVisibilidadLabel(visible: boolean) {
 }
 
 export function EvidenceList({ ordenId, refreshKey = 0, className = '' }: EvidenceListProps) {
+    const { evidenciaService } = useServicios();
     const [evidencias, setEvidencias] = useState<Evidencia[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);

@@ -18,8 +18,7 @@ import { useOrderDetail } from '@/presentation/hooks/useOrderDetail';
 import { useBudgetDetail } from '@/presentation/hooks/useBudgetDetail';
 import { BudgetItemRow } from '@/presentation/components/budgets/BudgetItemRow';
 import { BudgetStatusBadge } from '@/presentation/components/budgets/BudgetStatusBadge';
-import { orderService } from '@/infrastructure/api/OrderService';
-import { inventarioService } from '@/infrastructure/api/InventarioService';
+import { useServicios } from '@/infrastructure/composicion';
 import { getApiErrorMessage } from '@/infrastructure/api/errors';
 import { generarIdOperacion } from '@/infrastructure/utils/idOperacion';
 import type { ResultadoDisponibilidad } from '@/domain/entities/Inventario';
@@ -30,6 +29,7 @@ import { EvidenceUploadForm } from '@/presentation/components/evidence/EvidenceU
 import { EvidenceList } from '@/presentation/components/evidence/EvidenceList';
 
 export function MechanicOrderDetailPage() {
+    const { inventarioService, orderService } = useServicios();
     const { id } = useParams<{ id: string }>();
     const { order, loading, notFound, failed, refetch } = useOrderDetail(id, 'mecanico', (oid) =>
         orderService.getOrderById(oid)
@@ -105,7 +105,7 @@ export function MechanicOrderDetailPage() {
         return () => {
             active = false;
         };
-    }, [order?.id]);
+    }, [order?.id, inventarioService]);
 
     const recargarOrdenYStock = async (orderId: number) => {
         const [orderResult, availabilityResult] = await Promise.allSettled([

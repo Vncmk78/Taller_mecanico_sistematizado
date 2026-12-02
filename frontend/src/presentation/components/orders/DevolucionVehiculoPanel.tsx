@@ -3,7 +3,7 @@ import { PackageCheck } from 'lucide-react';
 import type { Order } from '@/domain/entities/Order';
 import { puedeRegistrarDevolucion } from '@/domain/entities/OrderActions';
 import { esResultadoIncierto, getApiErrorMessage } from '@/infrastructure/api/errors';
-import { orderService } from '@/infrastructure/api/OrderService';
+import { useServicios } from '@/infrastructure/composicion';
 import { useAuthStore } from '@/infrastructure/stores/useAuthStore';
 import { useOrderStore } from '@/infrastructure/stores/useOrderStore';
 import { Alert } from '@/presentation/components/ui/Alert';
@@ -37,6 +37,7 @@ type Comprobacion = 'verificando' | 'no_figura' | 'sin_comprobar';
  * Cancelada. Repetir el registro es seguro: MS2 conserva los datos originales.
  */
 export function DevolucionVehiculoPanel({ order, className = '' }: DevolucionVehiculoPanelProps) {
+    const { orderService } = useServicios();
     const user = useAuthStore((s) => s.user);
     const updateOrder = useOrderStore((s) => s.updateOrder);
     const isOffline = useOrderStore((s) => s.isOffline);

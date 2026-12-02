@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { NotificationDeliveryPanel } from '@/presentation/components/notifications/NotificationDeliveryPanel';
 import { Bell, CheckCheck, RefreshCw } from 'lucide-react';
 import type { Notification } from '@/domain/entities/Notification';
-import { notificationService } from '@/infrastructure/api/NotificationService';
+import { useServicios } from '@/infrastructure/composicion';
 import { Alert } from '@/presentation/components/ui/Alert';
 import { EmptyState } from '@/presentation/components/ui/EmptyState';
 import { ErrorState } from '@/presentation/components/ui/ErrorState';
@@ -31,6 +31,7 @@ function tipoLabel(tipo: string): string {
 }
 
 export function NotificationsPage() {
+    const { notificationService } = useServicios();
   const [filtro, setFiltro] = useState<FiltroLectura>('todas');
   const [items, setItems] = useState<Notification[]>([]);
   const [total, setTotal] = useState(0);
@@ -64,7 +65,7 @@ export function NotificationsPage() {
         setRefreshing(false);
       }
     }
-  }, [filtro]);
+  }, [filtro, notificationService]);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => void cargar('initial'), 0);

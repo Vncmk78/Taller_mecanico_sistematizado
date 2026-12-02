@@ -1,6 +1,6 @@
 import { Wrench } from 'lucide-react';
 import type { Order } from '@/domain/entities/Order';
-import { orderService } from '@/infrastructure/api/OrderService';
+import { useServicios } from '@/infrastructure/composicion';
 import { useOrderBitacoraStore } from '@/infrastructure/stores/useOrderBitacoraStore';
 import { Alert } from '@/presentation/components/ui/Alert';
 import { RetryButton } from '@/presentation/components/ui/RetryButton';
@@ -22,6 +22,7 @@ interface OrderBitacoraSectionProps {
  * transporte y alerta reintentable para errores del servidor.
  */
 export function OrderBitacoraSection({ order, canWrite = false }: OrderBitacoraSectionProps) {
+    const { orderService } = useServicios();
     const { entries, loading, refetch } = useOrderBitacora(order.id, (ordenId) =>
         orderService.getOrderBitacora(ordenId)
     );

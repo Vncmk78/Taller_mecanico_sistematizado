@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ClipboardList } from 'lucide-react';
 import type { Order } from '@/domain/entities/Order';
-import { orderService } from '@/infrastructure/api/OrderService';
+import { useServicios } from '@/infrastructure/composicion';
 import { getApiErrorMessage } from '@/infrastructure/api/errors';
 import { Alert } from '@/presentation/components/ui/Alert';
 import { RetryButton } from '@/presentation/components/ui/RetryButton';
@@ -22,6 +22,7 @@ export function VehicleOrderHistoryPanel({
     detailPathPrefix,
     vehicleLabel,
 }: VehicleOrderHistoryPanelProps) {
+    const { orderService } = useServicios();
     const [orders, setOrders] = useState<Order[]>([]);
     const [total, setTotal] = useState(0);
     const [offset, setOffset] = useState(0);
@@ -51,7 +52,7 @@ export function VehicleOrderHistoryPanel({
         return () => {
             cancelled = true;
         };
-    }, [vehicleId, offset, retry]);
+    }, [vehicleId, offset, retry, orderService]);
 
     const start = total === 0 ? 0 : offset + 1;
     const end = Math.min(offset + PAGE_SIZE, total);

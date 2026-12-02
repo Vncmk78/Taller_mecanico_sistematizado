@@ -8,7 +8,7 @@ import {
     type SolicitudNuevaAtencion,
 } from '@/domain/entities/SolicitudNuevaAtencion';
 import { esResultadoIncierto, getApiErrorMessage, isConflictError } from '@/infrastructure/api/errors';
-import { nuevaAtencionService } from '@/infrastructure/api/NuevaAtencionService';
+import { useServicios } from '@/infrastructure/composicion';
 import { Alert } from '@/presentation/components/ui/Alert';
 import { Button } from '@/presentation/components/ui/Button';
 import { ConfirmDialog } from '@/presentation/components/ui/ConfirmDialog';
@@ -41,6 +41,7 @@ const DECISIONES: DecisionRevision[] = ['aceptada', 'rechazada'];
  * en el detalle.
  */
 export function RevisionSolicitudPanel({ solicitud, alRevisar, comprobar }: RevisionSolicitudPanelProps) {
+    const { nuevaAtencionService } = useServicios();
     const [decision, setDecision] = useState<DecisionRevision | ''>('');
     const [respuesta, setRespuesta] = useState('');
     const [errorDecision, setErrorDecision] = useState<string | null>(null);

@@ -1,17 +1,16 @@
+import type { OrderPort } from '@/domain/ports/OrderPort';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ClipboardPlus } from 'lucide-react';
 import type { CupoDiarioIngresos } from '@/domain/entities/ConfiguracionTaller';
 import type { Vehicle } from '@/domain/entities/Vehicle';
-import { configuracionTallerService } from '@/infrastructure/api/ConfiguracionTallerService';
+import { useServicios } from '@/infrastructure/composicion';
 import type { Order } from '@/domain/entities/Order';
 import {
     esResultadoIncierto,
     getApiErrorMessage,
     getApiErrorRequestId,
 } from '@/infrastructure/api/errors';
-import { orderService } from '@/infrastructure/api/OrderService';
-import { vehicleService } from '@/infrastructure/api/VehicleService';
 import { useOrderStore } from '@/infrastructure/stores/useOrderStore';
 import { formatDateTime } from '@/presentation/utils/orderDisplay';
 import { Alert } from '@/presentation/components/ui/Alert';
@@ -48,7 +47,7 @@ type EstadoIncierto = 'verificando' | 'sin_confirmar' | 'no_encontrada' | 'por_r
 /** Máximo de órdenes nuevas que se listan para revisión. */
 const MAX_ORDENES_REVISION = 10;
 
-async function tomarInstantanea(vehiculoId: string): Promise<Instantanea | null> {
+async function tomarInstantanea(orderService: OrderPort, vehiculoId: string): Promise<Instantanea | null> {
     try {
         const pagina = await orderService.getVehicleOrderHistory(vehiculoId, { limit: 1, offset: 0 });
         return { total: pagina.total, ultimoId: pagina.items[0]?.id ?? null };
@@ -65,6 +64,7 @@ async function tomarInstantanea(vehiculoId: string): Promise<Instantanea | null>
  * ingreso, la orden y su historial en una única transacción.
  */
 export function RegistrarIngresoPanel({ vehiculo, className = '' }: RegistrarIngresoPanelProps) {
+    const { configuracionTallerService, orderService, vehicleService } = useServicios();
     const navigate = useNavigate();
     const { showToast } = useToast();
     const updateOrder = useOrderStore((s) => s.updateOrder);
@@ -102,7 +102,7 @@ export function RegistrarIngresoPanel({ vehiculo, className = '' }: RegistrarIng
         return () => {
             activo = false;
         };
-    }, [vehiculo]);
+    }, [vehiculo, configuracionTallerService, vehicleService]);
 
     const elegido = vehiculo ?? vehiculos.find((v) => v.id === vehiculoId);
 
@@ -144,7 +144,7 @@ export function RegistrarIngresoPanel({ vehiculo, className = '' }: RegistrarIng
         setCreando(true);
         setError(null);
         setIncierto(null);
-        const instantanea = await tomarInstantanea(elegido.id);
+        const instantanea = await tomarInstantanea(orderService, elegido.id);
         try {
             const orden = await orderService.crearOrden(elegido.id);
             updateOrder(orden);

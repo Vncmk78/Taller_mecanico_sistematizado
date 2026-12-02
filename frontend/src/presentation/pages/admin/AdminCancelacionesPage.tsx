@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ClipboardX } from 'lucide-react';
 import type { SolicitudCancelacion } from '@/domain/entities/SolicitudCancelacion';
 import { ESTADOS_ORDEN } from '@/domain/entities/Order';
-import { orderService } from '@/infrastructure/api/OrderService';
+import { useServicios } from '@/infrastructure/composicion';
 import {
     getApiErrorMessage,
     getApiErrorRequestId,
@@ -38,6 +38,7 @@ type FetchStatus = 'idle' | 'loading' | 'success' | 'error';
  * confirmarlas contra POST /ordenes/{id}/cancelacion/confirmacion.
  */
 export function AdminCancelacionesPage() {
+    const { orderService } = useServicios();
     const { showToast } = useToast();
     const [solicitudes, setSolicitudes] = useState<SolicitudCancelacion[]>([]);
     const [status, setStatus] = useState<FetchStatus>('loading');
@@ -63,7 +64,7 @@ export function AdminCancelacionesPage() {
         setRequestId(getApiErrorRequestId(err));
         setStatus('error');
     }
-    }, []);
+    }, [orderService]);
 
     useEffect(() => {
     // eslint-disable-next-line react/set-state-in-effect

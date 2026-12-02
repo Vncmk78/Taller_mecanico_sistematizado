@@ -13,11 +13,12 @@ import { useVehicleStore } from '@/infrastructure/stores/useVehicleStore';
 import { useOrderList } from '@/presentation/hooks/useOrderList';
 import { useAuthStore } from '@/infrastructure/stores/useAuthStore';
 import { isInitialLoad } from '@/infrastructure/stores/asyncCollection';
-import { vehicleService } from '@/infrastructure/api/VehicleService';
+import { useServicios } from '@/infrastructure/composicion';
 import { filterOrdersByMechanic, filterVehiclesByOrders } from '@/presentation/utils/mechanicScope';
 import { useDebouncedValue } from '@/presentation/hooks/useDebouncedValue';
 
 export function MechanicVehiclesPage() {
+    const { vehicleService } = useServicios();
     const [search, setSearch] = useState('');
     const debouncedSearch = useDebouncedValue(search);
     const { vehicles, status, error, isOffline, requestId, fetchVehicles } = useVehicleStore();
@@ -29,7 +30,7 @@ export function MechanicVehiclesPage() {
         void fetchVehicles(() => vehicleService.getAssignedVehicles());
         // Solo se muestran vehículos que figuran en el listado de órdenes vigente.
         void loadOrders();
-    }, [loadOrders, fetchVehicles]);
+    }, [loadOrders, fetchVehicles, vehicleService]);
 
     const retry = () => {
         void fetchVehicles(() => vehicleService.getAssignedVehicles());

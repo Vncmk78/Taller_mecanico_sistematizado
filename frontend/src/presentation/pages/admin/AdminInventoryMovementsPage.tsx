@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { inventarioService } from '@/infrastructure/api/InventarioService';
-import { repuestoService } from '@/infrastructure/api/RepuestoService';
+import { useServicios } from '@/infrastructure/composicion';
 import {
     esResultadoIncierto,
     getApiErrorMessage,
@@ -47,6 +46,7 @@ interface AdminInventoryMovementsPageProps {
 }
 
 export function AdminInventoryMovementsPage({ mode = 'admin' }: AdminInventoryMovementsPageProps) {
+    const { inventarioService, repuestoService } = useServicios();
     const isAdmin = isAdminInventoryMode(mode);
     const tiposFormulario = isAdmin ? TIPOS : TIPOS_MECANICO;
     const [movimientos, setMovimientos] = useState<Movimiento[]>([]);
@@ -75,7 +75,7 @@ export function AdminInventoryMovementsPage({ mode = 'admin' }: AdminInventoryMo
         void repuestoService.getRepuestos({ limite: 200 })
             .then((pagina) => setNombres(Object.fromEntries(pagina.repuestos.map((r) => [r.repuestoId, r.nombre]))))
             .catch(() => setNombres({}));
-    }, []);
+    }, [repuestoService]);
 
     const load = useCallback(async () => {
         setStatus('loading');
@@ -97,7 +97,7 @@ export function AdminInventoryMovementsPage({ mode = 'admin' }: AdminInventoryMo
             setRequestId(getApiErrorRequestId(err));
             setStatus('error');
         }
-    }, [repuestoId, tipo]);
+    }, [repuestoId, tipo, inventarioService]);
 
     useEffect(() => {
         // eslint-disable-next-line react/set-state-in-effect

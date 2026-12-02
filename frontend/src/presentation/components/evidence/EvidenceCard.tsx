@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Eye, ImageOff, Play, RotateCw } from 'lucide-react';
 import { contextoEvidenciaLabel, esImagen, esVideo, type Evidencia } from '@/domain/entities/Evidencia';
-import { evidenciaService } from '@/infrastructure/api/EvidenciaService';
+import { useServicios } from '@/infrastructure/composicion';
 import { Spinner } from '@/presentation/components/ui/Spinner';
 import { formatBytes } from '@/presentation/utils/evidenceDisplay';
 import { formatDateTime } from '@/presentation/utils/orderDisplay';
@@ -21,6 +21,7 @@ interface EvidenceCardProps {
  * lugar de dejar la imagen rota.
  */
 export function EvidenceCard({ evidencia, onPreview }: EvidenceCardProps) {
+    const { evidenciaService } = useServicios();
     const [url, setUrl] = useState<string | null>(null);
     const [fallo, setFallo] = useState(false);
     const [intento, setIntento] = useState(0);
@@ -42,7 +43,7 @@ export function EvidenceCard({ evidencia, onPreview }: EvidenceCardProps) {
         return () => {
             active = false;
         };
-    }, [evidencia.id, intento]);
+    }, [evidencia.id, intento, evidenciaService]);
 
     const reintentar = () => {
         setFallo(false);

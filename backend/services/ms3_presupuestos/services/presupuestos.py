@@ -19,11 +19,14 @@ presupuesto para que dos peticiones simultáneas no creen dos "versión 3".
 """
 from __future__ import annotations
 
+from services.ms3_presupuestos.adapters.outbound.persistence.borradores_sql import RegistroBorradoresSQL
+from services.ms3_presupuestos.application.ports.borradores import Partida
+from services.ms3_presupuestos.application.use_cases.presupuestos import borradores
 from services.ms3_presupuestos.application.use_cases.presupuestos.decidir import decidir
 from services.ms3_presupuestos.application.use_cases.presupuestos.enviar import enviar
 from services.ms3_presupuestos.services.avisos import registrar_hecho
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Sequence
 from decimal import Decimal
 
 from sqlalchemy import select
@@ -40,7 +43,6 @@ from services.ms3_presupuestos.adapters.outbound.persistence.models import (
 from services.ms3_presupuestos.adapters.outbound.persistence import (
     ConflictoDeDatos,
     RecursoNoEncontrado,
-    ReglaDeDatosViolada,
     UnidadDeTrabajo,
 )
 from services.ms3_presupuestos.adapters.inbound.http.schemas.presupuesto import (
@@ -54,9 +56,6 @@ from services.ms3_presupuestos.adapters.inbound.http.schemas.presupuesto import 
     VersionDetalle,
 )
 from services.ms3_presupuestos.services import reservas
-from shared.domain.estados_orden import (
-    CANCELADO, ENTREGADO, ESPERANDO_APROBACION_PRESUPUESTO as ESPERANDO_APROBACION, ESTADOS_ORDEN,
-)
 from shared.contratos_decisiones import (
     DecisionPresupuestoVerificada,
     EnvioPresupuestoVerificado,
@@ -64,42 +63,6 @@ from shared.contratos_decisiones import (
 
 
 # ------------------------------------------------- conexión con la orden --
-ESTADOS_CERRADOS = frozenset({ENTREGADO, CANCELADO})
-# El estado de la orden vive en MS2 (§8). MS3 lo lee al verificar la orden
-# (GET /ordenes/{id}) y aplica estas reglas ANTES de escribir nada.
-
-
-
-def nombre_estado(estado: int | None) -> str:
-    return ESTADOS_ORDEN.get(estado, "desconocido") if estado is not None else "desconocido"
-
-
-def orden_cerrada(estado: int | None) -> bool:
-    return estado in ESTADOS_CERRADOS
-
-
-def exigir_orden_abierta(orden_id: int, estado: int | None) -> None:
-    """Una orden Entregada o Cancelada ya no admite presupuestos, versiones ni decisiones."""
-    if orden_cerrada(estado):
-        raise ConflictoDeDatos(
-            f"La orden {orden_id} está {nombre_estado(estado)}: su presupuesto ya no admite "
-            "cambios ni decisiones"
-        )
-
-
-def exigir_estado_para_decidir(orden_id: int, estado: int | None, *, primera: bool) -> None:
-    """La primera decisión solo cabe si la orden espera la aprobación (estado 3).
-
-    Si MS2 no informó el estado (None) se deja pasar: MS2 valida al aplicar.
-    """
-    exigir_orden_abierta(orden_id, estado)
-    if primera and estado is not None and estado != ESPERANDO_APROBACION:
-        raise ConflictoDeDatos(
-            f"La orden {orden_id} no está esperando la aprobación del presupuesto "
-            f"(estado actual: {nombre_estado(estado)})"
-        )
-
-
 def liberar_reservas_de_orden_cerrada(uow: UnidadDeTrabajo, orden_id: int, *, usuario_id: int) -> int:
     """Libera lo que una orden cerrada aún tenía reservado. Idempotente.
 
@@ -113,164 +76,42 @@ def liberar_reservas_de_orden_cerrada(uow: UnidadDeTrabajo, orden_id: int, *, us
 # ---------------------------------------------------------------- escritura --
 
 def crear_presupuesto(
-    uow: UnidadDeTrabajo, *, orden_id: int, items: Sequence[ItemEntrada], creado_por_id: int
+    uow: UnidadDeTrabajo, *, orden_id: int, items: Sequence[ItemEntrada], creado_por_id: int,
 ) -> Presupuesto:
-    """Crea el único presupuesto de la orden con su versión 1 (borrador)."""
-    with uow.transaccion():
-        if uow.presupuestos.de_orden(orden_id) is not None:
-            raise ConflictoDeDatos(
-                f"La orden {orden_id} ya tiene presupuesto; las correcciones se "
-                "registran como una nueva versión"
-            )
-        version = VersionPresupuesto(numero=1, creado_por_id=creado_por_id)
-        version.items = _construir_items(uow, items)
-        presupuesto = Presupuesto(orden_id=orden_id)
-        presupuesto.versiones.append(version)
-        uow.presupuestos.agregar(presupuesto)
-    return presupuesto
+    return borradores.crear(RegistroBorradoresSQL(uow), orden_id, creado_por_id, _partidas(items))
 
 
 def reemplazar_items(
-    uow: UnidadDeTrabajo, *, presupuesto_id: int, numero: int, items: Sequence[ItemEntrada]
+    uow: UnidadDeTrabajo, *, presupuesto_id: int, numero: int, items: Sequence[ItemEntrada],
 ) -> VersionPresupuesto:
-    """Reemplaza todos los ítems de una versión que sigue en borrador."""
-    with uow.transaccion():
-        # Mismo bloqueo que enviar/decidir/crear_version: si alguien envía la
-        # versión a la vez, esta edición espera y luego ve que ya no es editable.
-        uow.presupuestos.obtener_para_actualizar(presupuesto_id)
-        version = uow.presupuestos.version(presupuesto_id, numero)
-        uow.sesion.refresh(version)
-        if version.bloqueada:
-            raise ConflictoDeDatos(
-                f"La versión {numero} está aprobada y bloqueada; para modificarla cree una "
-                f"nueva versión (POST /presupuestos/{presupuesto_id}/modificacion)"
-            )
-        if not version.editable:
-            raise ConflictoDeDatos(
-                f"La versión {numero} ya fue enviada y no se puede modificar; "
-                "las correcciones se registran como una nueva versión"
-            )
-        version.items.clear()
-        uow.sesion.flush()  # borra los ítems anteriores antes de insertar
-        version.items.extend(_construir_items(uow, items))
-        uow.sesion.flush()
-    return version
+    return borradores.reemplazar(RegistroBorradoresSQL(uow), presupuesto_id, numero, _partidas(items))
 
 
 def crear_version(
-    uow: UnidadDeTrabajo,
-    *,
-    presupuesto_id: int,
-    creado_por_id: int,
-    items: Sequence[ItemEntrada] | None = None,
-    copiar_de: int | None = None,
+    uow: UnidadDeTrabajo, *, presupuesto_id: int, creado_por_id: int,
+    items: Sequence[ItemEntrada] | None = None, copiar_de: int | None = None,
 ) -> VersionPresupuesto:
-    """Agrega la versión `n + 1` en borrador. Las versiones previas no se tocan.
-
-    Reglas (§4.3):
-    - Solo puede haber UN borrador abierto: si la última versión sigue en
-      borrador, se edita esa (409).
-    - Si el primer presupuesto fue rechazado (servicio cancelado), no hay más
-      versiones: una nueva atención inicia otra orden y otro presupuesto (409).
-    - Una corrección de una versión enviada sin decisión la REEMPLAZA: el
-      cliente ya no puede decidir sobre la anterior (queda en el historial).
-    - Tras una aprobación, la nueva versión es una MODIFICACIÓN
-      (es_modificacion = true): mientras no se apruebe, manda la vigente. La
-      base lo exige (trigger 0009_ms3).
-    - Sin `items` ni `copiar_de` se copia la última versión, salvo que el
-      cliente haya rechazado esa modificación: entonces se copia la aprobada.
-    - Los ítems se copian como filas nuevas; jamás se mueven ni se editan
-      los de otra versión (además lo impiden los triggers de 0003_ms3).
-    """
-    with uow.transaccion():
-        presupuesto = uow.presupuestos.obtener_para_actualizar(presupuesto_id)
-        ultima = presupuesto.versiones[-1]
-        if not ultima.enviada:
-            raise ConflictoDeDatos(
-                f"La versión {ultima.numero} sigue en borrador; modifique esa versión "
-                "en lugar de crear otra"
-            )
-        vigente = presupuesto.version_vigente
-        decision = ultima.decision
-        if vigente is None and decision is not None and decision.decision == "rechazado":
-            raise ConflictoDeDatos(
-                "El cliente rechazó el presupuesto y el servicio quedó cancelado; "
-                "una nueva atención genera una nueva orden con su propio presupuesto"
-            )
-
-        if items is not None:
-            nuevos_items = _construir_items(uow, items)
-        else:
-            if copiar_de is not None:
-                base = uow.presupuestos.version(presupuesto_id, copiar_de)
-            elif vigente is not None and decision is not None and decision.decision == "rechazado":
-                # El cliente rechazó la modificación: se parte de lo APROBADO,
-                # no de la propuesta rechazada.
-                base = vigente
-            else:
-                base = ultima
-            nuevos_items = [_copiar_item(i) for i in sorted(base.items, key=lambda i: i.item_id)]
-
-        nueva = VersionPresupuesto(
-            numero=presupuesto.siguiente_numero,
-            creado_por_id=creado_por_id,
-            es_modificacion=vigente is not None,
-        )
-        nueva.items = nuevos_items
-        presupuesto.versiones.append(nueva)
-        uow.sesion.flush()
-    return nueva
+    return borradores.versionar(
+        RegistroBorradoresSQL(uow), presupuesto_id, creado_por_id,
+        _partidas(items) if items is not None else None, copiar_de,
+    )
 
 
 def crear_modificacion(
-    uow: UnidadDeTrabajo,
-    *,
-    presupuesto_id: int,
-    creado_por_id: int,
+    uow: UnidadDeTrabajo, *, presupuesto_id: int, creado_por_id: int,
     items: Sequence[ItemEntrada] | None = None,
 ) -> VersionPresupuesto:
-    """Modificar el presupuesto APROBADO: siempre una versión nueva (§4.3).
-
-    La versión aprobada queda bloqueada y sigue mandando hasta que el cliente
-    apruebe la modificación. Sin `items`, la nueva versión parte como copia
-    de la aprobada vigente. Sin versión aprobada → 409 (se corrige con una
-    nueva versión normal).
-    """
-    presupuesto = uow.presupuestos.obtener_o_error(presupuesto_id)
-    vigente = presupuesto.version_vigente
-    if vigente is None:
-        raise ConflictoDeDatos(
-            f"El presupuesto {presupuesto_id} no tiene una versión aprobada; las correcciones "
-            f"se hacen con una nueva versión (POST /presupuestos/{presupuesto_id}/versiones)"
-        )
-    return crear_version(
-        uow, presupuesto_id=presupuesto_id, creado_por_id=creado_por_id, items=items,
-        copiar_de=None if items is not None else vigente.numero,
+    return borradores.modificar(
+        RegistroBorradoresSQL(uow), presupuesto_id, creado_por_id,
+        _partidas(items) if items is not None else None,
     )
 
 
-def _copiar_item(item: ItemPresupuesto) -> ItemPresupuesto:
-    """Fila NUEVA con los mismos datos (la original queda intacta en su versión)."""
-    return ItemPresupuesto(
-        tipo=item.tipo, descripcion=item.descripcion, cantidad=item.cantidad,
-        precio_unitario=item.precio_unitario, repuesto_id=item.repuesto_id,
-        repuesto=item.repuesto,
-    )
-
-
-def _construir_items(uow: UnidadDeTrabajo, items: Iterable[ItemEntrada]) -> list[ItemPresupuesto]:
-    construidos = []
-    for item in items:
-        repuesto = None
-        if item.repuesto_id is not None:
-            repuesto = uow.repuestos.obtener(item.repuesto_id)
-            if repuesto is None:
-                raise ReglaDeDatosViolada(f"El repuesto {item.repuesto_id} no existe")
-        construidos.append(ItemPresupuesto(
-            tipo=item.tipo, descripcion=item.descripcion, cantidad=item.cantidad,
-            precio_unitario=item.precio_unitario, repuesto=repuesto,
-        ))
-    return construidos
+def _partidas(items: Sequence[ItemEntrada]) -> list[Partida]:
+    return [
+        Partida(item.tipo, item.descripcion, item.cantidad, item.precio_unitario, item.repuesto_id)
+        for item in items
+    ]
 
 
 # ----------------------------------------------- operaciones transaccionales --

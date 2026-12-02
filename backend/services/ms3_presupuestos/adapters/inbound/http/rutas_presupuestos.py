@@ -40,14 +40,13 @@ from services.ms3_presupuestos.adapters.outbound.integrations.cliente_ms2 import
     CoordinadorOrdenes,
     CoordinadorEnviosPresupuesto,
     OrdenNoVisible,
-    OrdenVisible,
     ServicioOrdenesNoDisponible,
     VerificadorOrdenes,
     obtener_verificador_ordenes,
     obtener_coordinador_ordenes,
     obtener_coordinador_envios_presupuesto,
 )
-from services.ms3_presupuestos.adapters.outbound.persistence import ConflictoDeDatos, RecursoNoEncontrado, UnidadDeTrabajo
+from services.ms3_presupuestos.adapters.outbound.persistence import RecursoNoEncontrado, UnidadDeTrabajo
 from services.ms3_presupuestos.adapters.outbound.persistence.repositorios import LIMITE_MAXIMO
 from services.ms3_presupuestos.adapters.inbound.http.schemas.presupuesto import (
     DecisionEntrada,
@@ -59,6 +58,12 @@ from services.ms3_presupuestos.adapters.inbound.http.schemas.presupuesto import 
     PresupuestoDetalle,
     ResultadoOperacion,
     VersionDetalle,
+)
+from services.ms3_presupuestos.application.use_cases.presupuestos.sincronizar_orden import (
+    reintentar_decision, reintentar_envio,
+)
+from services.ms3_presupuestos.infrastructure.coordinacion_presupuestos import (
+    ConsultasPresupuestosSQL, coordinacion,
 )
 from services.ms3_presupuestos.services import presupuestos as casos
 from shared.auth import NombreRol, PrincipalAutenticado
@@ -90,48 +95,6 @@ def _es_personal(principal: PrincipalAutenticado) -> bool:
     return bool(_ROLES_PERSONAL & principal.roles)
 
 
-def _exigir_orden_del_cliente(
-    uow: UnidadDeTrabajo, orden_id: int, presupuesto_id: int | None, token: str,
-    verificador: VerificadorOrdenes, *, solo_propietario: bool = False,
-) -> OrdenVisible | None:
-    """404 si la orden no es del cliente: no se revela si el presupuesto existe."""
-    uow.liberar_conexion()  # sin transacción abierta mientras responde MS2
-    try:
-        if solo_propietario:
-            return verificador.verificar_propiedad(orden_id, token)
-        return verificador.verificar_acceso(orden_id, token)
-    except OrdenNoVisible as exc:
-        recurso = f"Presupuesto {presupuesto_id}" if presupuesto_id else f"Orden {orden_id}"
-        raise RecursoNoEncontrado(f"{recurso} no existe") from exc
-
-
-def _estado(orden: OrdenVisible | None) -> int | None:
-    return orden.estado_codigo if orden is not None else None
-
-
-def _exigir_orden_abierta(
-    uow: UnidadDeTrabajo, orden: OrdenVisible | None, orden_id: int, usuario_id: int,
-) -> None:
-    """409 si la orden está Entregada o Cancelada; antes libera lo que tenía reservado."""
-    if casos.orden_cerrada(_estado(orden)):
-        casos.liberar_reservas_de_orden_cerrada(uow, orden_id, usuario_id=usuario_id)
-    casos.exigir_orden_abierta(orden_id, _estado(orden))
-
-
-def _orden_para_el_personal(
-    uow: UnidadDeTrabajo, orden_id: int, presupuesto_id: int | None, token: str,
-    verificador: VerificadorOrdenes, principal: PrincipalAutenticado,
-) -> None:
-    """Exige asignación al Mecánico (salvo Administrador) y orden abierta."""
-    uow.liberar_conexion()
-    try:
-        orden = verificador.verificar_creacion_presupuesto(orden_id, token, principal)
-    except OrdenNoVisible as exc:
-        recurso = f"Presupuesto {presupuesto_id}" if presupuesto_id else f"Orden {orden_id}"
-        raise RecursoNoEncontrado(f"{recurso} no existe") from exc
-    _exigir_orden_abierta(uow, orden, orden_id, principal.usuario_id)
-
-
 # ------------------------------------------------------------------ crear --
 
 @router.post(
@@ -155,13 +118,7 @@ def crear(
     token: str = Depends(obtener_token_bearer),
     verificador: VerificadorOrdenes = Depends(obtener_verificador_ordenes),
 ) -> PresupuestoDetalle:
-    # La orden debe existir en MS2, estar asignada al mecánico (el
-    # administrador presupuesta cualquiera) y no estar entregada ni cancelada.
-    try:
-        orden = verificador.verificar_creacion_presupuesto(body.orden_id, token, principal)
-    except OrdenNoVisible as exc:
-        raise RecursoNoEncontrado(f"Orden {body.orden_id} no existe") from exc
-    _exigir_orden_abierta(uow, orden, body.orden_id, principal.usuario_id)
+    coordinacion(uow, verificador).acceso_personal(body.orden_id, None, token, principal)
     presupuesto = casos.crear_presupuesto(
         uow, orden_id=body.orden_id, items=body.items, creado_por_id=principal.usuario_id
     )
@@ -198,7 +155,7 @@ def listar(
             status_code=422,
             detail="Indique orden_id para consultar el presupuesto de su orden",
         )
-    _exigir_orden_del_cliente(uow, orden_id, None, token, verificador)
+    coordinacion(uow, verificador).acceso_cliente(orden_id, None, token)
     _, encontrados = casos.listar_presupuestos(uow, orden_id=orden_id, desde=0, limite=1)
     visibles = [casos.a_resumen(p, solo_enviadas=True)
                 for p in encontrados if any(v.enviada for v in p.versiones)]
@@ -255,7 +212,7 @@ def detalle(
     presupuesto = casos.obtener_presupuesto(uow, presupuesto_id)
     if _es_personal(principal):
         return casos.a_detalle(presupuesto)
-    _exigir_orden_del_cliente(uow, presupuesto.orden_id, presupuesto_id, token, verificador)
+    coordinacion(uow, verificador).acceso_cliente(presupuesto.orden_id, presupuesto_id, token)
     return casos.a_detalle(presupuesto, solo_enviadas=True)
 
 
@@ -276,7 +233,7 @@ def version(
     if _es_personal(principal):
         return casos.a_version_detalle(casos.obtener_version(uow, presupuesto_id, numero))
     presupuesto = casos.obtener_presupuesto(uow, presupuesto_id)
-    _exigir_orden_del_cliente(uow, presupuesto.orden_id, presupuesto_id, token, verificador)
+    coordinacion(uow, verificador).acceso_cliente(presupuesto.orden_id, presupuesto_id, token)
     return casos.a_version_detalle(
         casos.obtener_version(uow, presupuesto_id, numero, solo_enviadas=True)
     )
@@ -313,7 +270,7 @@ def crear_version(
 ) -> PresupuestoDetalle:
     body = body or NuevaVersion()
     presupuesto = casos.obtener_presupuesto(uow, presupuesto_id)
-    _orden_para_el_personal(uow, presupuesto.orden_id, presupuesto_id, token, verificador, principal)
+    coordinacion(uow, verificador).acceso_personal(presupuesto.orden_id, presupuesto_id, token, principal)
     casos.crear_version(
         uow, presupuesto_id=presupuesto_id, creado_por_id=principal.usuario_id,
         items=body.items, copiar_de=body.copiar_de,
@@ -352,7 +309,7 @@ def crear_modificacion(
 ) -> PresupuestoDetalle:
     body = body or Modificacion()
     presupuesto = casos.obtener_presupuesto(uow, presupuesto_id)
-    _orden_para_el_personal(uow, presupuesto.orden_id, presupuesto_id, token, verificador, principal)
+    coordinacion(uow, verificador).acceso_personal(presupuesto.orden_id, presupuesto_id, token, principal)
     casos.crear_modificacion(uow, presupuesto_id=presupuesto_id,
                              creado_por_id=principal.usuario_id, items=body.items)
     return casos.a_detalle(casos.obtener_presupuesto(uow, presupuesto_id))
@@ -381,7 +338,7 @@ def reemplazar_items(
     verificador: VerificadorOrdenes = Depends(obtener_verificador_ordenes),
 ) -> VersionDetalle:
     presupuesto = casos.obtener_presupuesto(uow, presupuesto_id)
-    _orden_para_el_personal(uow, presupuesto.orden_id, presupuesto_id, token, verificador, principal)
+    coordinacion(uow, verificador).acceso_personal(presupuesto.orden_id, presupuesto_id, token, principal)
     version_editada = casos.reemplazar_items(
         uow, presupuesto_id=presupuesto_id, numero=numero, items=body.items
     )
@@ -421,14 +378,14 @@ def enviar(
     verificador: VerificadorOrdenes = Depends(obtener_verificador_ordenes),
     coordinador: CoordinadorEnviosPresupuesto = Depends(obtener_coordinador_envios_presupuesto),
 ) -> ResultadoOperacion:
-    presupuesto = casos.obtener_presupuesto(uow, presupuesto_id)
-    _orden_para_el_personal(uow, presupuesto.orden_id, presupuesto_id, token, verificador, principal)
-    resultado = casos.enviar_version(uow, presupuesto_id=presupuesto_id, numero=numero)
-    if resultado.efecto_en_orden == "esperando_aprobacion":
-        uow.liberar_conexion()  # MS2 consulta de vuelta a MS3
-        resultado.aplicacion_en_orden = coordinador.aplicar(
-            resultado.presupuesto.orden_id, presupuesto_id, token,
-        )
+    def registrar() -> tuple[ResultadoOperacion, int, bool]:
+        resultado = casos.enviar_version(uow, presupuesto_id=presupuesto_id, numero=numero)
+        return resultado, resultado.presupuesto.orden_id, resultado.efecto_en_orden == "esperando_aprobacion"
+
+    resultado, aplicacion = coordinacion(uow, verificador).enviar(
+        presupuesto_id, token, principal, registrar, coordinador.aplicar,
+    )
+    resultado.aplicacion_en_orden = aplicacion
     return resultado
 
 
@@ -470,9 +427,7 @@ def reintentar_aplicacion_envio(
     token: str = Depends(obtener_token_bearer),
     coordinador: CoordinadorEnviosPresupuesto = Depends(obtener_coordinador_envios_presupuesto),
 ) -> AplicacionEnvioPresupuestoRespuesta:
-    envio = casos.consultar_envio_inicial(uow, presupuesto_id=presupuesto_id)
-    uow.liberar_conexion()  # MS2 consulta de vuelta a MS3
-    return coordinador.aplicar(envio.orden_id, presupuesto_id, token)
+    return reintentar_envio(ConsultasPresupuestosSQL(uow), presupuesto_id, token, coordinador.aplicar)
 
 
 @router.post(
@@ -508,30 +463,19 @@ def decidir(
     verificador: VerificadorOrdenes = Depends(obtener_verificador_ordenes),
     coordinador: CoordinadorOrdenes = Depends(obtener_coordinador_ordenes),
 ) -> ResultadoOperacion:
-    presupuesto = casos.obtener_presupuesto(uow, presupuesto_id)
-    orden = _exigir_orden_del_cliente(
-        uow, presupuesto.orden_id, presupuesto_id, token, verificador, solo_propietario=True,
-    )
-    # Una versión en borrador no existe para el cliente.
-    casos.obtener_version(uow, presupuesto_id, numero, solo_enviadas=True)
-    # Conexión con la orden: cerrada → 409 (liberando reservas); la primera
-    # decisión exige que la orden esté esperando la aprobación.
-    _exigir_orden_abierta(uow, orden, presupuesto.orden_id, principal.usuario_id)
-    casos.exigir_estado_para_decidir(presupuesto.orden_id, _estado(orden),
-                                     primera=presupuesto.version_vigente is None)
-    # decidir_version vuelve a leer con FOR UPDATE (populate_existing): decide
-    # sobre el estado confirmado más reciente, no sobre esta lectura previa.
-    resultado = casos.decidir_version(
-        uow, presupuesto_id=presupuesto_id, numero=numero,
-        cliente_usuario_id=principal.usuario_id, decision=body.decision,
-        motivo=body.motivo, confirmar_cancelacion=body.confirmar_cancelacion,
-    )
-    decision = casos.consultar_decision(uow, resultado.decision_id, principal.usuario_id)
-    if decision.primera_decision:
-        uow.liberar_conexion()  # MS2 consulta de vuelta a MS3
-        resultado.aplicacion_en_orden = coordinador.aplicar(
-            decision.orden_id, decision.decision_id, token,
+    def registrar() -> tuple[ResultadoOperacion, int]:
+        resultado = casos.decidir_version(
+            uow, presupuesto_id=presupuesto_id, numero=numero,
+            cliente_usuario_id=principal.usuario_id, decision=body.decision,
+            motivo=body.motivo, confirmar_cancelacion=body.confirmar_cancelacion,
         )
+        assert resultado.decision_id is not None
+        return resultado, resultado.decision_id
+
+    resultado, aplicacion = coordinacion(uow, verificador).decidir(
+        presupuesto_id, numero, token, principal.usuario_id, registrar, coordinador.aplicar,
+    )
+    resultado.aplicacion_en_orden = aplicacion
     return resultado
 
 
@@ -565,8 +509,6 @@ def reintentar_aplicacion(
     token: str = Depends(obtener_token_bearer),
     coordinador: CoordinadorOrdenes = Depends(obtener_coordinador_ordenes),
 ) -> AplicacionDecisionRespuesta:
-    decision = casos.consultar_decision(uow, decision_id, principal.usuario_id)
-    if not decision.primera_decision:
-        raise ConflictoDeDatos("Una modificación no produce la transición inicial")
-    uow.liberar_conexion()  # MS2 consulta de vuelta a MS3
-    return coordinador.aplicar(decision.orden_id, decision.decision_id, token)
+    return reintentar_decision(
+        ConsultasPresupuestosSQL(uow), decision_id, principal.usuario_id, token, coordinador.aplicar,
+    )

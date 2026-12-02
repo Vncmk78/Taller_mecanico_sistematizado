@@ -14,12 +14,14 @@ las pruebas lo reemplazan sin levantar MS2.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Protocol
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
+from services.ms3_presupuestos.application.ports.coordinacion_presupuestos import (
+    OrdenNoVisible, OrdenVisible, VerificadorOrdenes,
+)
 from services.ms3_presupuestos.infrastructure.config import settings
 from shared.auth import NombreRol, PrincipalAutenticado
 from shared.correlacion import cabeceras_correlacion
@@ -30,10 +32,6 @@ from shared.contratos_decisiones import (
     AplicacionEnvioPresupuestoRespuesta,
     DisponibilidadRepuestosSolicitud,
 )
-
-
-class OrdenNoVisible(Exception):
-    """La orden no existe o no pertenece al usuario."""
 
 
 class AplicacionDisponibilidadPendienteError(Exception):
@@ -56,31 +54,6 @@ class ReservaRepuestosNoAplicableError(Exception):
 
 class ServicioOrdenesNoDisponible(Exception):
     """MS2 no respondió de forma utilizable; no se puede validar la orden."""
-
-
-@dataclass(frozen=True)
-class OrdenVisible:
-    """Lo que MS3 necesita saber de la orden (MS2 es la fuente, §8).
-
-    `estado_codigo` es None si MS2 no lo informó: en ese caso MS3 no puede
-    aplicar reglas por estado y deja la decisión final a MS2.
-    """
-
-    orden_id: int
-    estado_codigo: int | None = None
-
-
-class VerificadorOrdenes(Protocol):
-    def verificar_creacion_presupuesto(
-        self, orden_id: int, token: str, principal: PrincipalAutenticado,
-    ) -> OrdenVisible | None:
-        """Exige existencia y, salvo Administrador, asignación al mecánico."""
-
-    def verificar_acceso(self, orden_id: int, token: str) -> OrdenVisible | None:
-        """Lanza OrdenNoVisible o ServicioOrdenesNoDisponible si no hay acceso."""
-
-    def verificar_propiedad(self, orden_id: int, token: str) -> OrdenVisible | None:
-        """Exige propietario; la visibilidad por otro rol no es suficiente."""
 
 
 class _OrdenParaPresupuesto(BaseModel):

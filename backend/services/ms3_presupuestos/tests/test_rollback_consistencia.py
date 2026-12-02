@@ -28,6 +28,7 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from services.ms3_presupuestos import datos_prueba as datos
+from services.ms3_presupuestos.adapters.outbound.persistence import borradores_sql
 from services.ms3_presupuestos.adapters.outbound.persistence.models import ItemPresupuesto, Presupuesto
 from services.ms3_presupuestos.adapters.outbound.persistence import (
     ConflictoDeDatos,
@@ -110,7 +111,7 @@ def test_editar_items_falla_despues_de_borrar_los_anteriores(
             "using (version_id) where v.presupuesto_id = :p"), {"p": pid}).scalar() == 0
         raise FallaSimulada("después del DELETE de los ítems")
 
-    monkeypatch.setattr(casos, "_construir_items", falla)
+    monkeypatch.setattr(borradores_sql, "_construir_items", falla)
     with pytest.raises(FallaSimulada):
         casos.reemplazar_items(uow, presupuesto_id=pid, numero=1, items=[_item()])
 
@@ -178,7 +179,7 @@ def test_crear_version_falla_al_copiar_items(
                                      precio_unitario=item.precio_unitario,
                                      repuesto_id=item.repuesto_id)
 
-    monkeypatch.setattr(casos, "_copiar_item", copia_y_falla)
+    monkeypatch.setattr(borradores_sql, "_copiar_item", copia_y_falla)
     with pytest.raises(FallaSimulada):
         casos.crear_version(uow, presupuesto_id=pid, creado_por_id=datos.MECANICO_ID)
     assert _foto(db, pid) == antes

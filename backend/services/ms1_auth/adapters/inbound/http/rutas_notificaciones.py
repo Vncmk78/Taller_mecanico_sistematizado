@@ -17,12 +17,11 @@ from services.ms1_auth.adapters.inbound.http.schemas.notificacion import (
     EventoSolicitudNuevaAtencion,
     EventoPersonalRecibidoRespuesta,
 )
+from services.ms1_auth.adapters.outbound.persistence.notificaciones_sql import BandejaSQL
+from services.ms1_auth.application.use_cases.notificaciones import bandeja
 from services.ms1_auth.services.notificaciones import (
     DestinatarioNotificacionInvalidoError,
     PersistenciaNotificacionError,
-    listar_notificaciones,
-    marcar_leida,
-    contar_notificaciones,
     recibir_evento_estado_orden,
     recibir_evento_revision_nueva_atencion,
     recibir_solicitud_nueva_atencion,
@@ -124,16 +123,13 @@ def consultar_notificaciones(
     db: Session = Depends(get_db),
 ) -> list[NotificacionRespuesta]:
     try:
-        total, no_leidas = contar_notificaciones(db, destinatario_id=principal.usuario_id)
-        response.headers["X-Notificaciones-Total"] = str(no_leidas if solo_no_leidas else total)
-        response.headers["X-Notificaciones-No-Leidas"] = str(no_leidas)
-        return listar_notificaciones(
-            db,
-            destinatario_id=principal.usuario_id,
-            limite=limite,
-            offset=offset,
-            solo_no_leidas=solo_no_leidas,
+        pagina = bandeja.consultar(
+            BandejaSQL(db), principal.usuario_id,
+            limite=limite, offset=offset, solo_no_leidas=solo_no_leidas,
         )
+        response.headers["X-Notificaciones-Total"] = str(pagina.total)
+        response.headers["X-Notificaciones-No-Leidas"] = str(pagina.no_leidas)
+        return pagina.avisos
     except PersistenciaNotificacionError as exc:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -146,7 +142,7 @@ def consultar_notificaciones(
 def leer_todas(principal: PrincipalAutenticado = Depends(obtener_principal_actual),
                db: Session = Depends(get_db)) -> None:
     try:
-        marcar_leida(db, destinatario_id=principal.usuario_id)
+        bandeja.marcar_leidas(BandejaSQL(db), principal.usuario_id)
     except PersistenciaNotificacionError as exc:
         raise HTTPException(status_code=500, detail="No fue posible marcar las notificaciones") from exc
 
@@ -159,7 +155,8 @@ def leer_notificacion(notificacion_id: int,
     if notificacion_id <= 0:
         raise HTTPException(status_code=422, detail="Identificador inválido")
     try:
-        if not marcar_leida(db, destinatario_id=principal.usuario_id, notificacion_id=notificacion_id):
-            raise HTTPException(status_code=404, detail="Notificación no encontrada")
+        bandeja.marcar_leidas(BandejaSQL(db), principal.usuario_id, notificacion_id)
+    except bandeja.AvisoNoEncontrado as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
     except PersistenciaNotificacionError as exc:
         raise HTTPException(status_code=500, detail="No fue posible marcar la notificación") from exc

@@ -2,14 +2,10 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from sqlalchemy import func, select, update
-from uuid import uuid4, uuid5
-from sqlalchemy.exc import SQLAlchemyError
+from uuid import uuid4
 from sqlalchemy.orm import Session
 
 from services.ms1_auth.adapters.outbound.persistence.models.notificacion import Notificacion
-from services.ms1_auth.adapters.outbound.persistence.models.rol import Rol, UsuarioRol
-from services.ms1_auth.adapters.outbound.persistence.models.usuario import Usuario
 from services.ms1_auth.services.entregas_notificaciones import encolar_canales
 from services.ms1_auth.adapters.inbound.http.schemas.notificacion import EventoEstadoOrden, EventoRevisionNuevaAtencion, EventoSolicitudNuevaAtencion
 from services.ms1_auth.application.ports.repositorio_notificaciones import (
@@ -17,7 +13,12 @@ from services.ms1_auth.application.ports.repositorio_notificaciones import (
 )
 from services.ms1_auth.application.use_cases.notificaciones.crear_notificacion import recibir_aviso
 from services.ms1_auth.domain.entities.notificacion import AvisoOrden
-from services.ms1_auth.adapters.outbound.persistence.notificaciones_sql import RegistroAvisosSQL
+from services.ms1_auth.adapters.outbound.persistence.notificaciones_sql import (
+    AvisosAdministrativosSQL, RegistroAvisosSQL, contar_notificaciones, listar_notificaciones, marcar_leida,
+)
+from services.ms1_auth.application.use_cases.notificaciones.avisar_administradores import (
+    AvisoPersonal, recibir as recibir_para_administradores,
+)
 from services.ms1_auth.domain.rules.notificaciones import texto_estado_orden
 
 
@@ -83,74 +84,18 @@ def encolar_bienvenida_cliente(db: Session, *, usuario_id: int) -> None:
     encolar_canales(db, aviso, solo_correo=True)
 
 
-def listar_notificaciones(
-    db: Session, *, destinatario_id: int, limite: int, offset: int, solo_no_leidas: bool = False
-) -> list[Notificacion]:
-    try:
-        return list(
-            db.scalars(
-                select(Notificacion)
-                .where(Notificacion.destinatario_id == destinatario_id,
-                       *([Notificacion.leida.is_(False)] if solo_no_leidas else []))
-                .order_by(Notificacion.creado_en.desc(), Notificacion.notificacion_id.desc())
-                .limit(limite)
-                .offset(offset)
-            )
-        )
-    except SQLAlchemyError as exc:
-        raise PersistenciaNotificacionError from exc
-
-
-def marcar_leida(db: Session, *, destinatario_id: int, notificacion_id: int | None = None) -> bool:
-    """Actualización propia e idempotente: conserva la fecha del primer marcado."""
-    try:
-        condiciones = [Notificacion.destinatario_id == destinatario_id]
-        if notificacion_id is not None:
-            condiciones.append(Notificacion.notificacion_id == notificacion_id)
-            if db.scalar(select(Notificacion.notificacion_id).where(*condiciones)) is None:
-                return False
-        db.execute(update(Notificacion).where(*condiciones, Notificacion.leida.is_(False))
-                   .values(leida=True, leida_en=func.now()))
-        db.commit()
-        return True
-    except SQLAlchemyError as exc:
-        db.rollback()
-        raise PersistenciaNotificacionError from exc
-
-
-def contar_notificaciones(db: Session, *, destinatario_id: int) -> tuple[int, int]:
-    try:
-        total, no_leidas = db.execute(select(
-            func.count(Notificacion.notificacion_id),
-            func.count(Notificacion.notificacion_id).filter(Notificacion.leida.is_(False)),
-        ).where(Notificacion.destinatario_id == destinatario_id)).one()
-        return total, no_leidas
-    except SQLAlchemyError as exc:
-        raise PersistenciaNotificacionError from exc
-
-
 def recibir_solicitud_nueva_atencion(db: Session, evento: EventoSolicitudNuevaAtencion) -> tuple[int,int]:
     return recibir_aviso_personal(db, evento, orden_id=evento.orden_cancelada_id, vehiculo_id=evento.vehiculo_id,
         solicitud_id=evento.solicitud_id, titulo="Solicitud de nueva atención pendiente",
         mensaje=f"El Cliente solicitó una nueva atención (solicitud n° {evento.solicitud_id}, orden cancelada n° {evento.orden_cancelada_id}). Revísela en Nuevas atenciones.")
 
 
-def recibir_aviso_personal(db:Session,evento,*,orden_id=None,vehiculo_id=None,solicitud_id=None,presupuesto_id=None,repuesto_id=None,titulo:str,mensaje:str)->tuple[int,int]:
-    try:
-        destinatarios=list(db.scalars(select(Usuario.usuario_id)
-            .join(UsuarioRol,UsuarioRol.usuario_id==Usuario.usuario_id)
-            .join(Rol,Rol.rol_id==UsuarioRol.rol_id)
-            .where(Usuario.activo.is_(True),Rol.nombre=='administrador').order_by(Usuario.usuario_id)))
-        creadas=existentes=0
-        for uid in destinatarios:
-            clave=uuid5(evento.evento_id,f'administrador:{uid}')
-            if db.scalar(select(Notificacion.notificacion_id).where(Notificacion.evento_id==clave)) is not None:
-                existentes+=1;continue
-            aviso=Notificacion(evento_id=clave,destinatario_id=uid,tipo=evento.tipo,
-                orden_id=orden_id,vehiculo_id=vehiculo_id,solicitud_id=solicitud_id,
-                presupuesto_id=presupuesto_id,repuesto_id=repuesto_id,
-                titulo=titulo,mensaje=mensaje,ocurrido_en=evento.ocurrido_en)
-            db.add(aviso);encolar_canales(db,aviso);creadas+=1
-        db.commit();return creadas,existentes
-    except SQLAlchemyError as exc:
-        db.rollback();raise PersistenciaNotificacionError from exc
+def recibir_aviso_personal(
+    db: Session, evento, *, orden_id=None, vehiculo_id=None, solicitud_id=None,
+    presupuesto_id=None, repuesto_id=None, titulo: str, mensaje: str,
+) -> tuple[int, int]:
+    aviso = AvisoPersonal(
+        evento.evento_id, evento.tipo, evento.ocurrido_en, titulo, mensaje,
+        orden_id, vehiculo_id, solicitud_id, presupuesto_id, repuesto_id,
+    )
+    return recibir_para_administradores(AvisosAdministrativosSQL(db, encolar_canales), aviso)

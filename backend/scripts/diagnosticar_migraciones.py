@@ -85,8 +85,8 @@ def diagnosticar(servicio: str, admin) -> list[str]:
             return hallazgos
 
         os.environ.update({k: v for k, v in entorno.items() if k.startswith(prefijo + "_")})
-        importlib.import_module(f"services.{servicio}.models")
-        metadata = importlib.import_module(f"services.{servicio}.db").Base.metadata
+        importlib.import_module(f"services.{servicio}.adapters.outbound.persistence.models")
+        metadata = importlib.import_module(f"services.{servicio}.infrastructure.database").Base.metadata
         with motor.connect() as c:
             diferencias = compare_metadata(MigrationContext.configure(
                 c, opts={"compare_type": True, "compare_server_default": True}), metadata)

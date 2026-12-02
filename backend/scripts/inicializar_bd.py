@@ -291,8 +291,8 @@ def tablas_faltantes(base: Base) -> list[str]:
     import importlib
 
     paquete = PAQUETES[base.servicio]
-    modulo_db = importlib.import_module(f"services.{paquete}.db")
-    importlib.import_module(f"services.{paquete}.models")
+    modulo_db = importlib.import_module(f"services.{paquete}.infrastructure.database")
+    importlib.import_module(f"services.{paquete}.adapters.outbound.persistence.models")
     esperadas = {t.name for t in modulo_db.Base.metadata.sorted_tables}
     engine = _engine(base)
     try:

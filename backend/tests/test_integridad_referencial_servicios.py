@@ -131,8 +131,8 @@ def base_migrada(request, admin: Engine) -> Iterator[tuple[str, Engine]]:
 
 
 def _metadata(servicio: str):
-    importlib.import_module(f"services.{servicio}.models")
-    return importlib.import_module(f"services.{servicio}.db").Base.metadata
+    importlib.import_module(f"services.{servicio}.adapters.outbound.persistence.models")
+    return importlib.import_module(f"services.{servicio}.infrastructure.database").Base.metadata
 
 
 def _claves_foraneas(motor: Engine) -> list[dict]:

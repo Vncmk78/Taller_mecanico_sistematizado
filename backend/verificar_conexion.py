@@ -15,8 +15,8 @@ SERVICIOS = ["ms1_auth", "ms2_taller", "ms3_presupuestos", "ms4_evidencias"]
 def main() -> int:
     fallos = 0
     for paquete in SERVICIOS:
-        modulo = __import__(f"services.{paquete}.db", fromlist=["engine"])
-        cfg = __import__(f"services.{paquete}.config", fromlist=["settings"])
+        modulo = __import__(f"services.{paquete}.infrastructure.database", fromlist=["engine"])
+        cfg = __import__(f"services.{paquete}.infrastructure.config", fromlist=["settings"])
         nombre = cfg.settings.SERVICE_NAME
         try:
             with modulo.engine.connect() as conexion:

@@ -191,7 +191,7 @@ def test_archivo_ilegible_responde_400_por_la_api(
         raise OSError("temporal ilegible")
 
     monkeypatch.setattr(
-        "services.ms4_evidencias.services.evidencias.calcular_sha256_y_tamano",
+        "services.ms4_evidencias.application.use_cases.evidencias.preparar_archivo.calcular_sha256_y_tamano",
         calcular_que_falla,
     )
 

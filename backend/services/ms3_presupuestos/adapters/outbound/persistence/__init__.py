@@ -16,14 +16,14 @@
 """
 from __future__ import annotations
 
-from services.ms3_presupuestos.persistencia.errores import (
+from services.ms3_presupuestos.adapters.outbound.persistence.errores import (
     ConflictoDeDatos,
     ErrorDePersistencia,
     RecursoNoEncontrado,
     ReglaDeDatosViolada,
     traducir_error_de_integridad,
 )
-from services.ms3_presupuestos.persistencia.repositorios import (
+from services.ms3_presupuestos.adapters.outbound.persistence.repositorios import (
     RepositorioBase,
     RepositorioMovimientos,
     RepositorioParametros,
@@ -31,7 +31,7 @@ from services.ms3_presupuestos.persistencia.repositorios import (
     RepositorioProveedores,
     RepositorioRepuestos,
 )
-from services.ms3_presupuestos.persistencia.unidad_de_trabajo import UnidadDeTrabajo
+from services.ms3_presupuestos.adapters.outbound.persistence.unidad_de_trabajo import UnidadDeTrabajo
 
 __all__ = [
     "ConflictoDeDatos",

@@ -11,8 +11,8 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
 from services.ms3_presupuestos import aislamiento
-from services.ms3_presupuestos.db import Base
-from services.ms3_presupuestos.models import MovimientoInventario, Presupuesto
+from services.ms3_presupuestos.infrastructure.database import Base
+from services.ms3_presupuestos.adapters.outbound.persistence.models import MovimientoInventario, Presupuesto
 from services.ms3_presupuestos.tests.fabricas import nuevo_repuesto
 
 

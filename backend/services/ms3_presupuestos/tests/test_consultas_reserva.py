@@ -20,8 +20,8 @@ from collections import Counter
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from services.ms3_presupuestos.models import MovimientoInventario
-from services.ms3_presupuestos.persistencia import UnidadDeTrabajo
+from services.ms3_presupuestos.adapters.outbound.persistence.models import MovimientoInventario
+from services.ms3_presupuestos.adapters.outbound.persistence import UnidadDeTrabajo
 from services.ms3_presupuestos.services import reservas
 from services.ms3_presupuestos.tests import fabricas
 from services.ms3_presupuestos.tests.test_consultas_decision import (

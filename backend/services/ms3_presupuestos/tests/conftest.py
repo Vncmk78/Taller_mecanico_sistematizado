@@ -28,7 +28,7 @@ def ordenes_verificadas_para_persistencia():
     """Aísla MS2 en suites ORM; los permisos HTTP se prueban con las APIs reales."""
     from types import SimpleNamespace
     from services.ms3_presupuestos.main import app
-    from services.ms3_presupuestos.integracion_ms2 import obtener_verificador_ordenes
+    from services.ms3_presupuestos.adapters.outbound.integrations.cliente_ms2 import obtener_verificador_ordenes
 
     app.dependency_overrides[obtener_verificador_ordenes] = lambda: SimpleNamespace(
         verificar_creacion_presupuesto=lambda _orden, _token, _principal: None,
@@ -94,12 +94,12 @@ def db(engine: Engine) -> Session:
 # Todas viven dentro de la transacción de `db`: se crean al pedirlas y
 # desaparecen al terminar la prueba.
 
-from services.ms3_presupuestos.models import (  # noqa: E402
+from services.ms3_presupuestos.adapters.outbound.persistence.models import (  # noqa: E402
     ParametroInventario,
     Presupuesto,
     Repuesto,
 )
-from services.ms3_presupuestos.persistencia import UnidadDeTrabajo  # noqa: E402
+from services.ms3_presupuestos.adapters.outbound.persistence import UnidadDeTrabajo  # noqa: E402
 from services.ms3_presupuestos.tests import fabricas  # noqa: E402
 
 
@@ -164,7 +164,7 @@ def presupuesto_ejemplo(db: Session, catalogo: dict[str, Repuesto]) -> Presupues
 
 class _Ms2Permisivo:
     def verificar_acceso(self, orden_id: int, token: str):
-        from services.ms3_presupuestos.integracion_ms2 import OrdenVisible
+        from services.ms3_presupuestos.adapters.outbound.integrations.cliente_ms2 import OrdenVisible
         return OrdenVisible(orden_id)
 
     verificar_propiedad = verificar_acceso
@@ -176,7 +176,7 @@ class _Ms2Permisivo:
 
 @pytest.fixture(autouse=True)
 def _ms2_permisivo():
-    from services.ms3_presupuestos.integracion_ms2 import obtener_verificador_ordenes
+    from services.ms3_presupuestos.adapters.outbound.integrations.cliente_ms2 import obtener_verificador_ordenes
     from services.ms3_presupuestos.main import app
 
     previo = app.dependency_overrides.get(obtener_verificador_ordenes)

@@ -16,13 +16,13 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Path, Query, Response, status
 
-from services.ms3_presupuestos.dependencies import (
+from services.ms3_presupuestos.infrastructure.dependencies import (
     obtener_unidad_de_trabajo,
     requerir_roles,
 )
-from services.ms3_presupuestos.persistencia import UnidadDeTrabajo
-from services.ms3_presupuestos.persistencia.repositorios import LIMITE_MAXIMO, OrdenRepuestos
-from services.ms3_presupuestos.schemas.catalogo import (
+from services.ms3_presupuestos.adapters.outbound.persistence import UnidadDeTrabajo
+from services.ms3_presupuestos.adapters.outbound.persistence.repositorios import LIMITE_MAXIMO, OrdenRepuestos
+from services.ms3_presupuestos.adapters.inbound.http.schemas.catalogo import (
     PaginaRepuestos,
     RepuestoActualizar,
     RepuestoCrear,

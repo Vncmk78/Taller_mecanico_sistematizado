@@ -10,26 +10,26 @@ Referencia: lámina 04-mer-erd, recuadro "BD MS3".
 """
 from __future__ import annotations
 
-from services.ms3_presupuestos.db import Base
-from services.ms3_presupuestos.models.proveedor import (
+from services.ms3_presupuestos.infrastructure.database import Base
+from services.ms3_presupuestos.adapters.outbound.persistence.models.proveedor import (
     HistorialProveedorRepuesto,
     Proveedor,
     Repuesto,
 )
-from services.ms3_presupuestos.models.inventario import (
+from services.ms3_presupuestos.adapters.outbound.persistence.models.inventario import (
     MovimientoInventario,
     ParametroInventario,
 )
-from services.ms3_presupuestos.models.historial_umbral import HistorialUmbral
-from services.ms3_presupuestos.models.presupuesto import (
+from services.ms3_presupuestos.adapters.outbound.persistence.models.historial_umbral import HistorialUmbral
+from services.ms3_presupuestos.adapters.outbound.persistence.models.presupuesto import (
     DecisionPresupuesto,
     ItemPresupuesto,
     Presupuesto,
     VersionPresupuesto,
 )
 
-from services.ms3_presupuestos.models.evento_aviso_outbox import EventoAvisoOutbox
-from services.ms3_presupuestos.models.orden_cancelada import OrdenCancelada
+from services.ms3_presupuestos.adapters.outbound.persistence.models.evento_aviso_outbox import EventoAvisoOutbox
+from services.ms3_presupuestos.adapters.outbound.persistence.models.orden_cancelada import OrdenCancelada
 
 __all__ = [
     "EventoAvisoOutbox",

@@ -1,6 +1,6 @@
 """Copias de los contratos HTTP de MS3 para inventario y stock.
 
-Copia fiel de `services/ms3_presupuestos/schemas/inventario.py` (la Gateway no
+Copia fiel de `services/ms3_presupuestos/adapters/inbound/http/schemas/inventario.py` (la Gateway no
 importa código de los microservicios); `tests/test_gateway_openapi.py` compara
 campos y obligatoriedad con los reales.
 

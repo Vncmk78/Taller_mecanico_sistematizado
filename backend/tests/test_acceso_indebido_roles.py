@@ -43,10 +43,10 @@ from services.ms2_taller.adapters.outbound.persistence.models import (  # noqa: 
     IngresoVehiculo, OrdenTrabajo, Vehiculo,
 )
 from services.ms2_taller.adapters.outbound.persistence.models.estado_orden import ESTADOS_ORDEN, RECIBIDO  # noqa: E402
-from services.ms3_presupuestos.config import settings as settings_ms3  # noqa: E402
-from services.ms3_presupuestos.db import get_db as get_db_ms3  # noqa: E402
+from services.ms3_presupuestos.infrastructure.config import settings as settings_ms3  # noqa: E402
+from services.ms3_presupuestos.infrastructure.database import get_db as get_db_ms3  # noqa: E402
 from services.ms3_presupuestos.main import app as app_ms3  # noqa: E402
-from services.ms3_presupuestos.models import (  # noqa: E402
+from services.ms3_presupuestos.adapters.outbound.persistence.models import (  # noqa: E402
     Base as BaseMS3, Proveedor, Repuesto,
 )
 from shared.auth import NombreRol, crear_token_acceso, validar_token_acceso  # noqa: E402

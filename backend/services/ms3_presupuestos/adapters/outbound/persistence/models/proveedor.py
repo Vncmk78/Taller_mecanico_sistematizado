@@ -51,10 +51,10 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from services.ms3_presupuestos.db import Base
+from services.ms3_presupuestos.infrastructure.database import Base
 
 if TYPE_CHECKING:
-    from services.ms3_presupuestos.models.inventario import MovimientoInventario
+    from services.ms3_presupuestos.adapters.outbound.persistence.models.inventario import MovimientoInventario
 
 TIPOS_DISTRIBUIDOR = ("oficial", "generico")
 

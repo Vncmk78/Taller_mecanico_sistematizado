@@ -7,7 +7,7 @@ import pytest
 from services.ms2_taller.adapters.outbound.integrations.cliente_ms1 import (
     MecanicoNoValidoError, ServicioUsuariosNoDisponibleError, VerificadorMecanicosHttp,
 )
-from services.ms3_presupuestos.integracion_ms2 import (
+from services.ms3_presupuestos.adapters.outbound.integrations.cliente_ms2 import (
     OrdenNoVisible, ServicioOrdenesNoDisponible, VerificadorOrdenesHttp,
 )
 from shared.auth import NombreRol, PrincipalAutenticado

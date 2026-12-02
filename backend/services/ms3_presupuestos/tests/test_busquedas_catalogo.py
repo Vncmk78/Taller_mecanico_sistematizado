@@ -19,11 +19,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from services.ms3_presupuestos import datos_prueba as datos
-from services.ms3_presupuestos.config import settings
-from services.ms3_presupuestos.db import get_db
+from services.ms3_presupuestos.infrastructure.config import settings
+from services.ms3_presupuestos.infrastructure.database import get_db
 from services.ms3_presupuestos.main import app
-from services.ms3_presupuestos.models import Proveedor, Repuesto
-from services.ms3_presupuestos.persistencia.repositorios import (
+from services.ms3_presupuestos.adapters.outbound.persistence.models import Proveedor, Repuesto
+from services.ms3_presupuestos.adapters.outbound.persistence.repositorios import (
     FiltroRepuestos,
     RepositorioProveedores,
     RepositorioRepuestos,

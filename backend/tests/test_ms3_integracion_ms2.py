@@ -4,8 +4,8 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from services.ms3_presupuestos import integracion_ms2
-from services.ms3_presupuestos.integracion_ms2 import (
+from services.ms3_presupuestos.adapters.outbound.integrations import cliente_ms2 as integracion_ms2
+from services.ms3_presupuestos.adapters.outbound.integrations.cliente_ms2 import (
     OrdenNoVisible,
     ServicioOrdenesNoDisponible,
     VerificadorOrdenesHttp,

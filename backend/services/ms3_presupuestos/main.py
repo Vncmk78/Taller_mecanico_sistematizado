@@ -25,9 +25,9 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from services.ms3_presupuestos.config import settings
-from services.ms3_presupuestos.db import get_db
-from services.ms3_presupuestos.integracion_ms2 import (
+from services.ms3_presupuestos.infrastructure.config import settings
+from services.ms3_presupuestos.infrastructure.database import get_db
+from services.ms3_presupuestos.adapters.outbound.integrations.cliente_ms2 import (
     DecisionAplicacionPendienteError,
     EnvioPresupuestoAplicacionPendienteError,
     ServicioOrdenesNoDisponible,
@@ -37,8 +37,8 @@ from shared.contratos_decisiones import (
     DecisionAplicacionPendiente,
     EnvioPresupuestoAplicacionPendiente,
 )
-from services.ms3_presupuestos.persistencia import ErrorDePersistencia
-from services.ms3_presupuestos.routers import ROUTERS
+from services.ms3_presupuestos.adapters.outbound.persistence import ErrorDePersistencia
+from services.ms3_presupuestos.adapters.inbound.http.rutas import ROUTERS
 
 from services.ms3_presupuestos.services.publicador_avisos import ejecutar_worker
 from shared.correlacion import MiddlewareCorrelacion

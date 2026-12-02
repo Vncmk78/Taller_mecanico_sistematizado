@@ -27,21 +27,21 @@ from __future__ import annotations
 
 from sqlalchemy import func, select
 
-from services.ms3_presupuestos.models import (
+from services.ms3_presupuestos.adapters.outbound.persistence.models import (
     HistorialUmbral,
     MovimientoInventario,
     ParametroInventario,
     Repuesto,
 )
-from services.ms3_presupuestos.persistencia import (
+from services.ms3_presupuestos.adapters.outbound.persistence import (
     ConflictoDeDatos,
     RecursoNoEncontrado,
     UnidadDeTrabajo,
 )
-from services.ms3_presupuestos.persistencia.repositorios import FiltroRepuestos
+from services.ms3_presupuestos.adapters.outbound.persistence.repositorios import FiltroRepuestos
 from services.ms3_presupuestos.services.avisos import registrar_alerta
 from services.ms3_presupuestos.services.cancelaciones import exigir_orden_no_cancelada
-from services.ms3_presupuestos.schemas.inventario import (
+from services.ms3_presupuestos.adapters.inbound.http.schemas.inventario import (
     AlertaRepuesto,
     AlertaStock,
     CambioUmbral,

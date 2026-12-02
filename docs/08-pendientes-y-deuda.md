@@ -157,7 +157,7 @@ OpenAPI y probar el backend con PostgreSQL y MinIO de CI.
   Mecánico tuviera asignada la orden.
 - **Corrección aplicada:** las cinco operaciones usan
   `_exigir_orden_asignada_al_mecanico` en
-  `backend/services/ms3_presupuestos/routers/inventario.py`, con el mismo
+  `backend/services/ms3_presupuestos/adapters/inbound/http/rutas_inventario.py`, con el mismo
   verificador de MS2 que ya usaba `POST /inventario/movimientos`. Administrador
   queda exento; si MS2 no responde, la operación falla cerrada con `503` antes
   de leer o mover stock.

@@ -370,7 +370,7 @@ GET /api/presupuestos?limite=200  → 200
 
 Coincide con el KPI “Presupuestos por Revisar” mostrado por el dashboard real
 (`0`). El contrato también se confirmó leyendo
-`backend/services/ms3_presupuestos/routers/presupuestos.py`: sin `orden_id` aplica
+`backend/services/ms3_presupuestos/adapters/inbound/http/rutas_presupuestos.py`: sin `orden_id` aplica
 para personal, `limite` acepta hasta 200 y el cliente solo ve versiones enviadas
 de su propia orden. No se hicieron `POST/PATCH/DELETE` de datos de negocio.
 
@@ -470,7 +470,7 @@ El checklist de seguridad (`backend/docs/checklist-revision-seguridad-rutas.md`)
 marcaba como **H-01** que MS3 permitía a un Mecánico consultar disponibilidad,
 reservar, consumir y liberar stock de una orden que no tenía asignada. Se agregó
 `_exigir_orden_asignada_al_mecanico` en
-`backend/services/ms3_presupuestos/routers/inventario.py` y se aplicó a las
+`backend/services/ms3_presupuestos/adapters/inbound/http/rutas_inventario.py` y se aplicó a las
 cinco operaciones con `orden_id`:
 
 - `POST /inventario/disponibilidad` (cuando el cuerpo lleva `orden_id`);

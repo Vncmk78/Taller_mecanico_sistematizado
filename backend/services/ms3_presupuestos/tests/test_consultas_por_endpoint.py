@@ -21,7 +21,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import event
 from sqlalchemy.orm import Session
 
-from services.ms3_presupuestos.models import ItemPresupuesto, Presupuesto, Repuesto
+from services.ms3_presupuestos.adapters.outbound.persistence.models import ItemPresupuesto, Presupuesto, Repuesto
 from services.ms3_presupuestos.tests import fabricas
 from services.ms3_presupuestos.tests.test_operaciones_presupuesto import (  # noqa: F401
     CLIENTE,

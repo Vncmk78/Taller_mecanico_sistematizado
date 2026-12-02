@@ -23,10 +23,10 @@ from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 from jose import jwt
 
-from services.ms3_presupuestos import models  # noqa: F401  (registra modelos)
-from services.ms3_presupuestos.config import settings
-from services.ms3_presupuestos.db import Base, get_db
-from services.ms3_presupuestos.dependencies import requerir_roles
+from services.ms3_presupuestos.adapters.outbound.persistence import models
+from services.ms3_presupuestos.infrastructure.config import settings
+from services.ms3_presupuestos.infrastructure.database import Base, get_db
+from services.ms3_presupuestos.infrastructure.dependencies import requerir_roles
 from services.ms3_presupuestos.main import app
 from shared.auth import NombreRol, PrincipalAutenticado, crear_token_acceso
 

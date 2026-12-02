@@ -24,10 +24,10 @@ from sqlalchemy.orm import sessionmaker
 
 from services.ms2_taller.adapters.outbound.persistence.models import HistorialAsignacion, HistorialEstado, OrdenTrabajo
 from services.ms2_taller.adapters.outbound.persistence import historial_ordenes
-from services.ms3_presupuestos.config import settings as settings_ms3
-from services.ms3_presupuestos.models import DecisionPresupuesto, Repuesto, VersionPresupuesto
-from services.ms3_presupuestos.persistencia import ConflictoDeDatos, UnidadDeTrabajo
-from services.ms3_presupuestos.schemas.inventario import MovimientoCrear
+from services.ms3_presupuestos.infrastructure.config import settings as settings_ms3
+from services.ms3_presupuestos.adapters.outbound.persistence.models import DecisionPresupuesto, Repuesto, VersionPresupuesto
+from services.ms3_presupuestos.adapters.outbound.persistence import ConflictoDeDatos, UnidadDeTrabajo
+from services.ms3_presupuestos.adapters.inbound.http.schemas.inventario import MovimientoCrear
 from services.ms3_presupuestos.services import inventario, presupuestos, reservas
 from shared.auth import NombreRol
 from test_ordenes_api import _crear_orden, _crear_vehiculo

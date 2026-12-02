@@ -31,13 +31,13 @@ from __future__ import annotations
 import uuid
 from collections.abc import Mapping
 
-from services.ms3_presupuestos.models import MovimientoInventario, OrdenCancelada, Repuesto
-from services.ms3_presupuestos.persistencia import (
+from services.ms3_presupuestos.adapters.outbound.persistence.models import MovimientoInventario, OrdenCancelada, Repuesto
+from services.ms3_presupuestos.adapters.outbound.persistence import (
     ConflictoDeDatos,
     RecursoNoEncontrado,
     UnidadDeTrabajo,
 )
-from services.ms3_presupuestos.schemas.inventario import (
+from services.ms3_presupuestos.adapters.inbound.http.schemas.inventario import (
     FaltanteStock,
     MovimientoSalida,
     ResultadoOperacionOrden,

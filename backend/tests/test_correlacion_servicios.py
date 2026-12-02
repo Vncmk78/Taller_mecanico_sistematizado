@@ -152,7 +152,7 @@ def test_ms3_reenvia_el_id_a_ms2(monkeypatch: pytest.MonkeyPatch) -> None:
     """La llamada saliente MS3 -> MS2 lleva el mismo X-Request-ID."""
     import httpx
 
-    from services.ms3_presupuestos import integracion_ms2
+    from services.ms3_presupuestos.adapters.outbound.integrations import cliente_ms2 as integracion_ms2
 
     vistas: list[dict] = []
 

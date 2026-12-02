@@ -18,10 +18,10 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from services.ms3_presupuestos import integracion_ms2
-from services.ms3_presupuestos.integracion_ms2 import OrdenVisible, VerificadorOrdenesHttp
-from services.ms3_presupuestos.models import ItemPresupuesto, Presupuesto, Repuesto
-from services.ms3_presupuestos.persistencia.repositorios import RepositorioMovimientos
+from services.ms3_presupuestos.adapters.outbound.integrations import cliente_ms2 as integracion_ms2
+from services.ms3_presupuestos.adapters.outbound.integrations.cliente_ms2 import OrdenVisible, VerificadorOrdenesHttp
+from services.ms3_presupuestos.adapters.outbound.persistence.models import ItemPresupuesto, Presupuesto, Repuesto
+from services.ms3_presupuestos.adapters.outbound.persistence.repositorios import RepositorioMovimientos
 from services.ms3_presupuestos.tests import fabricas
 from services.ms3_presupuestos.tests.test_operaciones_presupuesto import (  # noqa: F401
     ADMIN,

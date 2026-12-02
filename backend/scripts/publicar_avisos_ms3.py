@@ -13,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import httpx
-from services.ms3_presupuestos.config import settings
+from services.ms3_presupuestos.infrastructure.config import settings
 from services.ms3_presupuestos.services.publicador_avisos import ejecutar_worker, publicar_siguiente
 
 

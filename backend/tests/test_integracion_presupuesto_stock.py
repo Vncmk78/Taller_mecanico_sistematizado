@@ -33,7 +33,7 @@ from services.ms2_taller.adapters.outbound.persistence.models.estado_orden impor
     ESPERANDO_APROBACION_PRESUPUESTO,
     ESPERANDO_REPUESTOS,
 )
-from services.ms3_presupuestos.models import MovimientoInventario, Repuesto
+from services.ms3_presupuestos.adapters.outbound.persistence.models import MovimientoInventario, Repuesto
 from shared.auth import NombreRol
 from test_decisiones_presupuesto_integracion import (  # noqa: F401  (fixture)
     _decidir,

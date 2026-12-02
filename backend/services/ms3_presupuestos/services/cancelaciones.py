@@ -1,7 +1,7 @@
 """Aplica en el inventario el cierre confirmado por el servicio de órdenes."""
-from services.ms3_presupuestos.config import settings
-from services.ms3_presupuestos.models.orden_cancelada import OrdenCancelada
-from services.ms3_presupuestos.persistencia import ConflictoDeDatos, UnidadDeTrabajo
+from services.ms3_presupuestos.infrastructure.config import settings
+from services.ms3_presupuestos.adapters.outbound.persistence.models.orden_cancelada import OrdenCancelada
+from services.ms3_presupuestos.adapters.outbound.persistence import ConflictoDeDatos, UnidadDeTrabajo
 
 
 def exigir_orden_no_cancelada(uow: UnidadDeTrabajo, orden_id: int) -> None:

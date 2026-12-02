@@ -6,9 +6,9 @@ import logging
 import httpx
 from shared.direccion_notificaciones import cabeceras_notificaciones
 from sqlalchemy import select
-from services.ms3_presupuestos.config import settings
-from services.ms3_presupuestos.db import SessionLocal
-from services.ms3_presupuestos.models.evento_aviso_outbox import EventoAvisoOutbox
+from services.ms3_presupuestos.infrastructure.config import settings
+from services.ms3_presupuestos.infrastructure.database import SessionLocal
+from services.ms3_presupuestos.adapters.outbound.persistence.models.evento_aviso_outbox import EventoAvisoOutbox
 
 logger = logging.getLogger(__name__)
 

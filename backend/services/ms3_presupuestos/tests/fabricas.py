@@ -23,7 +23,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from services.ms3_presupuestos import datos_prueba as datos
-from services.ms3_presupuestos.models import (
+from services.ms3_presupuestos.adapters.outbound.persistence.models import (
     DecisionPresupuesto,
     ItemPresupuesto,
     MovimientoInventario,

@@ -25,7 +25,7 @@ from types import SimpleNamespace
 import pytest
 
 from services.ms2_taller.adapters.outbound.persistence.models import Base as BaseMS2
-from services.ms3_presupuestos.models import Base as BaseMS3
+from services.ms3_presupuestos.adapters.outbound.persistence.models import Base as BaseMS3
 from test_decisiones_presupuesto_integracion import (
     _base_aislada,
     _headers,

@@ -22,19 +22,19 @@ from fastapi.testclient import TestClient
 from sqlalchemy import event, inspect, select
 from sqlalchemy.orm import Session
 
-from services.ms3_presupuestos.integracion_ms2 import (
+from services.ms3_presupuestos.adapters.outbound.integrations.cliente_ms2 import (
     obtener_coordinador_envios_presupuesto,
     obtener_coordinador_ordenes,
 )
 from services.ms3_presupuestos.main import app
-from services.ms3_presupuestos.models import (
+from services.ms3_presupuestos.adapters.outbound.persistence.models import (
     ItemPresupuesto,
     MovimientoInventario,
     Proveedor,
     Repuesto,
     VersionPresupuesto,
 )
-from services.ms3_presupuestos.persistencia import UnidadDeTrabajo
+from services.ms3_presupuestos.adapters.outbound.persistence import UnidadDeTrabajo
 from services.ms3_presupuestos.tests import fabricas
 from services.ms3_presupuestos.tests.test_operaciones_presupuesto import (  # noqa: F401
     ADMIN,

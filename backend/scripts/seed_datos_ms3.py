@@ -40,8 +40,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from services.ms3_presupuestos import datos_integracion as integ  # noqa: E402
 from services.ms3_presupuestos import datos_prueba as datos  # noqa: E402
 from services.ms3_presupuestos import semilla_integracion as semilla  # noqa: E402
-from services.ms3_presupuestos.db import SessionLocal  # noqa: E402
-from services.ms3_presupuestos.models import (  # noqa: E402
+from services.ms3_presupuestos.infrastructure.database import SessionLocal  # noqa: E402
+from services.ms3_presupuestos.adapters.outbound.persistence.models import (  # noqa: E402
     HistorialUmbral,
     ItemPresupuesto,
     MovimientoInventario,

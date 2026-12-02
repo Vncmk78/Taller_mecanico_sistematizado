@@ -11,9 +11,9 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from services.ms3_presupuestos.config import settings
+from services.ms3_presupuestos.infrastructure.config import settings
 from services.ms3_presupuestos.main import app
-from services.ms3_presupuestos.schemas.presupuesto import (
+from services.ms3_presupuestos.adapters.inbound.http.schemas.presupuesto import (
     DecisionEntrada,
     ItemEntrada,
     NuevaVersion,

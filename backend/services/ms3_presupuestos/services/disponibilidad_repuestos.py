@@ -6,14 +6,14 @@ from decimal import Decimal
 
 from sqlalchemy import select
 
-from services.ms3_presupuestos.models import (
+from services.ms3_presupuestos.adapters.outbound.persistence.models import (
     DecisionPresupuesto,
     ItemPresupuesto,
     MovimientoInventario,
     Repuesto,
     VersionPresupuesto,
 )
-from services.ms3_presupuestos.persistencia import (
+from services.ms3_presupuestos.adapters.outbound.persistence import (
     ConflictoDeDatos,
     ReglaDeDatosViolada,
     UnidadDeTrabajo,

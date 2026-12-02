@@ -13,14 +13,14 @@ from __future__ import annotations
 
 from sqlalchemy import func, or_, select
 
-from services.ms3_presupuestos.models import (
+from services.ms3_presupuestos.adapters.outbound.persistence.models import (
     HistorialProveedorRepuesto,
     MovimientoInventario,
     Proveedor,
     Repuesto,
 )
-from services.ms3_presupuestos.persistencia import UnidadDeTrabajo
-from services.ms3_presupuestos.schemas.catalogo import (
+from services.ms3_presupuestos.adapters.outbound.persistence import UnidadDeTrabajo
+from services.ms3_presupuestos.adapters.inbound.http.schemas.catalogo import (
     CambioProveedor,
     IngresosPorProveedor,
     ProveedorBreve,

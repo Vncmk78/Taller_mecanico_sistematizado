@@ -16,15 +16,15 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from services.ms3_presupuestos import datos_prueba as datos
-from services.ms3_presupuestos.config import settings
-from services.ms3_presupuestos.db import get_db
-from services.ms3_presupuestos.integracion_ms2 import (
+from services.ms3_presupuestos.infrastructure.config import settings
+from services.ms3_presupuestos.infrastructure.database import get_db
+from services.ms3_presupuestos.adapters.outbound.integrations.cliente_ms2 import (
     obtener_coordinador_envios_presupuesto,
     obtener_coordinador_ordenes,
     obtener_verificador_ordenes,
 )
 from services.ms3_presupuestos.main import app
-from services.ms3_presupuestos.models import (
+from services.ms3_presupuestos.adapters.outbound.persistence.models import (
     ItemPresupuesto,
     DecisionPresupuesto,
     Presupuesto,
@@ -59,7 +59,7 @@ class _OrdenesDelCliente:
         self.propias: set[int] = set()
 
     def verificar_acceso(self, orden_id: int, token: str):
-        from services.ms3_presupuestos.integracion_ms2 import OrdenNoVisible, OrdenVisible
+        from services.ms3_presupuestos.adapters.outbound.integrations.cliente_ms2 import OrdenNoVisible, OrdenVisible
         personal = token in (ADMIN["Authorization"][7:], MECANICO["Authorization"][7:])
         if not personal and orden_id not in self.propias:
             raise OrdenNoVisible(orden_id)

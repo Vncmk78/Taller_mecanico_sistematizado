@@ -28,13 +28,13 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from services.ms3_presupuestos import datos_prueba as datos
-from services.ms3_presupuestos.models import ItemPresupuesto, Presupuesto
-from services.ms3_presupuestos.persistencia import (
+from services.ms3_presupuestos.adapters.outbound.persistence.models import ItemPresupuesto, Presupuesto
+from services.ms3_presupuestos.adapters.outbound.persistence import (
     ConflictoDeDatos,
     ReglaDeDatosViolada,
     UnidadDeTrabajo,
 )
-from services.ms3_presupuestos.schemas.presupuesto import ItemEntrada
+from services.ms3_presupuestos.adapters.inbound.http.schemas.presupuesto import ItemEntrada
 from services.ms3_presupuestos.services import presupuestos as casos
 from services.ms3_presupuestos.tests import fabricas
 

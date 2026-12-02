@@ -19,7 +19,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from services.ms3_presupuestos.main import app
-from services.ms3_presupuestos.persistencia import (
+from services.ms3_presupuestos.adapters.outbound.persistence import (
     ConflictoDeDatos,
     ErrorDePersistencia,
     RecursoNoEncontrado,

@@ -26,12 +26,12 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, status
 
-from services.ms3_presupuestos.dependencies import (
+from services.ms3_presupuestos.infrastructure.dependencies import (
     obtener_token_bearer,
     obtener_unidad_de_trabajo,
     requerir_roles,
 )
-from services.ms3_presupuestos.integracion_ms2 import (
+from services.ms3_presupuestos.adapters.outbound.integrations.cliente_ms2 import (
     AplicacionDisponibilidadPendienteError,
     CoordinadorDisponibilidadRepuestos,
     OrdenNoVisible,
@@ -40,13 +40,13 @@ from services.ms3_presupuestos.integracion_ms2 import (
     obtener_coordinador_disponibilidad_repuestos,
     obtener_verificador_ordenes,
 )
-from services.ms3_presupuestos.persistencia import (
+from services.ms3_presupuestos.adapters.outbound.persistence import (
     ConflictoDeDatos,
     RecursoNoEncontrado,
     UnidadDeTrabajo,
 )
-from services.ms3_presupuestos.persistencia.repositorios import LIMITE_MAXIMO
-from services.ms3_presupuestos.schemas.inventario import (
+from services.ms3_presupuestos.adapters.outbound.persistence.repositorios import LIMITE_MAXIMO
+from services.ms3_presupuestos.adapters.inbound.http.schemas.inventario import (
     CambioUmbral,
     ConsultaDisponibilidad,
     ConsumoOrden,

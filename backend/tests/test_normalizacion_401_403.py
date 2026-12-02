@@ -28,11 +28,11 @@ from services.ms1_auth.infrastructure.dependencies import requerir_roles as role
 from services.ms2_taller.infrastructure.dependencies import (
     obtener_principal_actual as principal_ms2,
 )
-from services.ms3_presupuestos.config import settings as ms3_settings
-from services.ms3_presupuestos.dependencies import (
+from services.ms3_presupuestos.infrastructure.config import settings as ms3_settings
+from services.ms3_presupuestos.infrastructure.dependencies import (
     obtener_principal_actual as principal_ms3,
 )
-from services.ms3_presupuestos.dependencies import requerir_roles as roles_ms3
+from services.ms3_presupuestos.infrastructure.dependencies import requerir_roles as roles_ms3
 from services.ms4_evidencias.dependencies import (
     obtener_principal_actual as principal_ms4,
 )

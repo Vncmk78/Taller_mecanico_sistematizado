@@ -4,7 +4,7 @@ from datetime import datetime
 from uuid import UUID
 from sqlalchemy import CheckConstraint, DateTime, Integer, JSON, String, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column
-from services.ms3_presupuestos.db import Base
+from services.ms3_presupuestos.infrastructure.database import Base
 
 
 class EventoAvisoOutbox(Base):

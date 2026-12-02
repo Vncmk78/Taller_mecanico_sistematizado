@@ -9,10 +9,10 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
 from pydantic import SecretStr
-from services.ms3_presupuestos.models import EventoAvisoOutbox, ParametroInventario, Repuesto
-from services.ms3_presupuestos.persistencia import ConflictoDeDatos
-from services.ms3_presupuestos.schemas.catalogo import RepuestoActualizar
-from services.ms3_presupuestos.schemas.inventario import MovimientoCrear
+from services.ms3_presupuestos.adapters.outbound.persistence.models import EventoAvisoOutbox, ParametroInventario, Repuesto
+from services.ms3_presupuestos.adapters.outbound.persistence import ConflictoDeDatos
+from services.ms3_presupuestos.adapters.inbound.http.schemas.catalogo import RepuestoActualizar
+from services.ms3_presupuestos.adapters.inbound.http.schemas.inventario import MovimientoCrear
 from services.ms3_presupuestos.services import (
     inventario,
     catalogo,
@@ -20,7 +20,7 @@ from services.ms3_presupuestos.services import (
     publicador_avisos as pub,
 )
 from services.ms3_presupuestos.tests import fabricas
-from services.ms3_presupuestos.config import settings
+from services.ms3_presupuestos.infrastructure.config import settings
 
 
 def eventos(db):

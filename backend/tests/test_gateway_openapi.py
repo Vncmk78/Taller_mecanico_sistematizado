@@ -74,7 +74,7 @@ from services.ms4_evidencias.schemas.evidencia import (
     EvidenciaLeida as Ms4EvidenciaLeida,
     UrlDescarga as Ms4UrlDescarga,
 )
-from services.ms3_presupuestos.schemas.inventario import (
+from services.ms3_presupuestos.adapters.inbound.http.schemas.inventario import (
     RepuestoReservado as Ms3RepuestoReservado,
     DisponibilidadRepuestosRespuesta as Ms3DisponibilidadRepuestosRespuesta,
 )
@@ -84,9 +84,9 @@ from shared.openapi_ordenes import ESTADOS_DOCUMENTADOS
 from gateway.contratos import entregas_notificaciones as contratos_entregas
 from services.ms1_auth.adapters.inbound.http.schemas import entrega_notificacion as ms1_entregas
 
-import services.ms3_presupuestos.schemas.catalogo as ms3_catalogo  # noqa: E402
-import services.ms3_presupuestos.schemas.inventario as ms3_inventario  # noqa: E402
-import services.ms3_presupuestos.schemas.presupuesto as ms3_presupuesto  # noqa: E402
+import services.ms3_presupuestos.adapters.inbound.http.schemas.catalogo as ms3_catalogo  # noqa: E402
+import services.ms3_presupuestos.adapters.inbound.http.schemas.inventario as ms3_inventario  # noqa: E402
+import services.ms3_presupuestos.adapters.inbound.http.schemas.presupuesto as ms3_presupuesto  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
 # Cada modelo de MS3 tiene su copia con el mismo nombre en gateway/contratos.

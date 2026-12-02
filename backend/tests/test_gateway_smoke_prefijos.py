@@ -31,7 +31,7 @@ import gateway.routers.health as routers_health
 import gateway.routers.proxy as routers_proxy
 import services.ms1_auth.adapters.outbound.persistence.models  # noqa: F401
 import services.ms2_taller.adapters.outbound.persistence.models  # noqa: F401
-import services.ms3_presupuestos.models  # noqa: F401
+import services.ms3_presupuestos.adapters.outbound.persistence.models  # noqa: F401
 import services.ms4_evidencias.main as ms4_main
 import services.ms4_evidencias.models  # noqa: F401
 from gateway.main import app as gateway_app
@@ -46,9 +46,9 @@ from services.ms2_taller.infrastructure.database import Base as BaseMS2
 from services.ms2_taller.infrastructure.database import get_db as get_db_ms2
 from services.ms2_taller.main import app as app_ms2
 from services.ms2_taller.adapters.outbound.persistence.models.estado_orden import ESTADOS_ORDEN, EstadoOrden
-from services.ms3_presupuestos.config import settings as ms3_settings
-from services.ms3_presupuestos.db import Base as BaseMS3
-from services.ms3_presupuestos.db import get_db as get_db_ms3
+from services.ms3_presupuestos.infrastructure.config import settings as ms3_settings
+from services.ms3_presupuestos.infrastructure.database import Base as BaseMS3
+from services.ms3_presupuestos.infrastructure.database import get_db as get_db_ms3
 from services.ms3_presupuestos.main import app as app_ms3
 from services.ms4_evidencias.config import settings as ms4_settings
 from services.ms4_evidencias.db import Base as BaseMS4

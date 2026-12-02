@@ -20,8 +20,8 @@ from sqlalchemy import exists, func, select, false
 from sqlalchemy.sql import Select
 from sqlalchemy.orm import Session, lazyload, selectinload
 
-from services.ms3_presupuestos.db import Base
-from services.ms3_presupuestos.models import (
+from services.ms3_presupuestos.infrastructure.database import Base
+from services.ms3_presupuestos.adapters.outbound.persistence.models import (
     HistorialUmbral,
     ItemPresupuesto,
     MovimientoInventario,
@@ -31,7 +31,7 @@ from services.ms3_presupuestos.models import (
     Repuesto,
     VersionPresupuesto,
 )
-from services.ms3_presupuestos.persistencia.errores import RecursoNoEncontrado
+from services.ms3_presupuestos.adapters.outbound.persistence.errores import RecursoNoEncontrado
 
 ModeloT = TypeVar("ModeloT", bound=Base)
 

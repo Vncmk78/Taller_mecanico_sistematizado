@@ -6,9 +6,9 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, PositiveInt
 
-from services.ms3_presupuestos.config import settings
-from services.ms3_presupuestos.dependencies import obtener_unidad_de_trabajo
-from services.ms3_presupuestos.persistencia import UnidadDeTrabajo
+from services.ms3_presupuestos.infrastructure.config import settings
+from services.ms3_presupuestos.infrastructure.dependencies import obtener_unidad_de_trabajo
+from services.ms3_presupuestos.adapters.outbound.persistence import UnidadDeTrabajo
 from services.ms3_presupuestos.services.reservas import aplicar_cancelacion
 
 router = APIRouter(include_in_schema=False)

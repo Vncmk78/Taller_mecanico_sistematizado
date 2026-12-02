@@ -15,7 +15,7 @@ from shared.db import (
     crear_session_factory,
 )
 
-from services.ms3_presupuestos.config import settings
+from services.ms3_presupuestos.infrastructure.config import settings
 
 # Base declarativa propia: todos los modelos de MS3 heredan de aquí y solo
 # estos entran en las migraciones de MS3.

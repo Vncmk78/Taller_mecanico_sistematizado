@@ -3,11 +3,11 @@
 from datetime import timezone
 from uuid import uuid4
 from pydantic import TypeAdapter
-from services.ms3_presupuestos.persistencia import UnidadDeTrabajo
-from services.ms3_presupuestos.models import Repuesto
+from services.ms3_presupuestos.adapters.outbound.persistence import UnidadDeTrabajo
+from services.ms3_presupuestos.adapters.outbound.persistence.models import Repuesto
 from sqlalchemy import func, select
 from shared.contratos_avisos import AvisoMS3
-from services.ms3_presupuestos.models.evento_aviso_outbox import EventoAvisoOutbox
+from services.ms3_presupuestos.adapters.outbound.persistence.models.evento_aviso_outbox import EventoAvisoOutbox
 
 _ADAPTADOR = TypeAdapter(AvisoMS3)
 

@@ -3,7 +3,7 @@
 La Gateway no importa código de los microservicios (rompería el aislamiento):
 mantiene estas copias para que `/docs` documente `/api/repuestos` y
 `/api/proveedores` sin depender de que MS3 esté levantado. Son copia fiel de
-`services/ms3_presupuestos/schemas/catalogo.py`; `tests/test_gateway_openapi.py`
+`services/ms3_presupuestos/adapters/inbound/http/schemas/catalogo.py`; `tests/test_gateway_openapi.py`
 compara campos y obligatoriedad con los reales y avisa si se desactualizan.
 
 Entradas con `extra="forbid"`: el stock NO se edita por aquí (solo cambia con

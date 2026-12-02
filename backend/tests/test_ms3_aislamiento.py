@@ -19,10 +19,10 @@ from services.ms2_taller.adapters.outbound.persistence import models as _modelos
 from services.ms2_taller.infrastructure.config import settings as settings_ms2
 from services.ms2_taller.infrastructure.database import Base as BaseMS2
 from services.ms3_presupuestos import aislamiento
-from services.ms3_presupuestos import models as _modelos_ms3  # noqa: F401
-from services.ms3_presupuestos.config import Settings as SettingsMS3
-from services.ms3_presupuestos.db import Base as BaseMS3
-from services.ms3_presupuestos.db import engine as engine_ms3
+from services.ms3_presupuestos.adapters.outbound.persistence import models as _modelos_ms3
+from services.ms3_presupuestos.infrastructure.config import Settings as SettingsMS3
+from services.ms3_presupuestos.infrastructure.database import Base as BaseMS3
+from services.ms3_presupuestos.infrastructure.database import engine as engine_ms3
 from services.ms4_evidencias import models as _modelos_ms4  # noqa: F401
 from services.ms4_evidencias.config import settings as settings_ms4
 from services.ms4_evidencias.db import Base as BaseMS4
@@ -133,7 +133,7 @@ def test_alembic_de_ms3_usa_solo_sus_migraciones() -> None:
     ini = (RAIZ_MS3 / "alembic.ini").read_text(encoding="utf-8")
     assert re.search(r"script_location\s*=.*ms3_presupuestos", ini)
     env = (RAIZ_MS3 / "alembic" / "env.py").read_text(encoding="utf-8")
-    assert "from services.ms3_presupuestos.db import Base, engine" in env
+    assert "from services.ms3_presupuestos.infrastructure.database import Base, engine" in env
     assert not re.search(r"ms[124]_", env)
 
 

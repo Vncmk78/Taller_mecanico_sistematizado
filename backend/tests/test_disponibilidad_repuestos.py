@@ -11,15 +11,15 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from services.ms3_presupuestos.config import settings
-from services.ms3_presupuestos.db import Base
-from services.ms3_presupuestos.db import get_db
-from services.ms3_presupuestos.integracion_ms2 import (
+from services.ms3_presupuestos.infrastructure.config import settings
+from services.ms3_presupuestos.infrastructure.database import Base
+from services.ms3_presupuestos.infrastructure.database import get_db
+from services.ms3_presupuestos.adapters.outbound.integrations.cliente_ms2 import (
     obtener_coordinador_disponibilidad_repuestos,
     ReservaRepuestosNoAplicableError,
 )
 from services.ms3_presupuestos.main import app
-from services.ms3_presupuestos.models import (
+from services.ms3_presupuestos.adapters.outbound.persistence.models import (
     DecisionPresupuesto,
     ItemPresupuesto,
     MovimientoInventario,
@@ -28,9 +28,9 @@ from services.ms3_presupuestos.models import (
     Repuesto,
     VersionPresupuesto,
 )
-from services.ms3_presupuestos.persistencia import UnidadDeTrabajo
-from services.ms3_presupuestos.persistencia.errores import ReglaDeDatosViolada
-from services.ms3_presupuestos.persistencia.errores import ConflictoDeDatos
+from services.ms3_presupuestos.adapters.outbound.persistence import UnidadDeTrabajo
+from services.ms3_presupuestos.adapters.outbound.persistence.errores import ReglaDeDatosViolada
+from services.ms3_presupuestos.adapters.outbound.persistence.errores import ConflictoDeDatos
 from services.ms3_presupuestos.services.disponibilidad_repuestos import (
     RepuestosInsuficientesError,
     reservar_repuestos_aprobados,

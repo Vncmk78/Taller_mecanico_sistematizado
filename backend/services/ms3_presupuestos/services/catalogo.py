@@ -25,18 +25,18 @@ from uuid import uuid4
 
 from sqlalchemy import exists, select
 
-from services.ms3_presupuestos.models import (
+from services.ms3_presupuestos.adapters.outbound.persistence.models import (
     HistorialProveedorRepuesto,
     HistorialUmbral,
     MovimientoInventario,
     Proveedor,
     Repuesto,
 )
-from services.ms3_presupuestos.persistencia import ConflictoDeDatos, UnidadDeTrabajo
+from services.ms3_presupuestos.adapters.outbound.persistence import ConflictoDeDatos, UnidadDeTrabajo
 from services.ms3_presupuestos.services.inventario import umbral_efectivo,esta_bajo_umbral
 from services.ms3_presupuestos.services.avisos import registrar_alerta
-from services.ms3_presupuestos.persistencia.repositorios import FiltroRepuestos, OrdenRepuestos
-from services.ms3_presupuestos.schemas.catalogo import (
+from services.ms3_presupuestos.adapters.outbound.persistence.repositorios import FiltroRepuestos, OrdenRepuestos
+from services.ms3_presupuestos.adapters.inbound.http.schemas.catalogo import (
     ProveedorActualizar,
     ProveedorDetalle,
     ProveedorSalida,

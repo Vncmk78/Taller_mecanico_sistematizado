@@ -15,18 +15,18 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from services.ms3_presupuestos import datos_prueba as datos
-from services.ms3_presupuestos.config import settings
-from services.ms3_presupuestos.db import get_db
+from services.ms3_presupuestos.infrastructure.config import settings
+from services.ms3_presupuestos.infrastructure.database import get_db
 from services.ms3_presupuestos.main import app
-from services.ms3_presupuestos.models import (
+from services.ms3_presupuestos.adapters.outbound.persistence.models import (
     HistorialUmbral,
     ItemPresupuesto,
     MovimientoInventario,
     ParametroInventario,
     Repuesto,
 )
-from services.ms3_presupuestos.persistencia import ConflictoDeDatos, UnidadDeTrabajo
-from services.ms3_presupuestos.schemas.inventario import MovimientoCrear
+from services.ms3_presupuestos.adapters.outbound.persistence import ConflictoDeDatos, UnidadDeTrabajo
+from services.ms3_presupuestos.adapters.inbound.http.schemas.inventario import MovimientoCrear
 from services.ms3_presupuestos.services import inventario as casos
 from services.ms3_presupuestos.services import presupuestos as casos_presupuestos
 from services.ms3_presupuestos.tests import fabricas

@@ -1,7 +1,7 @@
 """Referencia local al cierre confirmado por MS2 para proteger el inventario."""
 from sqlalchemy.orm import Mapped, mapped_column
 
-from services.ms3_presupuestos.db import Base
+from services.ms3_presupuestos.infrastructure.database import Base
 
 
 class OrdenCancelada(Base):

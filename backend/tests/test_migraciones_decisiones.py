@@ -10,7 +10,7 @@ from alembic.operations import Operations
 from alembic.script import ScriptDirectory
 
 from services.ms2_taller.adapters.outbound.persistence.models import Base as BaseMS2
-from services.ms3_presupuestos.models import Base as BaseMS3
+from services.ms3_presupuestos.adapters.outbound.persistence.models import Base as BaseMS3
 
 
 @pytest.mark.parametrize("servicio,archivo,base,columna,restriccion,revision,anterior", [

@@ -26,19 +26,19 @@ from decimal import Decimal
 
 from sqlalchemy import func, select
 
-from services.ms3_presupuestos.models import (
+from services.ms3_presupuestos.adapters.outbound.persistence.models import (
     DecisionPresupuesto,
     ItemPresupuesto,
     Presupuesto,
     VersionPresupuesto,
 )
-from services.ms3_presupuestos.persistencia import (
+from services.ms3_presupuestos.adapters.outbound.persistence import (
     ConflictoDeDatos,
     RecursoNoEncontrado,
     ReglaDeDatosViolada,
     UnidadDeTrabajo,
 )
-from services.ms3_presupuestos.schemas.presupuesto import (
+from services.ms3_presupuestos.adapters.inbound.http.schemas.presupuesto import (
     DecisionSalida,
     ItemEntrada,
     ItemSalida,

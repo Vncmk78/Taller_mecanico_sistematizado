@@ -20,29 +20,30 @@ contra las mismas unidades).
 """
 from __future__ import annotations
 
-import math
+from services.ms3_presupuestos.domain.rules.disponibilidad import evaluar_existencia, unidades
+from services.ms3_presupuestos.application.use_cases.inventario.consultar_disponibilidad import (
+    RepuestosInexistentes, consultar_disponibilidad,
+)
+from services.ms3_presupuestos.adapters.outbound.persistence.inventario_sql import (
+    Bloqueo, ConsultaInventarioSQL, existencia_de,
+)
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from decimal import Decimal
 
 from sqlalchemy import func, select
 
-from services.ms3_presupuestos.models import MovimientoInventario, Repuesto, VersionPresupuesto
-from services.ms3_presupuestos.persistencia import (
+from services.ms3_presupuestos.adapters.outbound.persistence.models import MovimientoInventario, Repuesto, VersionPresupuesto
+from services.ms3_presupuestos.adapters.outbound.persistence import (
     ConflictoDeDatos,
     RecursoNoEncontrado,
     UnidadDeTrabajo,
 )
-from services.ms3_presupuestos.schemas.inventario import (
+from services.ms3_presupuestos.adapters.inbound.http.schemas.inventario import (
     DisponibilidadRepuesto,
     ItemRequerido,
     ResultadoDisponibilidad,
 )
-
-
-# Repuestos bloqueados (FOR UPDATE) y lo comprometido por orden para ellos:
-# ({repuesto_id: Repuesto}, {repuesto_id: {orden_id: reservado}}).
-Bloqueo = tuple[dict[int, Repuesto], dict[int, dict[int, int]]]
 
 
 def bloquear_y_leer_compromisos(uow: UnidadDeTrabajo, repuesto_ids: Iterable[int]) -> Bloqueo:
@@ -55,11 +56,6 @@ def bloquear_y_leer_compromisos(uow: UnidadDeTrabajo, repuesto_ids: Iterable[int
     """
     ids = list(repuesto_ids)
     return uow.repuestos.bloquear_varios(ids), uow.movimientos.comprometido_por_ordenes(ids)
-
-
-def unidades(cantidad: Decimal | int) -> int:
-    """Cantidad presupuestada → unidades enteras de stock (redondeo hacia arriba)."""
-    return math.ceil(Decimal(cantidad))
 
 
 def requeridos_de_items(items: Iterable[ItemRequerido]) -> dict[int, int]:
@@ -85,16 +81,8 @@ def evaluar_repuesto(
 ) -> DisponibilidadRepuesto:
     if compromisos is None:
         compromisos = uow.movimientos.comprometido_por_orden(repuesto.repuesto_id)
-    propio = compromisos.get(orden_id, 0) if orden_id is not None else 0
-    de_otras = sum(compromisos.values()) - propio
-    disponible = repuesto.stock - de_otras
-    return DisponibilidadRepuesto(
-        repuesto_id=repuesto.repuesto_id, nombre=repuesto.nombre,
-        proveedor_nombre=repuesto.proveedor.nombre, requerido=requerido,
-        stock=repuesto.stock, reservado_para_orden=propio,
-        comprometido_otras_ordenes=de_otras, disponible=disponible,
-        alcanza=requerido <= disponible, faltan=max(0, requerido - disponible),
-    )
+    resultado = evaluar_existencia(existencia_de(repuesto), requerido, orden_id, compromisos)
+    return DisponibilidadRepuesto.model_validate(resultado, from_attributes=True)
 
 
 def evaluar(
@@ -110,24 +98,11 @@ def evaluar(
     `bloqueo`: resultado de `bloquear_y_leer_compromisos` de esta transacción;
     si se entrega, no se vuelven a leer los repuestos ni lo comprometido.
     """
-    if bloqueo is not None:
-        repuestos = bloqueo[0]
-    elif bloquear:
-        repuestos = uow.repuestos.bloquear_varios(requeridos)
-    else:
-        repuestos = {
-            r.repuesto_id: r for r in uow.sesion.scalars(
-                select(Repuesto).where(Repuesto.repuesto_id.in_(list(requeridos))))
-        }
-    inexistentes = sorted(set(requeridos) - set(repuestos))
-    if inexistentes:
-        raise RecursoNoEncontrado(
-            "No existen los repuestos: " + ", ".join(str(i) for i in inexistentes))
-    # Una sola consulta para lo comprometido de todos los repuestos.
-    compromisos = (bloqueo[1] if bloqueo is not None
-                   else uow.movimientos.comprometido_por_ordenes(requeridos))
-    detalle = [evaluar_repuesto(uow, repuestos[rid], cantidad, orden_id, compromisos.get(rid, {}))
-               for rid, cantidad in sorted(requeridos.items())]
+    try:
+        resultado = consultar_disponibilidad(ConsultaInventarioSQL(uow, bloquear, bloqueo), requeridos, orden_id)
+    except RepuestosInexistentes as exc:
+        raise RecursoNoEncontrado(str(exc)) from exc
+    detalle = [DisponibilidadRepuesto.model_validate(fila, from_attributes=True) for fila in resultado]
     return ResultadoDisponibilidad(
         orden_id=orden_id, disponible=all(d.alcanza for d in detalle), repuestos=detalle)
 

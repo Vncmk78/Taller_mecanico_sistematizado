@@ -41,10 +41,10 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from services.ms3_presupuestos.db import Base
+from services.ms3_presupuestos.infrastructure.database import Base
 
 if TYPE_CHECKING:
-    from services.ms3_presupuestos.models.proveedor import Repuesto
+    from services.ms3_presupuestos.adapters.outbound.persistence.models.proveedor import Repuesto
 
 TIPOS_MOVIMIENTO = ("compromiso", "consumo", "liberacion", "ajuste", "ingreso")
 # Tipos que siempre pertenecen a una orden de trabajo.
@@ -192,7 +192,7 @@ def _proveedor_del_ingreso(_mapper, connection, movimiento: MovimientoInventario
     """Un ingreso sin proveedor explícito lo recibe del proveedor actual del repuesto."""
     if movimiento.tipo != "ingreso" or movimiento.proveedor_id is not None:
         return
-    from services.ms3_presupuestos.models.proveedor import Repuesto
+    from services.ms3_presupuestos.adapters.outbound.persistence.models.proveedor import Repuesto
 
     repuesto_id = movimiento.repuesto_id or (movimiento.repuesto and movimiento.repuesto.repuesto_id)
     movimiento.proveedor_id = connection.scalar(

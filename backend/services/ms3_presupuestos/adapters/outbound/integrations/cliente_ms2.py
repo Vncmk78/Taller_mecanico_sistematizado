@@ -20,7 +20,7 @@ from typing import Protocol
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
-from services.ms3_presupuestos.config import settings
+from services.ms3_presupuestos.infrastructure.config import settings
 from shared.auth import NombreRol, PrincipalAutenticado
 from shared.correlacion import cabeceras_correlacion
 from shared.traza_cancelacion import TrazaLlamada, propagar_traza

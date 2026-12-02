@@ -20,7 +20,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from services.ms3_presupuestos.models import MovimientoInventario, Presupuesto
+from services.ms3_presupuestos.adapters.outbound.persistence.models import MovimientoInventario, Presupuesto
 from services.ms3_presupuestos.semilla_integracion import verificar_existencias
 from services.ms3_presupuestos.tests import fabricas
 from services.ms3_presupuestos.tests.test_operaciones_presupuesto import (  # noqa: F401

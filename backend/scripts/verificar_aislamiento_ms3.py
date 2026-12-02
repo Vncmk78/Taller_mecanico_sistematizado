@@ -22,8 +22,8 @@ from dotenv import dotenv_values
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from services.ms3_presupuestos import aislamiento  # noqa: E402
-from services.ms3_presupuestos import models  # noqa: E402,F401
-from services.ms3_presupuestos.db import Base, engine  # noqa: E402
+from services.ms3_presupuestos.adapters.outbound.persistence import models
+from services.ms3_presupuestos.infrastructure.database import Base, engine  # noqa: E402
 
 
 def _urls_de_otros_servicios() -> dict[str, str]:

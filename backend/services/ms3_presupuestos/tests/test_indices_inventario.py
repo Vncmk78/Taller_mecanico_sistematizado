@@ -11,9 +11,9 @@ import pytest
 from sqlalchemy import Select, func, insert, select, text
 from sqlalchemy.orm import Session
 
-from services.ms3_presupuestos.models import MovimientoInventario
-from services.ms3_presupuestos.persistencia import UnidadDeTrabajo
-from services.ms3_presupuestos.persistencia.repositorios import RepositorioMovimientos
+from services.ms3_presupuestos.adapters.outbound.persistence.models import MovimientoInventario
+from services.ms3_presupuestos.adapters.outbound.persistence import UnidadDeTrabajo
+from services.ms3_presupuestos.adapters.outbound.persistence.repositorios import RepositorioMovimientos
 
 M = MovimientoInventario
 

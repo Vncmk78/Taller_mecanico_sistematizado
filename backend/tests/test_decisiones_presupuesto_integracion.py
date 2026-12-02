@@ -35,10 +35,10 @@ from services.ms2_taller.adapters.outbound.persistence.models.estado_orden impor
 )
 from services.ms2_taller.adapters.outbound.persistence import historial_ordenes
 from services.ms2_taller.services import publicador_eventos
-from services.ms3_presupuestos.config import settings as settings_ms3
-from services.ms3_presupuestos.db import get_db as get_db_ms3
+from services.ms3_presupuestos.infrastructure.config import settings as settings_ms3
+from services.ms3_presupuestos.infrastructure.database import get_db as get_db_ms3
 from services.ms3_presupuestos.main import app as app_ms3
-from services.ms3_presupuestos.models import (
+from services.ms3_presupuestos.adapters.outbound.persistence.models import (
     Base as BaseMS3, DecisionPresupuesto, ItemPresupuesto, OrdenCancelada, Presupuesto, Proveedor,
     Repuesto, VersionPresupuesto,
 )

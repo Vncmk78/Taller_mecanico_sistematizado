@@ -12,8 +12,8 @@ from alembic import context
 
 # El engine y la Base propios de MS3. Importar el paquete de modelos registra
 # todas las tablas del servicio en Base.metadata para que Alembic las vea.
-from services.ms3_presupuestos.db import Base, engine
-from services.ms3_presupuestos import models  # noqa: F401  (registra los modelos)
+from services.ms3_presupuestos.infrastructure.database import Base, engine
+from services.ms3_presupuestos.adapters.outbound.persistence import models
 
 config = context.config
 

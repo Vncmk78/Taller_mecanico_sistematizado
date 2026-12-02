@@ -50,10 +50,10 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from services.ms3_presupuestos.db import Base
+from services.ms3_presupuestos.infrastructure.database import Base
 
 if TYPE_CHECKING:
-    from services.ms3_presupuestos.models.proveedor import Repuesto
+    from services.ms3_presupuestos.adapters.outbound.persistence.models.proveedor import Repuesto
 
 
 class Presupuesto(Base):

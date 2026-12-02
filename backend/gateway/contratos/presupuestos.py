@@ -1,6 +1,6 @@
 """Copias de los contratos HTTP de MS3 para presupuestos.
 
-Copia fiel de `services/ms3_presupuestos/schemas/presupuesto.py` (la Gateway no
+Copia fiel de `services/ms3_presupuestos/adapters/inbound/http/schemas/presupuesto.py` (la Gateway no
 importa código de los microservicios); `tests/test_gateway_openapi.py` compara
 campos y obligatoriedad con los reales. Los contratos de coordinación MS2–MS3
 vienen de `shared.contratos_decisiones`, igual que en MS3.

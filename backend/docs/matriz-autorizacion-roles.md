@@ -31,7 +31,7 @@ autorización ocurre en el microservicio que atiende la ruta.
 | `backend/shared/auth.py` → `NombreRol` | `cliente`, `mecanico`, `administrador`. No existe `role` en singular |
 | `services/ms2_taller/services/ordenes.py` → `_filtro_visibilidad` | La visibilidad de órdenes por rol, con soporte multirol |
 | `services/ms2_taller/infrastructure/dependencies.py` → `resolver_cliente_actual` | El guard de vehículos: exige rol Cliente y perfil local |
-| `services/ms3_presupuestos/dependencies.py` → `requerir_roles` | Guard de "al menos uno de estos roles"; lo usa `routers/presupuestos.py` (Mecánico o Administrador) |
+| `services/ms3_presupuestos/infrastructure/dependencies.py` → `requerir_roles` | Guard de "al menos uno de estos roles"; lo usa `routers/presupuestos.py` (Mecánico o Administrador) |
 | `services/ms4_evidencias/dependencies.py` → `obtener_principal_actual` / `obtener_token_bearer` | Validan el token en MS4; el segundo reenvía el JWT a MS2 para validar la orden (§4.5) |
 | [`modelo-evidencias.md`](modelo-evidencias.md) §Reglas de visibilidad | La visibilidad de evidencias por rol, en detalle |
 | [`maquina-estados-ordenes.md`](maquina-estados-ordenes.md) | Los ocho estados y sus transiciones |
@@ -217,11 +217,11 @@ Detalles que condicionan la matriz:
 | Ingreso y ajuste de stock (`POST /inventario/movimientos`) | ❌ 403 | ❌ 403 | ✅ |
 | Cambiar el umbral general (`PUT /inventario/umbral-general`) | ❌ 403 | ❌ 403 | ✅ |
 
-- Guards en `services/ms3_presupuestos/routers/presupuestos.py` (`requerir_roles`).
+- Guards en `services/ms3_presupuestos/adapters/inbound/http/rutas_presupuestos.py` (`requerir_roles`).
 - **Propiedad del cliente:** MS3 no conoce al dueño del vehículo (§8). Llama a
   `GET {MS3_MS2_URL}/ordenes/{orden_id}` con el JWT del cliente: si MS2 no se la
   muestra, MS3 responde `404` (sin revelar si el presupuesto existe); si MS2 no
-  responde, `503`. Implementación: `services/ms3_presupuestos/integracion_ms2.py`.
+  responde, `503`. Implementación: `services/ms3_presupuestos/adapters/outbound/integrations/cliente_ms2.py`.
 - El cliente no ve versiones en borrador: para él no existen (`404`).
 - Al crear un presupuesto, MS3 valida en MS2 existencia y asignación con el JWT
   original. Un Cliente+Mecánico propietario sigue necesitando la asignación;

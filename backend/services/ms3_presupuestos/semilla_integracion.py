@@ -26,10 +26,10 @@ from sqlalchemy.orm import Session
 
 from services.ms3_presupuestos import datos_integracion as integ
 from services.ms3_presupuestos import datos_prueba
-from services.ms3_presupuestos.models import MovimientoInventario, Repuesto
-from services.ms3_presupuestos.persistencia import UnidadDeTrabajo
-from services.ms3_presupuestos.schemas.catalogo import RepuestoCrear
-from services.ms3_presupuestos.schemas.inventario import MovimientoCrear
+from services.ms3_presupuestos.adapters.outbound.persistence.models import MovimientoInventario, Repuesto
+from services.ms3_presupuestos.adapters.outbound.persistence import UnidadDeTrabajo
+from services.ms3_presupuestos.adapters.inbound.http.schemas.catalogo import RepuestoCrear
+from services.ms3_presupuestos.adapters.inbound.http.schemas.inventario import MovimientoCrear
 from services.ms3_presupuestos.services import catalogo, inventario
 
 TIPOS_ADMINISTRADOR = {"ingreso", "ajuste"}

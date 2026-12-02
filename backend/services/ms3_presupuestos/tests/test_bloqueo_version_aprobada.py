@@ -18,7 +18,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
-from services.ms3_presupuestos.models import ItemPresupuesto, Presupuesto, VersionPresupuesto
+from services.ms3_presupuestos.adapters.outbound.persistence.models import ItemPresupuesto, Presupuesto, VersionPresupuesto
 from services.ms3_presupuestos.tests import fabricas
 from services.ms3_presupuestos.tests.test_operaciones_presupuesto import (  # noqa: F401
     ADMIN,

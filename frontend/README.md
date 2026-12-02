@@ -472,3 +472,10 @@ frontend/
 ├── vite.config.ts       # Alias @ → src, plugin Tailwind
 └── tsconfig.app.json    # Alias @/*
 ```
+
+
+## Capas del código
+
+`src/domain` define entidades y puertos. `src/application` contiene la consulta de órdenes por portal. `src/infrastructure/composicion.ts` conecta los doce puertos con los adaptadores HTTP de `src/infrastructure/api`. Las pantallas y hooks viven en `src/presentation` y las pruebas se ubican junto al código que verifican.
+
+La [guía de defensa](../docs/GUIA_DEFENSA.md) enlaza las pantallas y sus rutas en el backend.

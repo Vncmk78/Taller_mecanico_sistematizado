@@ -113,3 +113,8 @@ repositorio; los estudios y evidencias que la mencionan son registros histórico
 | App móvil | _(completar)_ | _(completar)_ |
 
 > Completar esta tabla antes de entregar el proyecto.
+
+## Refactorización
+
+- [Guía de defensa](GUIA_DEFENSA.md)
+- [Correspondencia de archivos](MAPA_REFACTORIZACION.md)

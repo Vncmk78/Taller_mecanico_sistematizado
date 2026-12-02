@@ -18,13 +18,14 @@ Web / Móvil ──► API Gateway (:8000) ──► MS1 Auth/Usuarios  (:8001)
 gateway/
 ├── main.py          Crea la app, configura CORS, middleware y handlers
 ├── config.py        Variables de entorno (prefijo GATEWAY_)
-├── rutas.py         Catálogo de los 4 microservicios y tabla prefijo -> microservicio
+├── proxy/cliente_http.py Cliente HTTPX compartido
+├── proxy/rutas.py         Catálogo de los 4 microservicios y tabla prefijo -> microservicio
 ├── esquemas.py      Modelos Pydantic del formato común (errores)
 ├── errores.py       Formato común de errores + middleware del 500 (dentro de CORS)
 ├── middleware.py    Cabecera X-Request-ID en cada petición
-├── openapi.py       Reescribe el Swagger con los contratos reales de MS1, MS2 y MS4
-├── openapi_ms3.py   Documentación de MS3 (presupuestos, repuestos, proveedores, inventario)
-├── openapi_ejemplos.py Ejemplos reales, respuestas comunes y X-Request-ID
+├── documentation/openapi.py       Reescribe el Swagger con los contratos reales de MS1, MS2 y MS4
+├── documentation/openapi_ms3.py   Documentación de MS3 (presupuestos, repuestos, proveedores, inventario)
+├── documentation/openapi_ejemplos.py Ejemplos reales, respuestas comunes y X-Request-ID
 ├── contratos/       Copias de los contratos HTTP de MS1..MS4 (para documentar)
 └── routers/
     ├── health.py    GET /  y  GET /api/health (endpoints propios de la Gateway)

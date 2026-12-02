@@ -272,7 +272,7 @@ def test_no_se_edita_un_presupuesto_aprobado(presupuesto_aprobado, uow):
 
 ### Patrón de persistencia de MS3 (sesión, repositorio y transacciones)
 
-`services/ms3_presupuestos/persistencia/`:
+`services/ms3_presupuestos/adapters/outbound/persistence/`:
 
 - `repositorios.py`: un repositorio por agregado (proveedores, repuestos,
   movimientos, parámetros, presupuestos). Consultan y agregan, **nunca hacen commit**.

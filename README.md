@@ -80,3 +80,10 @@ Ver [`frontend/README.md`](frontend/README.md#c%C3%B3mo-ejecutar-el-proyecto-loc
 
 Para el backend, ver [`backend/README.md`](backend/README.md). Los comandos npm
 se ejecutan desde `frontend/`; ya no existe un paquete Node en la raíz.
+
+
+## Código y recorridos
+
+- [Guía de defensa](docs/GUIA_DEFENSA.md)
+- [Frontend](frontend/README.md) y [Gateway](backend/gateway/README.md)
+- [MS1](backend/services/ms1_auth/README.md), [MS2](backend/services/ms2_taller/README.md), [MS3](backend/services/ms3_presupuestos/README.md) y [MS4](backend/services/ms4_evidencias/README.md)

@@ -479,3 +479,5 @@ frontend/
 `src/domain` define entidades y puertos. `src/application` contiene la consulta de órdenes por portal. `src/infrastructure/composicion.ts` conecta los doce puertos con los adaptadores HTTP de `src/infrastructure/api`. Las pantallas y hooks viven en `src/presentation` y las pruebas se ubican junto al código que verifican.
 
 La [guía de defensa](../docs/GUIA_DEFENSA.md) enlaza las pantallas y sus rutas en el backend.
+
+Los [casos de uso web](src/application/use_cases) coordinan el alcance de órdenes por portal, la carga de versiones del presupuesto y la revalidación de orden, historial y stock. Los hooks mantienen el estado de la vista y descartan resultados cuando cambia la consulta activa.

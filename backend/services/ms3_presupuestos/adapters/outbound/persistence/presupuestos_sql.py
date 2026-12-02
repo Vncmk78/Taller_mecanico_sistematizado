@@ -6,14 +6,20 @@ from sqlalchemy import func, select
 
 from services.ms3_presupuestos.application.ports.envio_presupuesto import VersionParaEnviar
 from services.ms3_presupuestos.application.ports.decision_guardada import DecisionGuardada
-from services.ms3_presupuestos.domain.rules.disponibilidad import unidades_pendientes
+from services.ms3_presupuestos.application.use_cases.inventario.consultar_disponibilidad import (
+    consultar_disponibilidad, pendientes_de_partidas,
+)
 
 from services.ms3_presupuestos.adapters.outbound.persistence import UnidadDeTrabajo, RecursoNoEncontrado
 from services.ms3_presupuestos.adapters.outbound.persistence.models import (
     DecisionPresupuesto, Presupuesto, VersionPresupuesto,
 )
 from services.ms3_presupuestos.domain.rules.decision_presupuesto import RepuestoFaltante, VersionEnDecision
-from services.ms3_presupuestos.services import disponibilidad, reservas
+from services.ms3_presupuestos.adapters.outbound.persistence.inventario_sql import (
+    Bloqueo, ConsultaInventarioSQL, bloquear_y_leer_compromisos, consumido_por_orden,
+)
+from services.ms3_presupuestos.adapters.outbound.persistence.presupuesto_vigente_sql import partidas_de_version
+from services.ms3_presupuestos.services import reservas
 from services.ms3_presupuestos.services.avisos import registrar_hecho
 from services.ms3_presupuestos.services.cancelaciones import exigir_orden_no_cancelada
 
@@ -47,7 +53,7 @@ class RegistroDecisionSQL:
 
     def bloquear_y_consultar_faltantes(self, pendientes: dict[int, int]) -> list[RepuestoFaltante]:
         self._bloqueo_stock = (
-            disponibilidad.bloquear_y_leer_compromisos(self.uow, pendientes) if pendientes else None
+            bloquear_y_leer_compromisos(self.uow, pendientes) if pendientes else None
         )
         return _repuestos_faltantes(self.uow, self.version, pendientes, bloqueo=self._bloqueo_stock)
 
@@ -120,17 +126,17 @@ def version_de(presupuesto: Presupuesto, numero: int) -> VersionPresupuesto:
 
 def _pendientes(uow: UnidadDeTrabajo, version: VersionPresupuesto) -> dict[int, int]:
     """Unidades de cada repuesto que la orden todavía tiene que usar con esta versión."""
-    consumido = disponibilidad.consumido_por_orden(uow, version.presupuesto.orden_id)
-    return unidades_pendientes(disponibilidad.requeridos_de_version(version), consumido)
+    consumido = consumido_por_orden(uow, version.presupuesto.orden_id)
+    return pendientes_de_partidas(partidas_de_version(version), consumido)
 
 
 def _repuestos_faltantes(
     uow: UnidadDeTrabajo, version: VersionPresupuesto, pendientes: dict[int, int] | None = None,
-    *, bloqueo: disponibilidad.Bloqueo | None = None,
+    *, bloqueo: Bloqueo | None = None,
 ) -> list[RepuestoFaltante]:
     """Repuestos de la versión cuya disponibilidad no cubre lo que falta usar.
 
-    Usa la validación de disponibilidad (services/disponibilidad.py): para la
+    El caso de uso calcula la disponibilidad: para la
     orden cuenta su propia reserva, pero no lo comprometido por OTRAS órdenes
     (§4.6). Los repuestos quedan bloqueados (FOR UPDATE) hasta el commit de la
     decisión, así dos aprobaciones simultáneas no cuentan las mismas unidades.
@@ -139,12 +145,15 @@ def _repuestos_faltantes(
         pendientes = _pendientes(uow, version)
     if not pendientes:
         return []
-    resultado = disponibilidad.evaluar(
-        uow, pendientes, orden_id=version.presupuesto.orden_id, bloquear=True, bloqueo=bloqueo)
+    resultado = consultar_disponibilidad(
+        ConsultaInventarioSQL(uow, bloquear=True, bloqueo=bloqueo),
+        pendientes,
+        version.presupuesto.orden_id,
+    )
     return [
         RepuestoFaltante(repuesto_id=d.repuesto_id, nombre=d.nombre,
                          requerido=Decimal(d.requerido).quantize(Decimal('0.01')), disponible=d.disponible)
-        for d in resultado.repuestos if not d.alcanza
+        for d in resultado if not d.alcanza
     ]
 
 

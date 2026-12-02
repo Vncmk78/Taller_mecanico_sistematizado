@@ -25,7 +25,12 @@ para avisar una sola vez mientras persista (el envío lo hará MS1).
 """
 from __future__ import annotations
 
-from services.ms3_presupuestos.adapters.outbound.persistence.inventario_sql import RegistroMovimientosSQL
+from services.ms3_presupuestos.adapters.inbound.http.presentar_inventario import presentar_alertas, presentar_stock
+from services.ms3_presupuestos.adapters.outbound.persistence.inventario_sql import (
+    ConsultaStockSQL, RegistroMovimientosSQL,
+)
+from services.ms3_presupuestos.application.use_cases.inventario.consultar_alertas import consultar_alertas
+from services.ms3_presupuestos.application.use_cases.inventario.consultar_stock import consultar_stock
 from services.ms3_presupuestos.adapters.outbound.persistence.umbral_inventario_sql import (
     RegistroUmbralSQL, consultar_historial,
 )
@@ -42,13 +47,11 @@ from services.ms3_presupuestos.adapters.outbound.persistence import (
     ConflictoDeDatos,
     UnidadDeTrabajo,
 )
-from services.ms3_presupuestos.adapters.outbound.persistence.repositorios import FiltroRepuestos
 from services.ms3_presupuestos.adapters.inbound.http.schemas.inventario import (
     AlertaRepuesto,
     AlertaStock,
     CambioUmbral,
     FaltanteStock,
-    CompromisoOrden,
     MovimientoCrear,
     MovimientoSalida,
     ResultadoMovimiento,
@@ -74,42 +77,17 @@ class StockInsuficiente(ConflictoDeDatos):
 # ------------------------------------------------------------------ consultas --
 
 
-def umbral_general(uow: UnidadDeTrabajo) -> int | None:
-    vigente = uow.parametros.vigente()
-    return vigente.umbral_general if vigente else None
-
-
 def umbral_efectivo(repuesto: Repuesto, general: int | None) -> int | None:
     return resolver_umbral(repuesto.umbral_particular, general)
 
 
 def estado_stock(uow: UnidadDeTrabajo, repuesto: Repuesto, general: int | None = None) -> StockSalida:
-    if general is None:
-        general = umbral_general(uow)
-    compromisos = uow.movimientos.comprometido_por_orden(repuesto.repuesto_id)
-    comprometido = sum(compromisos.values())
-    efectivo = umbral_efectivo(repuesto, general)
-    return StockSalida(
-        repuesto_id=repuesto.repuesto_id, nombre=repuesto.nombre,
-        proveedor_nombre=repuesto.proveedor.nombre, stock=repuesto.stock,
-        comprometido=comprometido, disponible=repuesto.stock - comprometido,
-        umbral_efectivo=efectivo, bajo_umbral=esta_bajo_umbral(repuesto.stock, efectivo),
-        compromisos=[CompromisoOrden(orden_id=o, comprometido=c) for o, c in sorted(compromisos.items())],
-    )
+    return presentar_stock(consultar_stock(ConsultaStockSQL(uow, repuesto), repuesto.repuesto_id, general))
 
 
 def alertas(uow: UnidadDeTrabajo) -> tuple[int | None, list[AlertaRepuesto]]:
-    general = umbral_general(uow)
-    bajo = uow.repuestos.buscar(
-        FiltroRepuestos(solo_bajo_umbral=True, umbral_general=general), limite=200)
-    lista = []
-    for r in bajo:
-        efectivo = umbral_efectivo(r, general)
-        lista.append(AlertaRepuesto(repuesto_id=r.repuesto_id, nombre=r.nombre,
-                                    proveedor_nombre=r.proveedor.nombre, stock=r.stock,
-                                    umbral_efectivo=efectivo, faltan=efectivo - r.stock))
-    lista.sort(key=lambda a: (-a.faltan, a.nombre.lower()))
-    return general, lista
+    general, resultado = consultar_alertas(ConsultaStockSQL(uow))
+    return general, presentar_alertas(general, resultado).alertas
 
 
 # -------------------------------------------------------------- movimientos --

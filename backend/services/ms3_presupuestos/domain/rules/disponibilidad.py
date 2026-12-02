@@ -53,7 +53,8 @@ def cantidades_por_repuesto(partidas: Iterable[tuple[int, Decimal]]) -> dict[int
     return dict(cantidades)
 
 
-def unidades_pendientes(
-    requeridos: Mapping[int, int], consumido: Mapping[int, int],
-) -> dict[int, int]:
-    return {rid: max(0, requerido - consumido.get(rid, 0)) for rid, requerido in requeridos.items()}
+def acumular_requeridos(partidas: Iterable[tuple[int, int]]) -> dict[int, int]:
+    cantidades: dict[int, int] = defaultdict(int)
+    for repuesto_id, cantidad in partidas:
+        cantidades[repuesto_id] += cantidad
+    return dict(cantidades)

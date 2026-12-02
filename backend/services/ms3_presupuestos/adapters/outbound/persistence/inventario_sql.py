@@ -4,6 +4,8 @@ from sqlalchemy import func, select
 
 from services.ms3_presupuestos.adapters.outbound.persistence import UnidadDeTrabajo
 from services.ms3_presupuestos.adapters.outbound.persistence.models import MovimientoInventario, Repuesto
+from services.ms3_presupuestos.adapters.outbound.persistence.repositorios import FiltroRepuestos
+from services.ms3_presupuestos.application.ports.repositorio_inventario import ExistenciaConUmbral
 from services.ms3_presupuestos.domain.rules.disponibilidad import Existencia
 
 from services.ms3_presupuestos.application.ports.catalogo import FichaRepuesto
@@ -16,6 +18,42 @@ Bloqueo = tuple[dict[int, Repuesto], dict[int, dict[int, int]]]
 
 def existencia_de(repuesto: Repuesto) -> Existencia:
     return Existencia(repuesto.repuesto_id, repuesto.nombre, repuesto.proveedor.nombre, repuesto.stock)
+
+
+def bloquear_y_leer_compromisos(uow: UnidadDeTrabajo, ids: Collection[int]) -> Bloqueo:
+    """Reutiliza la lectura bloqueada al evaluar y reservar en la misma transacción."""
+    return uow.repuestos.bloquear_varios(ids), uow.movimientos.comprometido_por_ordenes(ids)
+
+
+def leer_umbral_general(uow: UnidadDeTrabajo) -> int | None:
+    vigente = uow.parametros.vigente()
+    return vigente.umbral_general if vigente is not None else None
+
+
+def _existencia_con_umbral(repuesto: Repuesto) -> ExistenciaConUmbral:
+    return ExistenciaConUmbral(existencia_de(repuesto), repuesto.umbral_particular)
+
+
+class ConsultaStockSQL:
+    def __init__(self, uow: UnidadDeTrabajo, repuesto: Repuesto | None = None):
+        self.uow = uow
+        self.repuesto = repuesto
+
+    def leer_repuesto(self, repuesto_id: int) -> ExistenciaConUmbral:
+        repuesto = self.repuesto
+        if repuesto is None or repuesto.repuesto_id != repuesto_id:
+            repuesto = self.uow.repuestos.obtener_o_error(repuesto_id)
+        return _existencia_con_umbral(repuesto)
+
+    def compromisos_del_repuesto(self, repuesto_id: int) -> dict[int, int]:
+        return self.uow.movimientos.comprometido_por_orden(repuesto_id)
+
+    def umbral_general(self) -> int | None:
+        return leer_umbral_general(self.uow)
+
+    def bajo_umbral(self, general: int | None, limite: int) -> list[ExistenciaConUmbral]:
+        filtro = FiltroRepuestos(solo_bajo_umbral=True, umbral_general=general)
+        return [_existencia_con_umbral(fila) for fila in self.uow.repuestos.buscar(filtro, limite=limite)]
 
 
 class ConsultaInventarioSQL:
@@ -37,6 +75,10 @@ class ConsultaInventarioSQL:
         if self.bloqueo is not None:
             return self.bloqueo[1]
         return self.uow.movimientos.comprometido_por_ordenes(ids)
+
+    def consumido_por_orden(self, orden_id: int) -> dict[int, int]:
+        return consumido_por_orden(self.uow, orden_id)
+
 
 class RegistroMovimientosSQL:
     def __init__(self, uow: UnidadDeTrabajo):

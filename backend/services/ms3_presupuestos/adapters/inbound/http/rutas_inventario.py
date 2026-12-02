@@ -69,7 +69,17 @@ from services.ms3_presupuestos.adapters.inbound.http.schemas.inventario import (
     UmbralGeneralEntrada,
     UmbralGeneralSalida,
 )
-from services.ms3_presupuestos.services import disponibilidad
+from services.ms3_presupuestos.adapters.inbound.http.presentar_inventario import (
+    presentar_alertas, presentar_disponibilidad, presentar_stock,
+)
+from services.ms3_presupuestos.adapters.outbound.persistence.inventario_sql import ConsultaInventarioSQL, ConsultaStockSQL
+from services.ms3_presupuestos.adapters.outbound.persistence.presupuesto_vigente_sql import ConsultaPresupuestoVigenteSQL
+from services.ms3_presupuestos.application.use_cases.inventario.consultar_alertas import consultar_alertas
+from services.ms3_presupuestos.application.use_cases.inventario.consultar_disponibilidad import (
+    DisponibilidadConsultada, consultar_disponibilidad, consultar_disponibilidad_de_orden,
+)
+from services.ms3_presupuestos.application.use_cases.inventario.consultar_stock import consultar_stock
+from services.ms3_presupuestos.domain.rules.disponibilidad import acumular_requeridos
 from services.ms3_presupuestos.services import inventario as casos
 from services.ms3_presupuestos.services import reservas
 from services.ms3_presupuestos.services.disponibilidad_repuestos import (
@@ -190,15 +200,14 @@ def listar_movimientos(
             responses={**_401, **_403, **_404}, dependencies=[Depends(_personal)])
 def stock(repuesto_id: int = Path(gt=0),
           uow: UnidadDeTrabajo = Depends(obtener_unidad_de_trabajo)) -> StockSalida:
-    return casos.estado_stock(uow, uow.repuestos.obtener_o_error(repuesto_id))
+    return presentar_stock(consultar_stock(ConsultaStockSQL(uow), repuesto_id))
 
 
 @router.get("/alertas", response_model=PaginaAlertas,
             summary="Repuestos con stock bajo su umbral efectivo (los que más faltan primero)",
             responses={**_401, **_403}, dependencies=[Depends(_personal)])
 def alertas(uow: UnidadDeTrabajo = Depends(obtener_unidad_de_trabajo)) -> PaginaAlertas:
-    general, lista = casos.alertas(uow)
-    return PaginaAlertas(umbral_general=general, total=len(lista), alertas=lista)
+    return presentar_alertas(*consultar_alertas(ConsultaStockSQL(uow)))
 
 
 @router.get("/umbral-general", response_model=UmbralGeneralSalida,
@@ -256,8 +265,10 @@ def validar_disponibilidad(
 ) -> ResultadoDisponibilidad:
     if body.orden_id is not None:
         _exigir_orden_asignada_al_mecanico(body.orden_id, token, principal, verificador)
-    return disponibilidad.evaluar(
-        uow, disponibilidad.requeridos_de_items(body.items), orden_id=body.orden_id)
+    requeridos = acumular_requeridos((item.repuesto_id, item.cantidad) for item in body.items)
+    inventario = ConsultaInventarioSQL(uow, False, None)
+    repuestos = consultar_disponibilidad(inventario, requeridos, body.orden_id)
+    return presentar_disponibilidad(DisponibilidadConsultada(body.orden_id, repuestos))
 
 
 @router.get(
@@ -279,7 +290,11 @@ def disponibilidad_de_orden(
     verificador: VerificadorOrdenes = Depends(obtener_verificador_ordenes),
 ) -> ResultadoDisponibilidad:
     _exigir_orden_asignada_al_mecanico(orden_id, token, principal, verificador)
-    return disponibilidad.evaluar_orden(uow, orden_id)
+    inventario = ConsultaInventarioSQL(uow, False, None)
+    resultado = consultar_disponibilidad_de_orden(
+        inventario, ConsultaPresupuestoVigenteSQL(uow), inventario, orden_id,
+    )
+    return presentar_disponibilidad(resultado)
 
 
 _409_STOCK = {status.HTTP_409_CONFLICT: {
@@ -334,7 +349,7 @@ def consumir(
 ) -> ResultadoOperacionOrden:
     _exigir_orden_asignada_al_mecanico(orden_id, token, principal, verificador)
     resultado = reservas.consumir_para_orden(
-        uow, orden_id, disponibilidad.requeridos_de_items(body.items),
+        uow, orden_id, acumular_requeridos((item.repuesto_id, item.cantidad) for item in body.items),
         usuario_id=principal.usuario_id, clave_operacion=body.clave_operacion)
     if resultado.repetido:
         response.status_code = status.HTTP_200_OK

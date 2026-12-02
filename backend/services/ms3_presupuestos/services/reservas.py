@@ -12,7 +12,7 @@ from services.ms3_presupuestos.adapters.outbound.persistence.models import Movim
 from services.ms3_presupuestos.adapters.outbound.persistence.reservas_sql import RegistroReservasSQL
 from services.ms3_presupuestos.application.ports.reservas import Faltante
 from services.ms3_presupuestos.application.use_cases.inventario import reservas as casos
-from services.ms3_presupuestos.services.disponibilidad import Bloqueo
+from services.ms3_presupuestos.adapters.outbound.persistence.inventario_sql import Bloqueo
 from services.ms3_presupuestos.services.inventario import StockInsuficiente
 
 

@@ -6,14 +6,18 @@ from services.ms3_presupuestos.adapters.outbound.persistence import UnidadDeTrab
 from services.ms3_presupuestos.adapters.outbound.persistence.models import MovimientoInventario, OrdenCancelada
 from services.ms3_presupuestos.adapters.outbound.persistence.models import Repuesto
 from services.ms3_presupuestos.application.ports.reservas import MovimientoGuardado, StockRepuesto
-from services.ms3_presupuestos.services import disponibilidad
+from services.ms3_presupuestos.adapters.outbound.persistence.inventario_sql import (
+    Bloqueo, ConsultaInventarioSQL, leer_umbral_general,
+)
+from services.ms3_presupuestos.adapters.outbound.persistence.presupuesto_vigente_sql import ConsultaPresupuestoVigenteSQL
+from services.ms3_presupuestos.application.use_cases.inventario.consultar_disponibilidad import pendientes_de_orden
 from services.ms3_presupuestos.services.avisos import registrar_alerta
 from services.ms3_presupuestos.services.cancelaciones import exigir_orden_no_cancelada
-from services.ms3_presupuestos.services.inventario import esta_bajo_umbral, umbral_efectivo, umbral_general
+from services.ms3_presupuestos.domain.rules.inventario import esta_bajo_umbral, resolver_umbral
 
 
 class RegistroReservasSQL:
-    def __init__(self, uow: UnidadDeTrabajo, bloqueo: disponibilidad.Bloqueo | None = None):
+    def __init__(self, uow: UnidadDeTrabajo, bloqueo: Bloqueo | None = None):
         self.uow = uow
         self.bloqueo = bloqueo
         self.repuestos: dict[int, Repuesto] = {}
@@ -34,7 +38,9 @@ class RegistroReservasSQL:
         return True
 
     def pendientes(self, orden_id: int) -> dict[int, int]:
-        _, pendientes = disponibilidad.pendientes_de_orden(self.uow, orden_id)
+        _, _, pendientes = pendientes_de_orden(
+            ConsultaPresupuestoVigenteSQL(self.uow), ConsultaInventarioSQL(self.uow, False, None), orden_id,
+        )
         return pendientes
 
     def bloquear_repuestos(self, ids: Collection[int]) -> dict[int, StockRepuesto]:
@@ -68,7 +74,7 @@ def _movimiento(registro: MovimientoInventario) -> MovimientoGuardado[Movimiento
 
 def _mover(uow: UnidadDeTrabajo, repuesto: Repuesto, tipo: str, cantidad: int, orden_id: int,
            usuario_id: int, clave: str) -> MovimientoInventario:
-    efectivo=umbral_efectivo(repuesto,umbral_general(uow))
+    efectivo = resolver_umbral(repuesto.umbral_particular, leer_umbral_general(uow))
     estaba_bajo=esta_bajo_umbral(repuesto.stock,efectivo)
     if tipo == "consumo":
         repuesto.stock -= cantidad

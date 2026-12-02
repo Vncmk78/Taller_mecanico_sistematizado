@@ -15,6 +15,7 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from services.ms3_presupuestos import datos_prueba as datos
+from services.ms3_presupuestos.adapters.outbound.persistence import presupuestos_sql
 from services.ms3_presupuestos.infrastructure.config import settings
 from services.ms3_presupuestos.infrastructure.database import get_db
 from services.ms3_presupuestos.main import app
@@ -316,17 +317,17 @@ def test_aprobacion_considera_lo_comprometido_por_otras_ordenes(api: TestClient,
     version = fabricas.nueva_version(db, items=[ItemPresupuesto(
         tipo="repuesto", repuesto=repuesto, descripcion="x", cantidad=Decimal("3"),
         precio_unitario=Decimal("1000"))])
-    faltantes = casos_presupuestos._repuestos_faltantes(UnidadDeTrabajo(db), version)
+    faltantes = presupuestos_sql._repuestos_faltantes(UnidadDeTrabajo(db), version)
     assert [(f.repuesto_id, f.disponible) for f in faltantes] == [(repuesto.repuesto_id, 2)]
 
     # Si la otra orden libera, alcanza.
     _mover(api, repuesto, "liberacion", 2, otra_orden)
-    assert casos_presupuestos._repuestos_faltantes(UnidadDeTrabajo(db), version) == []
+    assert presupuestos_sql._repuestos_faltantes(UnidadDeTrabajo(db), version) == []
 
     # Las reservas de la PROPIA orden sí cuentan como disponibles para ella.
     propia = version.presupuesto.orden_id
     _mover(api, repuesto, "compromiso", 3, propia)
-    assert casos_presupuestos._repuestos_faltantes(UnidadDeTrabajo(db), version) == []
+    assert presupuestos_sql._repuestos_faltantes(UnidadDeTrabajo(db), version) == []
 
 
 # ================================================= concurrencia real (§4.6) ==

@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
 from pydantic import SecretStr
+from services.ms3_presupuestos.adapters.outbound.persistence import presupuestos_sql
 from services.ms3_presupuestos.adapters.outbound.persistence.models import EventoAvisoOutbox, ParametroInventario, Repuesto
 from services.ms3_presupuestos.adapters.outbound.persistence import ConflictoDeDatos
 from services.ms3_presupuestos.adapters.inbound.http.schemas.catalogo import RepuestoActualizar
@@ -147,6 +148,7 @@ def test_error_al_encolar_revierte_envio_del_presupuesto(
             raise SQLAlchemyError("fallo controlado")
 
         p.setattr(presupuestos, "registrar_hecho", fallar)
+        p.setattr(presupuestos_sql, "registrar_hecho", fallar)
         with pytest.raises(SQLAlchemyError):
             presupuestos.enviar_version(uow, presupuesto_id=pid, numero=1)
     assert uow.presupuestos.version(pid, 1).enviado_en is None and eventos(db) == []

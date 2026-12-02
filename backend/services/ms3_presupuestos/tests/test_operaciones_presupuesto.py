@@ -33,6 +33,7 @@ from services.ms3_presupuestos.adapters.outbound.persistence.models import (
     Repuesto,
 )
 from services.ms3_presupuestos.services import presupuestos as casos
+from services.ms3_presupuestos.adapters.outbound.persistence import presupuestos_sql
 from services.ms3_presupuestos.tests import fabricas
 from shared.auth import NombreRol, crear_token_acceso
 from shared.contratos_decisiones import (
@@ -383,7 +384,7 @@ def test_si_falla_despues_de_registrar_la_decision_no_queda_nada(
     def falla(_version):
         raise RuntimeError("falla simulada después del INSERT de la decisión")
 
-    monkeypatch.setattr(casos, "_repuestos_faltantes", falla)
+    monkeypatch.setattr(presupuestos_sql, "_repuestos_faltantes", falla)
     with TestClient(app, raise_server_exceptions=False) as cliente:
         r = cliente.post(_ruta(presupuesto_enviado, accion="decision"), headers=CLIENTE,
                          json={"decision": "aprobado"})

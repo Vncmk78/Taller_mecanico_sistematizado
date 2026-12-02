@@ -19,6 +19,7 @@ presupuesto para que dos peticiones simultáneas no creen dos "versión 3".
 """
 from __future__ import annotations
 
+from services.ms3_presupuestos.application.use_cases.presupuestos.decidir import decidir
 from services.ms3_presupuestos.services.avisos import registrar_hecho
 
 from collections.abc import Iterable, Sequence
@@ -26,6 +27,9 @@ from decimal import Decimal
 
 from sqlalchemy import func, select
 
+from services.ms3_presupuestos.adapters.outbound.persistence.presupuestos_sql import (
+    RegistroDecisionSQL, version_de,
+)
 from services.ms3_presupuestos.adapters.outbound.persistence.models import (
     DecisionPresupuesto,
     ItemPresupuesto,
@@ -283,7 +287,7 @@ def enviar_version(uow: UnidadDeTrabajo, *, presupuesto_id: int, numero: int) ->
     """
     with uow.transaccion():
         presupuesto = uow.presupuestos.obtener_para_actualizar(presupuesto_id)
-        version = _version_de(presupuesto, numero)
+        version = version_de(presupuesto, numero)
         if version.enviada:
             raise ConflictoDeDatos(f"La versión {numero} ya fue enviada")
         _exigir_ultima(presupuesto, version)
@@ -340,64 +344,18 @@ def decidir_version(
       la orden, services/reservas.py) en la misma transacción; sin stock no se
       reserva nada y la orden espera repuestos.
     """
-    with uow.transaccion():
-        presupuesto = uow.presupuestos.obtener_para_actualizar(presupuesto_id)
-        # Las versiones ya vienen con el presupuesto (selectin): pedirla aparte
-        # repetía la lectura de la versión, sus ítems, repuestos y proveedores.
-        version = _version_de(presupuesto, numero)
-        if not version.enviada:
-            raise ConflictoDeDatos(f"La versión {numero} aún no se envía al cliente")
-        if version.decision is not None:
-            raise ConflictoDeDatos(f"La versión {numero} ya tiene una decisión registrada")
-        _exigir_ultima(presupuesto, version)
-
-        uow.bloquear_inventario_de_orden(presupuesto.orden_id)
-        exigir_orden_no_cancelada(uow, presupuesto.orden_id)
-        primera_decision = presupuesto.version_vigente is None
-        if decision == "rechazado" and primera_decision and not confirmar_cancelacion:
-            raise ReglaDeDatosViolada(
-                "Rechazar el presupuesto antes de la primera aprobación cancela el "
-                "servicio; confirme con confirmar_cancelacion=true"
-            )
-
-        # Lo que falta usar se calcula UNA vez y sirve para evaluar y reservar.
-        pendientes = _pendientes(uow, version) if decision == "aprobado" else {}
-        # Los repuestos se bloquean y lo comprometido se lee UNA vez: la
-        # evaluación y la reserva usan el mismo resultado (antes cada una
-        # repetía el FOR UPDATE y la lectura de lo comprometido).
-        bloqueo = (disponibilidad.bloquear_y_leer_compromisos(uow, pendientes)
-                   if pendientes else None)
-        faltantes = (_repuestos_faltantes(uow, version, pendientes, bloqueo=bloqueo)
-                     if decision == "aprobado" else [])
-        reservados: dict[int, int] = {}
-        if decision == "aprobado" and not faltantes:
-            # Regla de reserva: con stock suficiente, las unidades quedan
-            # comprometidas para la orden en esta misma transacción.
-            reservas.ajustar_reserva(
-                uow, presupuesto.orden_id, pendientes, usuario_id=cliente_usuario_id,
-                bloqueo=bloqueo)
-            reservados = {rid: n for rid, n in pendientes.items() if n}
-        registro = DecisionPresupuesto(
-            version=version, cliente_usuario_id=cliente_usuario_id,
-            decision=decision, motivo=motivo or None,
-            repuestos_disponibles=not faltantes if decision == "aprobado" else None,
-        )
-        uow.sesion.add(registro)
-        uow.sesion.flush()
-        # bloqueada_en lo completa el trigger al aprobar: basta releer esa
-        # columna, no la versión con todas sus relaciones.
-        uow.sesion.refresh(version, attribute_names=["bloqueada_en"])
-
-        registrar_hecho(uow,'presupuesto.decidido',presupuesto_id=presupuesto_id,orden_id=presupuesto.orden_id,
-            version=numero,decision_id=registro.decision_id,decision=decision)
-        if decision == "aprobado":
-            efecto = "esperando_repuestos" if faltantes else "en_reparacion"
-        else:
-            efecto = "cancelado" if primera_decision else None
+    registro = RegistroDecisionSQL(uow, presupuesto_id, numero)
+    resultado = decidir(
+        registro, cliente_usuario_id=cliente_usuario_id, decision=decision,
+        motivo=motivo, confirmar_cancelacion=confirmar_cancelacion,
+    )
     return ResultadoOperacion(
-        presupuesto=a_detalle(presupuesto), efecto_en_orden=efecto,
-        repuestos_faltantes=faltantes, repuestos_reservados=reservados,
-        decision_id=registro.decision_id,
+        presupuesto=a_detalle(registro.presupuesto), efecto_en_orden=resultado.efecto,
+        repuestos_faltantes=[
+            RepuestoFaltante.model_validate(faltante, from_attributes=True)
+            for faltante in resultado.faltantes
+        ], repuestos_reservados=resultado.reservados,
+        decision_id=resultado.decision_id,
     )
 
 
@@ -407,46 +365,6 @@ def _exigir_ultima(presupuesto: Presupuesto, version: VersionPresupuesto) -> Non
         raise ConflictoDeDatos(
             f"La versión {version.numero} fue reemplazada por la versión {ultima.numero}"
         )
-
-
-def _version_de(presupuesto: Presupuesto, numero: int) -> VersionPresupuesto:
-    """Versión `numero` entre las ya cargadas; mismo 404 que el repositorio."""
-    for version in presupuesto.versiones:
-        if version.numero == numero:
-            return version
-    raise RecursoNoEncontrado(
-        f"El presupuesto {presupuesto.presupuesto_id} no tiene versión {numero}")
-
-
-def _pendientes(uow: UnidadDeTrabajo, version: VersionPresupuesto) -> dict[int, int]:
-    """Unidades de cada repuesto que la orden todavía tiene que usar con esta versión."""
-    consumido = disponibilidad.consumido_por_orden(uow, version.presupuesto.orden_id)
-    return {rid: max(0, cantidad - consumido.get(rid, 0))
-            for rid, cantidad in disponibilidad.requeridos_de_version(version).items()}
-
-
-def _repuestos_faltantes(
-    uow: UnidadDeTrabajo, version: VersionPresupuesto, pendientes: dict[int, int] | None = None,
-    *, bloqueo: disponibilidad.Bloqueo | None = None,
-) -> list[RepuestoFaltante]:
-    """Repuestos de la versión cuya disponibilidad no cubre lo que falta usar.
-
-    Usa la validación de disponibilidad (services/disponibilidad.py): para la
-    orden cuenta su propia reserva, pero no lo comprometido por OTRAS órdenes
-    (§4.6). Los repuestos quedan bloqueados (FOR UPDATE) hasta el commit de la
-    decisión, así dos aprobaciones simultáneas no cuentan las mismas unidades.
-    """
-    if pendientes is None:
-        pendientes = _pendientes(uow, version)
-    if not pendientes:
-        return []
-    resultado = disponibilidad.evaluar(
-        uow, pendientes, orden_id=version.presupuesto.orden_id, bloquear=True, bloqueo=bloqueo)
-    return [
-        RepuestoFaltante(repuesto_id=d.repuesto_id, nombre=d.nombre,
-                         requerido=_dos_decimales(Decimal(d.requerido)), disponible=d.disponible)
-        for d in resultado.repuestos if not d.alcanza
-    ]
 
 
 # ----------------------------------------------------------------- lectura --

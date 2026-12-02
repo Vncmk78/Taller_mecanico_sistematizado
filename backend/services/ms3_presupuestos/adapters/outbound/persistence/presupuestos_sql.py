@@ -1,0 +1,109 @@
+"""Persistencia y bloqueos de la decisión sobre un presupuesto."""
+from decimal import Decimal
+
+from services.ms3_presupuestos.adapters.outbound.persistence import UnidadDeTrabajo, RecursoNoEncontrado
+from services.ms3_presupuestos.adapters.outbound.persistence.models import (
+    DecisionPresupuesto, Presupuesto, VersionPresupuesto,
+)
+from services.ms3_presupuestos.domain.rules.decision_presupuesto import RepuestoFaltante, VersionEnDecision
+from services.ms3_presupuestos.services import disponibilidad, reservas
+from services.ms3_presupuestos.services.avisos import registrar_hecho
+from services.ms3_presupuestos.services.cancelaciones import exigir_orden_no_cancelada
+
+
+class RegistroDecisionSQL:
+    """Vincula la decisión con las consultas y bloqueos de la transacción vigente."""
+
+    def __init__(self, uow: UnidadDeTrabajo, presupuesto_id: int, numero: int):
+        self.uow = uow
+        self.presupuesto_id = presupuesto_id
+        self.numero = numero
+
+    def transaccion(self):
+        return self.uow.transaccion()
+
+    def cargar_version(self) -> VersionEnDecision:
+        self.presupuesto = self.uow.presupuestos.obtener_para_actualizar(self.presupuesto_id)
+        self.version = version_de(self.presupuesto, self.numero)
+        return VersionEnDecision(
+            self.numero, self.presupuesto.versiones[-1].numero, self.version.enviada,
+            self.version.decision is not None, self.presupuesto.version_vigente is None,
+            self.presupuesto.orden_id,
+        )
+
+    def bloquear_inventario_vigente(self, orden_id: int) -> None:
+        self.uow.bloquear_inventario_de_orden(orden_id)
+        exigir_orden_no_cancelada(self.uow, orden_id)
+
+    def reservar_si_hay_stock(self, cliente_usuario_id: int) -> tuple[list[RepuestoFaltante], dict[int, int]]:
+        pendientes = _pendientes(self.uow, self.version)
+        bloqueo = (
+            disponibilidad.bloquear_y_leer_compromisos(self.uow, pendientes) if pendientes else None
+        )
+        faltantes = _repuestos_faltantes(self.uow, self.version, pendientes, bloqueo=bloqueo)
+        if faltantes:
+            return faltantes, {}
+        reservas.ajustar_reserva(
+            self.uow, self.presupuesto.orden_id, pendientes, usuario_id=cliente_usuario_id,
+            bloqueo=bloqueo,
+        )
+        return [], {repuesto_id: cantidad for repuesto_id, cantidad in pendientes.items() if cantidad}
+
+    def guardar_decision(
+        self, cliente_usuario_id: int, decision: str, motivo: str | None,
+        repuestos_disponibles: bool | None,
+    ) -> int:
+        registro = DecisionPresupuesto(
+            version=self.version, cliente_usuario_id=cliente_usuario_id, decision=decision,
+            motivo=motivo, repuestos_disponibles=repuestos_disponibles,
+        )
+        self.uow.sesion.add(registro)
+        self.uow.sesion.flush()
+        # El trigger completa la fecha de bloqueo. Basta releer esa columna.
+        self.uow.sesion.refresh(self.version, attribute_names=["bloqueada_en"])
+        registrar_hecho(
+            self.uow, "presupuesto.decidido", presupuesto_id=self.presupuesto_id,
+            orden_id=self.presupuesto.orden_id, version=self.numero, decision_id=registro.decision_id,
+            decision=decision,
+        )
+        return registro.decision_id
+
+
+def version_de(presupuesto: Presupuesto, numero: int) -> VersionPresupuesto:
+    """Versión `numero` entre las ya cargadas; mismo 404 que el repositorio."""
+    for version in presupuesto.versiones:
+        if version.numero == numero:
+            return version
+    raise RecursoNoEncontrado(
+        f"El presupuesto {presupuesto.presupuesto_id} no tiene versión {numero}")
+
+
+def _pendientes(uow: UnidadDeTrabajo, version: VersionPresupuesto) -> dict[int, int]:
+    """Unidades de cada repuesto que la orden todavía tiene que usar con esta versión."""
+    consumido = disponibilidad.consumido_por_orden(uow, version.presupuesto.orden_id)
+    return {rid: max(0, cantidad - consumido.get(rid, 0))
+            for rid, cantidad in disponibilidad.requeridos_de_version(version).items()}
+
+
+def _repuestos_faltantes(
+    uow: UnidadDeTrabajo, version: VersionPresupuesto, pendientes: dict[int, int] | None = None,
+    *, bloqueo: disponibilidad.Bloqueo | None = None,
+) -> list[RepuestoFaltante]:
+    """Repuestos de la versión cuya disponibilidad no cubre lo que falta usar.
+
+    Usa la validación de disponibilidad (services/disponibilidad.py): para la
+    orden cuenta su propia reserva, pero no lo comprometido por OTRAS órdenes
+    (§4.6). Los repuestos quedan bloqueados (FOR UPDATE) hasta el commit de la
+    decisión, así dos aprobaciones simultáneas no cuentan las mismas unidades.
+    """
+    if pendientes is None:
+        pendientes = _pendientes(uow, version)
+    if not pendientes:
+        return []
+    resultado = disponibilidad.evaluar(
+        uow, pendientes, orden_id=version.presupuesto.orden_id, bloquear=True, bloqueo=bloqueo)
+    return [
+        RepuestoFaltante(repuesto_id=d.repuesto_id, nombre=d.nombre,
+                         requerido=Decimal(d.requerido).quantize(Decimal('0.01')), disponible=d.disponible)
+        for d in resultado.repuestos if not d.alcanza
+    ]

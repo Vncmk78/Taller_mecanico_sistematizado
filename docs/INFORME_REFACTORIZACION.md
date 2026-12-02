@@ -29,14 +29,16 @@ La implementación parte de `7c2e016`. `origin/MartinH` era ancestro de ese comm
 | Arquitectura | La prueba de los cuatro servicios revisa los imports de cada módulo de aplicación y dominio y ejecuta los imports con Python sin paquetes de terceros. Incluye los subpaquetes sin `__init__.py` y el dominio compartido. |
 | Backend | 3.164 pruebas aprobadas con PostgreSQL y MinIO reales. La suite registra una advertencia de deprecación de Starlette/TestClient. |
 | Contratos | Los JSON estructurales de Gateway y MS1–MS4 coinciden con la línea base. La verificación del contrato congelado de Gateway 3.1.0 pasa. |
-| Frontend | 1.344 pruebas aprobadas, lint limpio y build correcto. Vite mantiene la advertencia de tamaño del bundle que ya aparecía en la línea base. |
+| Frontend | 1.345 pruebas aprobadas, lint limpio y build correcto. Vite mantiene la advertencia de tamaño del bundle que ya aparecía en la línea base. |
 | Docker | Ambas imágenes compilaron. Gateway, MS1 a MS4 y web arrancaron en contenedores. Las sondas, OpenAPI, PostgreSQL, MinIO y el paso de `/api/health` por Nginx respondieron correctamente. |
 | Alembic | Las cuatro cadenas completaron `upgrade head`, `downgrade base` y otro `upgrade head` en bases desechables. MS3 conserva los tres índices trigram que el propio diagnóstico clasifica como drift aceptado. |
-| Recorridos | 61 de 61 pasos del script E2E pasaron contra las imágenes y PostgreSQL/MinIO reales, con Cliente, Mecánico y Administrador. Incluyen acceso, configuración, orden completa, presupuesto rechazado, cancelación y verificaciones de permisos. |
+| Recorridos | 61 de 61 pasos del script E2E pasaron contra las imágenes y PostgreSQL/MinIO reales, con Cliente, Mecánico y Administrador. Incluyen acceso, configuración, orden completa, presupuesto rechazado, cancelación y verificaciones de permisos. El recorrido de inventario en Chromium aprobó sus 11 comprobaciones. |
 
 ## Git, CI e infraestructura de producción
 
-El último commit de implementación es `70c076a`. `main` se mantiene en `7c2e016` al momento de publicar este avance. La verificación de la rama puede consultarse en [GitHub Actions](https://github.com/Vncmk78/Taller_mecanico_sistematizado/actions/workflows/verificacion.yml?query=branch%3AMartinH). Los builds verificados son locales con tags `taller-hex-backend:final` y `taller-hex-frontend:final`. La publicación de imágenes de producción y la verificación del tag efectivo de Kubero corresponden a la integración futura en `main`.
+El contenido publicado comprende los cambios de `7c2e016..MartinH`. `main` se mantiene en `7c2e016` al momento de publicar este avance. La verificación de la rama puede consultarse en [GitHub Actions](https://github.com/Vncmk78/Taller_mecanico_sistematizado/actions/workflows/verificacion.yml?query=branch%3AMartinH). Los builds verificados son locales con tags `taller-hex-backend:final` y `taller-hex-frontend:final`. La publicación de imágenes de producción y la verificación del tag efectivo de Kubero corresponden a la integración futura en `main`.
+
+El recorrido en navegador detectó que una respuesta tardía del catálogo de proveedores podía reiniciar el formulario de repuestos. Se separó la selección inicial del reinicio del formulario, se agregó una prueba de regresión y se repitió el recorrido contra la imagen web reconstruida.
 
 ## Punto de continuación
 

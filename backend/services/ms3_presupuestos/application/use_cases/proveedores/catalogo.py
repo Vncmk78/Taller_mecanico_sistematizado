@@ -1,6 +1,6 @@
 """Mantiene la unicidad por nombre y protege la trazabilidad del proveedor."""
 
-from services.ms3_presupuestos.application.ports.catalogo import CambiosProveedor, RegistroProveedores
+from services.ms3_presupuestos.application.ports.repositorio_proveedores import CambiosProveedor, RegistroProveedores
 from services.ms3_presupuestos.application.ports.errores import ConflictoDeDatos
 
 

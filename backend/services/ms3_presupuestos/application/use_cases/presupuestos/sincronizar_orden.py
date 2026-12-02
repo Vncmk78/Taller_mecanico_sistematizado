@@ -2,9 +2,8 @@
 
 from collections.abc import Callable
 
-from services.ms3_presupuestos.application.ports.coordinacion_presupuestos import (
-    ConsultasCoordinacion, OrdenNoVisible, VerificadorOrdenes,
-)
+from services.ms3_presupuestos.application.ports.coordinacion_presupuestos import ConsultasCoordinacion
+from services.ms3_presupuestos.application.ports.servicio_ordenes import OrdenNoVisible, VerificadorOrdenes
 from services.ms3_presupuestos.application.ports.errores import ConflictoDeDatos, RecursoNoEncontrado
 from services.ms3_presupuestos.domain.rules.orden_presupuestable import (
     OrdenEnConflicto, exigir_estado_para_decidir, exigir_orden_abierta, orden_cerrada,

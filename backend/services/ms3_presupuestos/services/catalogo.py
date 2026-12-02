@@ -22,11 +22,11 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from services.ms3_presupuestos.adapters.outbound.persistence import UnidadDeTrabajo
-from services.ms3_presupuestos.adapters.outbound.persistence.catalogo_sql import (
-    RegistroProveedoresSQL, RegistroRepuestosSQL,
-)
+from services.ms3_presupuestos.adapters.outbound.persistence.proveedores_sql import RegistroProveedoresSQL
+from services.ms3_presupuestos.adapters.outbound.persistence.repuestos_sql import RegistroRepuestosSQL
 from services.ms3_presupuestos.adapters.outbound.persistence.models import Proveedor, Repuesto
-from services.ms3_presupuestos.application.ports.catalogo import AltaRepuesto, CambiosProveedor, CambiosRepuesto
+from services.ms3_presupuestos.application.ports.repositorio_proveedores import CambiosProveedor
+from services.ms3_presupuestos.application.ports.repositorio_repuestos import AltaRepuesto, CambiosRepuesto
 from services.ms3_presupuestos.application.use_cases.proveedores import catalogo as proveedores
 from services.ms3_presupuestos.application.use_cases.repuestos import catalogo as repuestos
 from services.ms3_presupuestos.services.inventario import umbral_efectivo, esta_bajo_umbral

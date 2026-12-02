@@ -19,7 +19,8 @@ from services.ms3_presupuestos.adapters.outbound.persistence.inventario_sql impo
     Bloqueo, ConsultaInventarioSQL, bloquear_y_leer_compromisos, consumido_por_orden,
 )
 from services.ms3_presupuestos.adapters.outbound.persistence.presupuesto_vigente_sql import partidas_de_version
-from services.ms3_presupuestos.services import reservas
+from services.ms3_presupuestos.adapters.outbound.persistence.reservas_sql import RegistroReservasSQL
+from services.ms3_presupuestos.application.use_cases.inventario.reservas import ajustar
 from services.ms3_presupuestos.services.avisos import registrar_hecho
 from services.ms3_presupuestos.services.cancelaciones import exigir_orden_no_cancelada
 
@@ -58,9 +59,9 @@ class RegistroDecisionSQL:
         return _repuestos_faltantes(self.uow, self.version, pendientes, bloqueo=self._bloqueo_stock)
 
     def ajustar_reserva(self, pendientes: dict[int, int], cliente_usuario_id: int) -> None:
-        reservas.ajustar_reserva(
-            self.uow, self.presupuesto.orden_id, pendientes, usuario_id=cliente_usuario_id,
-            bloqueo=self._bloqueo_stock,
+        ajustar(
+            RegistroReservasSQL(self.uow, self._bloqueo_stock), self.presupuesto.orden_id,
+            pendientes, cliente_usuario_id,
         )
 
     def guardar_decision(

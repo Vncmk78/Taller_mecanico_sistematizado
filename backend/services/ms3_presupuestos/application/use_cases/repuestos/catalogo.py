@@ -1,6 +1,6 @@
 """Administra repuestos y aplica las reglas de nombre, umbral y baja."""
 
-from services.ms3_presupuestos.application.ports.catalogo import (
+from services.ms3_presupuestos.application.ports.repositorio_repuestos import (
     AltaRepuesto, CambiosRepuesto, RegistroRepuestos,
 )
 from services.ms3_presupuestos.application.ports.errores import ConflictoDeDatos

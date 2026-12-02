@@ -20,8 +20,10 @@ presupuesto para que dos peticiones simultáneas no creen dos "versión 3".
 from __future__ import annotations
 
 from services.ms3_presupuestos.adapters.outbound.persistence.borradores_sql import RegistroBorradoresSQL
-from services.ms3_presupuestos.application.ports.borradores import Partida
-from services.ms3_presupuestos.application.use_cases.presupuestos import borradores, consultar
+from services.ms3_presupuestos.application.ports.repositorio_presupuestos import Partida
+from services.ms3_presupuestos.application.use_cases.presupuestos import consultar
+from services.ms3_presupuestos.application.use_cases.presupuestos.crear import crear
+from services.ms3_presupuestos.application.use_cases.presupuestos.versionar import modificar, reemplazar, versionar
 from services.ms3_presupuestos.domain.rules.presupuestos import calcular_estado, calcular_total, dos_decimales
 from services.ms3_presupuestos.application.use_cases.presupuestos.consultar_decision import consultar_decision as consultar_decision_guardada
 from services.ms3_presupuestos.application.use_cases.presupuestos.decidir import decidir
@@ -78,20 +80,20 @@ def liberar_reservas_de_orden_cerrada(uow: UnidadDeTrabajo, orden_id: int, *, us
 def crear_presupuesto(
     uow: UnidadDeTrabajo, *, orden_id: int, items: Sequence[ItemEntrada], creado_por_id: int,
 ) -> Presupuesto:
-    return borradores.crear(RegistroBorradoresSQL(uow), orden_id, creado_por_id, _partidas(items))
+    return crear(RegistroBorradoresSQL(uow), orden_id, creado_por_id, _partidas(items))
 
 
 def reemplazar_items(
     uow: UnidadDeTrabajo, *, presupuesto_id: int, numero: int, items: Sequence[ItemEntrada],
 ) -> VersionPresupuesto:
-    return borradores.reemplazar(RegistroBorradoresSQL(uow), presupuesto_id, numero, _partidas(items))
+    return reemplazar(RegistroBorradoresSQL(uow), presupuesto_id, numero, _partidas(items))
 
 
 def crear_version(
     uow: UnidadDeTrabajo, *, presupuesto_id: int, creado_por_id: int,
     items: Sequence[ItemEntrada] | None = None, copiar_de: int | None = None,
 ) -> VersionPresupuesto:
-    return borradores.versionar(
+    return versionar(
         RegistroBorradoresSQL(uow), presupuesto_id, creado_por_id,
         _partidas(items) if items is not None else None, copiar_de,
     )
@@ -101,7 +103,7 @@ def crear_modificacion(
     uow: UnidadDeTrabajo, *, presupuesto_id: int, creado_por_id: int,
     items: Sequence[ItemEntrada] | None = None,
 ) -> VersionPresupuesto:
-    return borradores.modificar(
+    return modificar(
         RegistroBorradoresSQL(uow), presupuesto_id, creado_por_id,
         _partidas(items) if items is not None else None,
     )

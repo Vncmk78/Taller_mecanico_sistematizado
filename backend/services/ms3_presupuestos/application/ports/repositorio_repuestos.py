@@ -1,32 +1,10 @@
-"""Escrituras del catálogo y sus referencias históricas."""
+"""Operaciones del catálogo de repuestos y sus referencias históricas."""
 
-from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from typing import Protocol
 
-
-@dataclass(frozen=True)
-class CambiosProveedor:
-    nombre: str | None
-    contacto: str | None
-    tipo_distribuidor: str | None
-
-
-@dataclass(frozen=True)
-class FichaProveedor:
-    nombre: str
-    repuestos: int
-
-
-class RegistroProveedores[Proveedor](Protocol):
-    def transaccion(self) -> AbstractContextManager: ...
-    def nombre_existente(self, nombre: str, excepto: int | None = None) -> str | None: ...
-    def crear(self, nombre: str, contacto: str, tipo_distribuidor: str) -> Proveedor: ...
-    def cargar(self, proveedor_id: int) -> None: ...
-    def actualizar(self, cambios: CambiosProveedor) -> Proveedor: ...
-    def ficha(self) -> FichaProveedor: ...
-    def tiene_trazabilidad(self, proveedor_id: int) -> bool: ...
-    def eliminar(self) -> None: ...
+from services.ms3_presupuestos.application.ports.unidad_de_trabajo import UnidadDeTrabajo
+from services.ms3_presupuestos.domain.entities.repuesto import FichaRepuesto
 
 
 @dataclass(frozen=True)
@@ -46,16 +24,7 @@ class CambiosRepuesto:
     observacion: str | None
 
 
-@dataclass(frozen=True)
-class FichaRepuesto:
-    proveedor_id: int
-    nombre: str
-    stock: int
-    umbral_particular: int | None
-
-
-class RegistroRepuestos[Repuesto](Protocol):
-    def transaccion(self) -> AbstractContextManager: ...
+class RegistroRepuestos[Repuesto](UnidadDeTrabajo, Protocol):
     def verificar_proveedor(self, proveedor_id: int) -> None: ...
     def nombre_existente(
         self, proveedor_id: int, nombre: str, excepto: int | None = None,

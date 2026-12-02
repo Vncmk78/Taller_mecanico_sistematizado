@@ -19,7 +19,7 @@ from typing import Protocol
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
-from services.ms3_presupuestos.application.ports.coordinacion_presupuestos import (
+from services.ms3_presupuestos.application.ports.servicio_ordenes import (
     OrdenNoVisible, OrdenVisible, VerificadorOrdenes,
 )
 from services.ms3_presupuestos.application.ports.disponibilidad_repuestos import (

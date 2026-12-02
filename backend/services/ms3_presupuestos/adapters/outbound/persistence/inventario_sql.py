@@ -8,7 +8,7 @@ from services.ms3_presupuestos.adapters.outbound.persistence.repositorios import
 from services.ms3_presupuestos.application.ports.repositorio_inventario import ExistenciaConUmbral
 from services.ms3_presupuestos.domain.rules.disponibilidad import Existencia
 
-from services.ms3_presupuestos.application.ports.catalogo import FichaRepuesto
+from services.ms3_presupuestos.domain.entities.repuesto import FichaRepuesto
 from services.ms3_presupuestos.application.ports.movimientos import MovimientoSolicitado
 from services.ms3_presupuestos.services.avisos import registrar_alerta
 from services.ms3_presupuestos.services.cancelaciones import exigir_orden_no_cancelada

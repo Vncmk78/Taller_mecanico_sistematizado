@@ -1,14 +1,13 @@
 """Transacción y operaciones requeridas para decidir un presupuesto."""
-from contextlib import AbstractContextManager
 from typing import Protocol, TypeVar
 
+from services.ms3_presupuestos.application.ports.unidad_de_trabajo import UnidadDeTrabajo
 from services.ms3_presupuestos.domain.rules.decision_presupuesto import VersionEnDecision
 
 Faltante = TypeVar("Faltante")
 
 
-class RegistroDecision(Protocol[Faltante]):
-    def transaccion(self) -> AbstractContextManager: ...
+class RegistroDecision(UnidadDeTrabajo, Protocol[Faltante]):
     def cargar_version(self) -> VersionEnDecision: ...
     def bloquear_inventario_vigente(self, orden_id: int) -> None: ...
     def calcular_pendientes(self) -> dict[int, int]: ...

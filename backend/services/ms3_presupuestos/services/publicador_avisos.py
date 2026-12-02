@@ -5,7 +5,7 @@ import logging
 
 import httpx
 
-from services.ms3_presupuestos.adapters.outbound.integrations.publicacion_avisos_http import entregar
+from services.ms3_presupuestos.adapters.outbound.integrations.publicador_avisos import entregar
 from services.ms3_presupuestos.adapters.outbound.persistence import publicacion_avisos_sql as sql
 from services.ms3_presupuestos.application.use_cases.notificaciones.publicar_aviso import publicar
 from services.ms3_presupuestos.infrastructure.config import settings

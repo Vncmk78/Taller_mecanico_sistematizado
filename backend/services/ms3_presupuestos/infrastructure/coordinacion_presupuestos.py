@@ -2,8 +2,9 @@
 
 from services.ms3_presupuestos.adapters.outbound.persistence import UnidadDeTrabajo
 from services.ms3_presupuestos.application.ports.coordinacion_presupuestos import (
-    CabeceraPresupuesto, DecisionConfirmada, VerificadorOrdenes,
+    CabeceraPresupuesto, DecisionConfirmada,
 )
+from services.ms3_presupuestos.application.ports.servicio_ordenes import VerificadorOrdenes
 from services.ms3_presupuestos.application.use_cases.presupuestos.sincronizar_orden import (
     CoordinacionPresupuestos,
 )

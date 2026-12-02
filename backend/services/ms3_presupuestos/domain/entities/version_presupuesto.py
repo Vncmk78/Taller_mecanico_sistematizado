@@ -8,3 +8,12 @@ from decimal import Decimal
 class VersionAprobada:
     numero: int
     partidas: tuple[tuple[int, Decimal], ...]
+
+
+@dataclass(frozen=True)
+class HistorialVersiones:
+    ultima: int
+    ultima_enviada: bool
+    ultima_rechazada: bool
+    vigente: int | None
+    siguiente: int

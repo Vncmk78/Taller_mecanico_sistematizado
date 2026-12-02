@@ -7,7 +7,8 @@ from services.ms3_presupuestos.adapters.outbound.persistence.models import (
     ItemPresupuesto, Presupuesto, VersionPresupuesto,
 )
 from services.ms3_presupuestos.adapters.outbound.persistence.presupuestos_sql import version_de
-from services.ms3_presupuestos.application.ports.borradores import HistorialVersiones, Partida
+from services.ms3_presupuestos.application.ports.repositorio_presupuestos import Partida
+from services.ms3_presupuestos.domain.entities.version_presupuesto import HistorialVersiones
 from services.ms3_presupuestos.application.ports.errores import ReglaDeDatosViolada
 
 

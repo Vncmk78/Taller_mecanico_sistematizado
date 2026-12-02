@@ -5,7 +5,7 @@ from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from typing import Protocol
 
-from services.ms3_presupuestos.application.ports.catalogo import FichaRepuesto
+from services.ms3_presupuestos.domain.entities.repuesto import FichaRepuesto
 
 
 @dataclass(frozen=True)

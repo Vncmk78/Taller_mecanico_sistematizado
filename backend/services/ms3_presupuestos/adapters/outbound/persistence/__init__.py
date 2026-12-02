@@ -31,7 +31,7 @@ from services.ms3_presupuestos.adapters.outbound.persistence.repositorios import
     RepositorioProveedores,
     RepositorioRepuestos,
 )
-from services.ms3_presupuestos.adapters.outbound.persistence.unidad_de_trabajo import UnidadDeTrabajo
+from services.ms3_presupuestos.adapters.outbound.persistence.unidad_de_trabajo_sql import UnidadDeTrabajo
 
 __all__ = [
     "ConflictoDeDatos",

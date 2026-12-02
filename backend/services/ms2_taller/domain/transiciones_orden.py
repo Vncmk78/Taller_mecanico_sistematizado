@@ -16,7 +16,7 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import Final, Mapping
 
-from services.ms2_taller.models.estado_orden import (
+from shared.estados_orden import (
     CANCELADO,
     EN_REPARACION,
     ENTREGADO,

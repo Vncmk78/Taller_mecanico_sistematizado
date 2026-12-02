@@ -9,15 +9,8 @@ import httpx
 from services.ms1_auth.infrastructure.config import settings
 
 
-class SinConfiguracion(Exception):
-    pass
-
-
-class FalloCanal(Exception):
-    def __init__(self, codigo: str, *, desactivar_dispositivo=False):
-        self.codigo = codigo
-        self.desactivar_dispositivo = desactivar_dispositivo
-        super().__init__(codigo)
+from services.ms1_auth.application.ports.proveedor_notificaciones import FalloCanal, SinConfiguracion
+from services.ms1_auth.domain.entities.entrega_notificacion import EntregaReclamada
 
 
 def contexto_tls_smtp() -> ssl.SSLContext:
@@ -151,3 +144,14 @@ def enviar_push(
         "fcm_token_no_registrado" if no_registrado else "fcm_rechazado",
         desactivar_dispositivo=no_registrado,
     )
+
+
+
+class ProveedorCanales:
+    def enviar(self, entrega: EntregaReclamada) -> str | None:
+        if entrega.canal == "correo":
+            return enviar_correo(entrega.destino, entrega.titulo, entrega.mensaje, entrega.evento)
+        return enviar_push(
+            entrega.destino, entrega.titulo, entrega.mensaje, entrega.evento,
+            entrega.orden, entrega.notificacion_id,
+        )

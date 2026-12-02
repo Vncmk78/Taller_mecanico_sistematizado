@@ -17,7 +17,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 import services.ms2_taller.services.cupo_ingresos as servicio_cupo
-from services.ms2_taller.models import (
+from services.ms2_taller.adapters.outbound.persistence.models import (
     ConfiguracionCupoIngresos,
     EventoOutbox,
     HistorialEstado,
@@ -25,7 +25,7 @@ from services.ms2_taller.models import (
     OrdenTrabajo,
     Vehiculo,
 )
-from services.ms2_taller.models.configuracion_cupo_ingresos import (
+from services.ms2_taller.adapters.outbound.persistence.models.configuracion_cupo_ingresos import (
     HistorialValidacionCupoIngreso,
 )
 from services.ms2_taller.services.cupo_ingresos import (

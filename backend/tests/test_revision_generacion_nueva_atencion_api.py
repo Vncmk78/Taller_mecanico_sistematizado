@@ -3,7 +3,7 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 
-from services.ms2_taller.models import (
+from services.ms2_taller.adapters.outbound.persistence.models import (
     ConfiguracionCupoIngresos, EventoOutbox, HistorialEstado, HistorialValidacionCupoIngreso,
     IngresoVehiculo, OrdenTrabajo, SolicitudNuevaAtencion,
 )
@@ -240,7 +240,7 @@ def test_fallo_revision_revierte_auditoria_y_outbox(api_ordenes, db_ordenes, mon
 @pytest.mark.parametrize("devuelta", [False, True])
 @pytest.mark.parametrize("punto", ["historial", "outbox", "vinculo", "commit"])
 def test_fallo_generacion_revierte_orden_ingreso_historial_outbox_y_vinculo(api_ordenes, db_ordenes, monkeypatch, devuelta, punto):
-    from services.ms2_taller.adapters.persistence import historial_ordenes
+    from services.ms2_taller.adapters.outbound.persistence import historial_ordenes
     anterior, sid = _nueva(api_ordenes, db_ordenes)
     _revisar(api_ordenes, sid)
     if devuelta:

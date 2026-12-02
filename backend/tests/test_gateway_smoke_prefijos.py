@@ -30,7 +30,7 @@ from sqlalchemy.pool import StaticPool
 import gateway.routers.health as routers_health
 import gateway.routers.proxy as routers_proxy
 import services.ms1_auth.models  # noqa: F401
-import services.ms2_taller.models  # noqa: F401
+import services.ms2_taller.adapters.outbound.persistence.models  # noqa: F401
 import services.ms3_presupuestos.models  # noqa: F401
 import services.ms4_evidencias.main as ms4_main
 import services.ms4_evidencias.models  # noqa: F401
@@ -41,11 +41,11 @@ from services.ms1_auth.db import Base as BaseMS1
 from services.ms1_auth.db import get_db as get_db_ms1
 from services.ms1_auth.main import app as app_ms1
 from services.ms1_auth.models import Rol
-from services.ms2_taller.config import settings as ms2_settings
-from services.ms2_taller.db import Base as BaseMS2
-from services.ms2_taller.db import get_db as get_db_ms2
+from services.ms2_taller.infrastructure.config import settings as ms2_settings
+from services.ms2_taller.infrastructure.database import Base as BaseMS2
+from services.ms2_taller.infrastructure.database import get_db as get_db_ms2
 from services.ms2_taller.main import app as app_ms2
-from services.ms2_taller.models.estado_orden import ESTADOS_ORDEN, EstadoOrden
+from services.ms2_taller.adapters.outbound.persistence.models.estado_orden import ESTADOS_ORDEN, EstadoOrden
 from services.ms3_presupuestos.config import settings as ms3_settings
 from services.ms3_presupuestos.db import Base as BaseMS3
 from services.ms3_presupuestos.db import get_db as get_db_ms3

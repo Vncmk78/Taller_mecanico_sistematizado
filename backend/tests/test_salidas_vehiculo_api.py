@@ -5,11 +5,11 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 
-from services.ms2_taller.models import (
+from services.ms2_taller.adapters.outbound.persistence.models import (
     EventoOutbox, HistorialEstado, HistorialValidacionCupoIngreso,
     IngresoVehiculo, OrdenTrabajo,
 )
-from services.ms2_taller.models.estado_orden import CANCELADO, ENTREGADO, LISTO
+from services.ms2_taller.adapters.outbound.persistence.models.estado_orden import CANCELADO, ENTREGADO, LISTO
 from services.ms2_taller.services.ordenes import crear_orden, registrar_entrega_fisica
 from shared.auth import NombreRol
 from test_ordenes_api import (  # noqa: F401: fixtures SQLite/HTTP existentes

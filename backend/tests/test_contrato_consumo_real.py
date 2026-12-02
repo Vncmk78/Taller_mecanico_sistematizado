@@ -35,10 +35,10 @@ from services.ms1_auth.models import Rol
 from services.ms1_auth.models.rol import UsuarioRol
 from services.ms1_auth.models.usuario import Usuario
 from services.ms1_auth.security.passwords import hash_contrasena
-from services.ms2_taller.integracion_ms3 import obtener_verificador_aprobacion_inicial
+from services.ms2_taller.adapters.outbound.integrations.cliente_ms3 import obtener_verificador_aprobacion_inicial
 from services.ms2_taller.main import app as app_ms2
-from services.ms2_taller.models import OrdenTrabajo
-from services.ms2_taller.models.estado_orden import EN_REPARACION
+from services.ms2_taller.adapters.outbound.persistence.models import OrdenTrabajo
+from services.ms2_taller.adapters.outbound.persistence.models.estado_orden import EN_REPARACION
 from shared.auth import NombreRol
 from shared.contratos_decisiones import AprobacionInicialOrdenVerificada
 

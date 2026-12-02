@@ -12,10 +12,10 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from services.ms2_taller.config import settings
-from services.ms2_taller.db import get_db
+from services.ms2_taller.infrastructure.config import settings
+from services.ms2_taller.infrastructure.database import get_db
 from services.ms2_taller.main import app
-from services.ms2_taller.models import (
+from services.ms2_taller.adapters.outbound.persistence.models import (
     Base,
     Cliente,
     ConfiguracionCapacidadMecanico,
@@ -28,7 +28,7 @@ from services.ms2_taller.models import (
     OrdenTrabajo,
     Vehiculo,
 )
-from services.ms2_taller.models.estado_orden import (
+from services.ms2_taller.adapters.outbound.persistence.models.estado_orden import (
     CANCELADO,
     EN_REPARACION,
     ENTREGADO,

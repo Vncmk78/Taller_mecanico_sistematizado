@@ -10,8 +10,8 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 
-from services.ms2_taller.models import EventoOutbox, HistorialEstado, IngresoVehiculo, OrdenTrabajo
-from services.ms2_taller.models.estado_orden import CANCELADO, ENTREGADO, LISTO
+from services.ms2_taller.adapters.outbound.persistence.models import EventoOutbox, HistorialEstado, IngresoVehiculo, OrdenTrabajo
+from services.ms2_taller.adapters.outbound.persistence.models.estado_orden import CANCELADO, ENTREGADO, LISTO
 from services.ms2_taller.services.ordenes import (
     SalidaVehiculoNoPermitidaError, PersistenciaOrdenError,
     _consulta_vehiculo_para_actualizacion, crear_orden,

@@ -4,7 +4,7 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from services.ms2_taller.integracion_ms1 import (
+from services.ms2_taller.adapters.outbound.integrations.cliente_ms1 import (
     MecanicoNoValidoError, ServicioUsuariosNoDisponibleError, VerificadorMecanicosHttp,
 )
 from services.ms3_presupuestos.integracion_ms2 import (
@@ -92,7 +92,7 @@ def test_ms2_orden_no_asignada_o_inexistente_rechaza(monkeypatch, respuesta):
 
 
 def test_dependencia_ms1_usa_url_y_timeout_configurados(monkeypatch):
-    from services.ms2_taller import integracion_ms1
+    from services.ms2_taller.adapters.outbound.integrations import cliente_ms1 as integracion_ms1
     monkeypatch.setattr(integracion_ms1.settings, "MS1_URL", "http://ms1-interno/")
     monkeypatch.setattr(integracion_ms1.settings, "MS1_TIMEOUT_SEGUNDOS", 2.5)
     verificador = integracion_ms1.obtener_verificador_mecanicos()

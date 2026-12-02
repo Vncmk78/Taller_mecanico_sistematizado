@@ -5,13 +5,13 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from services.ms2_taller.models.configuracion_capacidad_mecanico import (
+from services.ms2_taller.adapters.outbound.persistence.models.configuracion_capacidad_mecanico import (
     ConfiguracionCapacidadMecanico,
     HistorialConfiguracionCapacidadMecanico,
     HistorialValidacionCapacidadMecanico,
 )
-from services.ms2_taller.models.estado_orden import CANCELADO, ENTREGADO
-from services.ms2_taller.models.orden_trabajo import OrdenTrabajo
+from services.ms2_taller.adapters.outbound.persistence.models.estado_orden import CANCELADO, ENTREGADO
+from services.ms2_taller.adapters.outbound.persistence.models.orden_trabajo import OrdenTrabajo
 
 
 class CapacidadMecanicoNoConfiguradaError(Exception):

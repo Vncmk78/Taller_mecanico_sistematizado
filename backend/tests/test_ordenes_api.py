@@ -14,10 +14,10 @@ from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from services.ms2_taller.config import settings
-from services.ms2_taller.db import get_db
+from services.ms2_taller.infrastructure.config import settings
+from services.ms2_taller.infrastructure.database import get_db
 from services.ms2_taller.main import app
-from services.ms2_taller.models import (
+from services.ms2_taller.adapters.outbound.persistence.models import (
     Base,
     Cliente,
     ConfiguracionCapacidadMecanico,
@@ -32,7 +32,7 @@ from services.ms2_taller.models import (
     SolicitudCancelacion,
     Vehiculo,
 )
-from services.ms2_taller.models.estado_orden import (
+from services.ms2_taller.adapters.outbound.persistence.models.estado_orden import (
     CANCELADO,
     EN_REPARACION,
     ENTREGADO,
@@ -43,8 +43,8 @@ from services.ms2_taller.models.estado_orden import (
     LISTO,
     RECIBIDO,
 )
-from services.ms2_taller.integracion_ms3 import obtener_verificador_aprobacion_inicial
-from services.ms2_taller.models.bitacora_orden import BitacoraOrden, BitacoraRepuesto
+from services.ms2_taller.adapters.outbound.integrations.cliente_ms3 import obtener_verificador_aprobacion_inicial
+from services.ms2_taller.adapters.outbound.persistence.models.bitacora_orden import BitacoraOrden, BitacoraRepuesto
 from services.ms2_taller.services.ordenes import (
     OrdenObservacionInvalidaError,
     OrdenEstadoNoAutorizadoError,
@@ -54,7 +54,7 @@ from services.ms2_taller.services.ordenes import (
     cambiar_estado_orden,
     registrar_historial_estado,
 )
-from services.ms2_taller.integracion_ms3 import obtener_verificador_disponibilidad_repuestos
+from services.ms2_taller.adapters.outbound.integrations.cliente_ms3 import obtener_verificador_disponibilidad_repuestos
 from services.ms2_taller.services.cupo_ingresos import (
     _consulta_configuracion_para_actualizacion,
     _rango_jornada_utc,
@@ -121,7 +121,7 @@ def db_ordenes() -> Generator[Session, None, None]:
 def api_ordenes(db_ordenes: Session, monkeypatch: pytest.MonkeyPatch, mecanicos_validos) -> Generator[TestClient, None, None]:
     # Alembic fileConfig deshabilita loggers existentes durante otras pruebas.
     # Restaurar solo este logger durante el caso, igual que la fixture de MS4.
-    monkeypatch.setattr(logging.getLogger("services.ms2_taller.routers.ordenes"), "disabled", False)
+    monkeypatch.setattr(logging.getLogger("services.ms2_taller.adapters.inbound.http.rutas_ordenes"), "disabled", False)
     class VerificadorPrueba:
         aprobacion_registrada = False
         error = False
@@ -130,7 +130,7 @@ def api_ordenes(db_ordenes: Session, monkeypatch: pytest.MonkeyPatch, mecanicos_
         def consultar(self, orden_id: int, _token: str):
             self.llamadas += 1
             if self.error:
-                from services.ms2_taller.integracion_ms3 import ServicioPresupuestosNoDisponibleError
+                from services.ms2_taller.adapters.outbound.integrations.cliente_ms3 import ServicioPresupuestosNoDisponibleError
                 raise ServicioPresupuestosNoDisponibleError("MS3 simulado")
             return AprobacionInicialOrdenVerificada(
                 orden_id=orden_id,

@@ -14,8 +14,8 @@ from sqlalchemy.engine import Connection
 
 # El engine y la Base propios de MS2. Importar el paquete de modelos registra
 # todas las tablas del servicio en Base.metadata para que Alembic las vea.
-from services.ms2_taller.db import Base, engine
-from services.ms2_taller import models  # noqa: F401  (registra los modelos)
+from services.ms2_taller.infrastructure.database import Base, engine
+from services.ms2_taller.adapters.outbound.persistence import models
 
 config = context.config
 

@@ -40,7 +40,7 @@ from gateway.config import GatewaySettings, settings as gateway_settings
 from gateway.main import app as gateway_app
 from services.ms1_auth.config import settings as ms1_settings
 from services.ms1_auth.main import app as ms1_app
-from services.ms2_taller.config import settings as ms2_settings
+from services.ms2_taller.infrastructure.config import settings as ms2_settings
 from services.ms2_taller.main import app as ms2_app
 from services.ms3_presupuestos.config import settings as ms3_settings
 from services.ms3_presupuestos.main import app as ms3_app

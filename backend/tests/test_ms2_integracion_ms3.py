@@ -2,8 +2,8 @@
 import httpx
 import pytest
 
-from services.ms2_taller import integracion_ms3
-from services.ms2_taller.integracion_ms3 import (
+from services.ms2_taller.adapters.outbound.integrations import cliente_ms3 as integracion_ms3
+from services.ms2_taller.adapters.outbound.integrations.cliente_ms3 import (
     DecisionNoAplicableError, DecisionNoVisibleError,
     ServicioPresupuestosNoDisponibleError, VerificadorDecisionesHttp,
 )

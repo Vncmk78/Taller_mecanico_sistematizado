@@ -26,8 +26,8 @@ from sqlalchemy.engine import Engine, make_url
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
 
-from services.ms2_taller.adapters.persistence import historial_ordenes
-from services.ms2_taller.models import (
+from services.ms2_taller.adapters.outbound.persistence import historial_ordenes
+from services.ms2_taller.adapters.outbound.persistence.models import (
     Cliente,
     ConfiguracionCupoIngresos,
     EventoOutbox,
@@ -36,7 +36,7 @@ from services.ms2_taller.models import (
     OrdenTrabajo,
     Vehiculo,
 )
-from services.ms2_taller.models.configuracion_cupo_ingresos import (
+from services.ms2_taller.adapters.outbound.persistence.models.configuracion_cupo_ingresos import (
     HistorialValidacionCupoIngreso,
 )
 from services.ms2_taller.services.cupo_ingresos import (

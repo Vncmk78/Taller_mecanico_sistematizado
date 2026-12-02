@@ -26,7 +26,7 @@ from sqlalchemy.engine import Engine, make_url
 from sqlalchemy.orm import sessionmaker
 
 import services.ms2_taller.services.clientes as servicio_clientes
-from services.ms2_taller.models import Cliente
+from services.ms2_taller.adapters.outbound.persistence.models import Cliente
 
 _VARIABLE = "PERFIL_CLIENTE_MS2_TEST_URL"
 

@@ -26,8 +26,8 @@ import uuid
 import pytest
 from sqlalchemy import select, text
 
-from services.ms2_taller.models import OrdenTrabajo
-from services.ms2_taller.models.estado_orden import (
+from services.ms2_taller.adapters.outbound.persistence.models import OrdenTrabajo
+from services.ms2_taller.adapters.outbound.persistence.models.estado_orden import (
     CANCELADO,
     EN_REPARACION,
     ESPERANDO_APROBACION_PRESUPUESTO,

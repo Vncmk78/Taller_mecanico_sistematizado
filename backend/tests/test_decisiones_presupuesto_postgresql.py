@@ -22,8 +22,8 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
 
-from services.ms2_taller.models import HistorialAsignacion, HistorialEstado, OrdenTrabajo
-from services.ms2_taller.adapters.persistence import historial_ordenes
+from services.ms2_taller.adapters.outbound.persistence.models import HistorialAsignacion, HistorialEstado, OrdenTrabajo
+from services.ms2_taller.adapters.outbound.persistence import historial_ordenes
 from services.ms3_presupuestos.config import settings as settings_ms3
 from services.ms3_presupuestos.models import DecisionPresupuesto, Repuesto, VersionPresupuesto
 from services.ms3_presupuestos.persistencia import ConflictoDeDatos, UnidadDeTrabajo

@@ -35,7 +35,7 @@ Los módulos `application/ordenes` reciben datos Python y declaran los contratos
 
 ### Recorrido para la defensa
 
-El mecánico asignado envía `PATCH /api/ordenes/{id}/estado` para finalizar el trabajo. La Gateway lo reenvía a MS2. El adaptador HTTP valida la petición y recibe la identidad autenticada. El caso de uso comprueba el rol, la asignación y la transición de **En reparación** a **Listo**. El adaptador de persistencia bloquea la fila y registra estado, historial y outbox en la misma transacción. El publicador existente envía el aviso a MS1. [Ruta HTTP](../backend/services/ms2_taller/adapters/http/ordenes/estado.py) · [Caso de uso](../backend/services/ms2_taller/application/ordenes/cambiar_estado.py) · [Adaptador SQL](../backend/services/ms2_taller/adapters/persistence/transiciones_orden.py).
+El mecánico asignado envía `PATCH /api/ordenes/{id}/estado` para finalizar el trabajo. La Gateway lo reenvía a MS2. El adaptador HTTP valida la petición y recibe la identidad autenticada. El caso de uso comprueba el rol, la asignación y la transición de **En reparación** a **Listo**. El adaptador de persistencia bloquea la fila y registra estado, historial y outbox en la misma transacción. El publicador existente envía el aviso a MS1. [Ruta HTTP](../backend/services/ms2_taller/adapters/inbound/http/ordenes/estado.py) · [Caso de uso](../backend/services/ms2_taller/application/use_cases/ordenes/cambiar_estado.py) · [Adaptador SQL](../backend/services/ms2_taller/adapters/outbound/persistence/transiciones_orden.py).
 
 ## Verificación reproducible
 

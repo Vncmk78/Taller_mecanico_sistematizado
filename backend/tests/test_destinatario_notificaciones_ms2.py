@@ -1,7 +1,7 @@
 """Consulta interna de propietario sin compartir bases ni abrir acceso público."""
 
 from pydantic import SecretStr
-from services.ms2_taller.config import settings
+from services.ms2_taller.infrastructure.config import settings
 from test_ordenes_api import api_ordenes, db_ordenes, _crear_orden, _headers_para  # noqa: F401
 from shared.auth import NombreRol
 

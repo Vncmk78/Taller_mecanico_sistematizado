@@ -7,7 +7,7 @@ from uuid import uuid4
 import httpx
 from pydantic import SecretStr
 
-from services.ms2_taller.config import settings
+from services.ms2_taller.infrastructure.config import settings
 from services.ms2_taller.services import publicador_eventos as publicador
 
 

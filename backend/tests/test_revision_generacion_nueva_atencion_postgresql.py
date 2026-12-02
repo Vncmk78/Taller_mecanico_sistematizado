@@ -6,8 +6,8 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 
-from services.ms2_taller.models import EventoOutbox, HistorialEstado, IngresoVehiculo, OrdenTrabajo, SolicitudNuevaAtencion
-from services.ms2_taller.models.configuracion_cupo_ingresos import HistorialValidacionCupoIngreso
+from services.ms2_taller.adapters.outbound.persistence.models import EventoOutbox, HistorialEstado, IngresoVehiculo, OrdenTrabajo, SolicitudNuevaAtencion
+from services.ms2_taller.adapters.outbound.persistence.models.configuracion_cupo_ingresos import HistorialValidacionCupoIngreso
 from services.ms2_taller.services.nuevas_atenciones import (
     NuevaAtencionConflictoError, PersistenciaNuevaAtencionError,
     revisar_nueva_atencion, generar_orden_nueva_atencion, solicitar_nueva_atencion,

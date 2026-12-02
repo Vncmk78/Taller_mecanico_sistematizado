@@ -22,10 +22,10 @@ from gateway.rutas import RUTAS
 from services.ms1_auth.config import settings as ms1_settings
 from services.ms1_auth.db import get_db as get_db_ms1
 from services.ms1_auth.main import app as ms1_app
-from services.ms2_taller.config import settings as ms2_settings
-from services.ms2_taller.db import get_db as get_db_ms2
+from services.ms2_taller.infrastructure.config import settings as ms2_settings
+from services.ms2_taller.infrastructure.database import get_db as get_db_ms2
 from services.ms2_taller.main import app as ms2_app
-from services.ms2_taller.models import (
+from services.ms2_taller.adapters.outbound.persistence.models import (
     Base,
     Cliente,
     ConfiguracionCupoIngresos,
@@ -34,7 +34,7 @@ from services.ms2_taller.models import (
     OrdenTrabajo,
     Vehiculo,
 )
-from services.ms2_taller.models.estado_orden import ESTADOS_ORDEN
+from services.ms2_taller.adapters.outbound.persistence.models.estado_orden import ESTADOS_ORDEN
 from shared.auth import NombreRol
 from test_ordenes_api import _crear_orden
 from test_usuarios_roles import _asignar_roles_bd

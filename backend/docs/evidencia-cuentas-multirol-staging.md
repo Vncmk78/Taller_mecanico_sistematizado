@@ -76,7 +76,7 @@ vehículos de MS2 usan mensajes propios:
 - `GET /api/vehiculos` → `Se requiere rol Cliente o Administrador`.
 - `GET /api/vehiculos/asignados` → `Se requiere rol Mecánico`.
 
-Eso coincide con el código vigente (`services/ms2_taller/routers/vehiculos.py:118`
+Eso coincide con el código vigente (`services/ms2_taller/adapters/inbound/http/rutas_vehiculos.py:118`
 y `:150`). Queda documentado como desalineación documental, **sin corregir** por
 estar fuera de esta tarea: `backend/shared/errores_auth.py` afirma que toda
 respuesta 403 usa el mensaje normalizado, y

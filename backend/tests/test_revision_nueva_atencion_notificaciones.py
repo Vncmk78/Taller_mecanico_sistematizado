@@ -13,8 +13,8 @@ from sqlalchemy.orm import sessionmaker
 from services.ms1_auth.config import settings as ms1_settings
 from services.ms1_auth.main import app as ms1_app
 from services.ms1_auth.models import Notificacion
-from services.ms2_taller.config import settings as ms2_settings
-from services.ms2_taller.models import EventoOutbox, SolicitudNuevaAtencion
+from services.ms2_taller.infrastructure.config import settings as ms2_settings
+from services.ms2_taller.adapters.outbound.persistence.models import EventoOutbox, SolicitudNuevaAtencion
 from services.ms2_taller.services import publicador_eventos as publicador
 from test_notificaciones_api import _crear_cliente, _jwt
 from test_ordenes_api import api_ordenes, db_ordenes  # noqa: F401

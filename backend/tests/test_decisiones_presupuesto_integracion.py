@@ -20,20 +20,20 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from services.ms2_taller.config import settings as settings_ms2
-from services.ms2_taller.db import get_db as get_db_ms2
+from services.ms2_taller.infrastructure.config import settings as settings_ms2
+from services.ms2_taller.infrastructure.database import get_db as get_db_ms2
 from services.ms2_taller.main import app as app_ms2
-from services.ms2_taller.models import (
+from services.ms2_taller.adapters.outbound.persistence.models import (
     Base as BaseMS2, Cliente, ConfiguracionCapacidadMecanico,
     ConfiguracionCupoIngresos, EstadoOrden,
     EventoOutbox, HistorialEstado, IngresoVehiculo, OrdenTrabajo,
     SolicitudCancelacion, Vehiculo,
 )
-from services.ms2_taller.models.estado_orden import (
+from services.ms2_taller.adapters.outbound.persistence.models.estado_orden import (
     CANCELADO, EN_REPARACION, ESPERANDO_APROBACION_PRESUPUESTO, ESPERANDO_REPUESTOS,
     ESTADOS_ORDEN, LISTO, RECIBIDO,
 )
-from services.ms2_taller.adapters.persistence import historial_ordenes
+from services.ms2_taller.adapters.outbound.persistence import historial_ordenes
 from services.ms2_taller.services import publicador_eventos
 from services.ms3_presupuestos.config import settings as settings_ms3
 from services.ms3_presupuestos.db import get_db as get_db_ms3

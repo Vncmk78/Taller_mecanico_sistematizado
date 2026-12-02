@@ -3,7 +3,7 @@ import { AVANCES_MECANICO, ESTADOS_ORDEN, ordenStatusLabel } from './Order';
 
 /**
  * Pares que `validar_transicion` acepta en MS2, transcritos de
- * `backend/services/ms2_taller/domain/transiciones_orden.py:70-111`. La función
+ * `backend/services/ms2_taller/domain/rules/transiciones_orden.py:70-111`. La función
  * valida el par (estado_actual, estado_destino) e ignora el evento, así que
  * el servicio excluye del PATCH la asignación inicial y las dos ramas de
  * aprobación, que requieren operaciones específicas. Los pares restantes

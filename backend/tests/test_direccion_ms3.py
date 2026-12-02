@@ -4,9 +4,9 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from services.ms2_taller.config import Settings
+from services.ms2_taller.infrastructure.config import Settings
 from services.ms2_taller.direccion_ms3 import cabeceras_para_ms3, url_ms3_por_defecto
-from services.ms2_taller.integracion_ms3 import (
+from services.ms2_taller.adapters.outbound.integrations.cliente_ms3 import (
     VerificadorAprobacionInicialHttp,
     VerificadorDecisionesHttp,
     VerificadorDisponibilidadRepuestosHttp,

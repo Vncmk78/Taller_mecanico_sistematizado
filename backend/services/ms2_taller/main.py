@@ -8,12 +8,12 @@ from fastapi import Depends, FastAPI
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from services.ms2_taller.config import settings
-from services.ms2_taller.db import get_db
-from services.ms2_taller.dependencies import resolver_cliente_actual
-from services.ms2_taller.routers.nuevas_atenciones import router_nuevas_atenciones
-from services.ms2_taller.routers.destinatarios_notificaciones import router as router_destinatarios
-from services.ms2_taller.routers import (
+from services.ms2_taller.infrastructure.config import settings
+from services.ms2_taller.infrastructure.database import get_db
+from services.ms2_taller.infrastructure.dependencies import resolver_cliente_actual
+from services.ms2_taller.adapters.inbound.http.rutas_nuevas_atenciones import router_nuevas_atenciones
+from services.ms2_taller.adapters.inbound.http.rutas_destinatarios_notificaciones import router as router_destinatarios
+from services.ms2_taller.adapters.inbound.http.rutas import (
     crear_router_vehiculos,
     router_clientes,
     router_ordenes,

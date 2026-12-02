@@ -12,10 +12,10 @@ from sqlalchemy import func, select
 
 from gateway.main import app as gateway_app
 from gateway.rutas import RUTAS
-from services.ms2_taller.config import settings as settings_ms2
+from services.ms2_taller.infrastructure.config import settings as settings_ms2
 from services.ms3_presupuestos.config import settings as settings_ms3
 from services.ms2_taller.main import app as ms2_app
-from services.ms2_taller.models import SolicitudCancelacion
+from services.ms2_taller.adapters.outbound.persistence.models import SolicitudCancelacion
 from shared.auth import NombreRol
 from shared.traza_cancelacion import logger
 from test_decisiones_presupuesto_integracion import _headers, flujo  # noqa: F401

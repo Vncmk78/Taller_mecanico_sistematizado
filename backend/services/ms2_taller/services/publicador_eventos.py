@@ -10,9 +10,9 @@ from typing import Any
 import httpx
 from sqlalchemy import select
 
-from services.ms2_taller.config import settings
-from services.ms2_taller.db import SessionLocal
-from services.ms2_taller.models.evento_outbox import EventoOutbox
+from services.ms2_taller.infrastructure.config import settings
+from services.ms2_taller.infrastructure.database import SessionLocal
+from services.ms2_taller.adapters.outbound.persistence.models.evento_outbox import EventoOutbox
 
 logger = logging.getLogger(__name__)
 

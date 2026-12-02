@@ -6,12 +6,12 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from services.ms2_taller.models.cliente import Cliente
-from services.ms2_taller.models.estado_orden import CANCELADO
-from services.ms2_taller.models.orden_trabajo import OrdenTrabajo
-from services.ms2_taller.models.solicitud_nueva_atencion import SolicitudNuevaAtencion
-from services.ms2_taller.models.vehiculo import Vehiculo
-from services.ms2_taller.models.evento_outbox import EventoOutbox
+from services.ms2_taller.adapters.outbound.persistence.models.cliente import Cliente
+from services.ms2_taller.adapters.outbound.persistence.models.estado_orden import CANCELADO
+from services.ms2_taller.adapters.outbound.persistence.models.orden_trabajo import OrdenTrabajo
+from services.ms2_taller.adapters.outbound.persistence.models.solicitud_nueva_atencion import SolicitudNuevaAtencion
+from services.ms2_taller.adapters.outbound.persistence.models.vehiculo import Vehiculo
+from services.ms2_taller.adapters.outbound.persistence.models.evento_outbox import EventoOutbox
 from services.ms2_taller.services.ordenes import (
     registrar_orden_sin_confirmar, VehiculoConOrdenActivaError, VehiculoNoEncontradoError,
 )

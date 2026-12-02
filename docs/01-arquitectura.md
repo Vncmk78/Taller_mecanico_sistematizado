@@ -140,7 +140,7 @@ Los **secretos de servicio** son independientes del JWT:
 
 ## 5. Estados de una orden
 
-Códigos oficiales (`backend/services/ms2_taller/models/estado_orden.py`):
+Códigos oficiales (`backend/services/ms2_taller/adapters/outbound/persistence/models/estado_orden.py`):
 
 | Código | Estado | Terminal |
 | --- | --- | --- |
@@ -153,7 +153,7 @@ Códigos oficiales (`backend/services/ms2_taller/models/estado_orden.py`):
 | 7 | Entregado | **Sí** |
 | 8 | Cancelado | **Sí** |
 
-Transiciones permitidas (`backend/services/ms2_taller/domain/transiciones_orden.py`):
+Transiciones permitidas (`backend/services/ms2_taller/domain/rules/transiciones_orden.py`):
 
 | Desde | Evento | Hacia | Operación que lo dispara |
 | --- | --- | --- | --- |

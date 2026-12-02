@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from services.ms2_taller.models.cliente import Cliente
+from services.ms2_taller.adapters.outbound.persistence.models.cliente import Cliente
 
 _RESTRICCION_USUARIO_UNICO = "uq_cliente_usuario_id"
 

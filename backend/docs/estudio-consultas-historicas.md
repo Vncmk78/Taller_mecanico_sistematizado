@@ -14,8 +14,8 @@ Fuentes del repositorio:
 
 - `services/ms2_taller/services/ordenes.py`: `listar_historial_ordenes_vehiculo`
   y `_filtro_visibilidad`.
-- `services/ms2_taller/routers/ordenes.py`: validación de parámetros y errores.
-- `services/ms2_taller/models/orden_trabajo.py` y migración `0003_ms2`:
+- `services/ms2_taller/adapters/inbound/http/rutas_ordenes.py`: validación de parámetros y errores.
+- `services/ms2_taller/adapters/outbound/persistence/models/orden_trabajo.py` y migración `0003_ms2`:
   relaciones e índices.
 - [Contrato de la Gateway](contratos-api-gateway.md):
   `GET /api/ordenes/vehiculo/{vehiculo_id}/historial`.

@@ -12,8 +12,8 @@ from services.ms1_auth.config import settings as s1
 from services.ms1_auth.main import app as app_ms1
 from services.ms1_auth.models import Notificacion, Rol
 from services.ms1_auth.models.rol import UsuarioRol
-from services.ms2_taller.config import settings as s2
-from services.ms2_taller.models import EventoOutbox
+from services.ms2_taller.infrastructure.config import settings as s2
+from services.ms2_taller.adapters.outbound.persistence.models import EventoOutbox
 from services.ms2_taller.services import publicador_eventos as pub
 from test_notificaciones_api import _crear_cliente, _jwt
 from test_ordenes_api import api_ordenes, db_ordenes  # noqa: F401
@@ -94,7 +94,7 @@ def test_recibo_perdido_reintenta_sin_duplicar_avisos_ni_solicitud(api,db,api_or
 
 
 def test_fallo_de_outbox_revierte_la_solicitud_completa(api_ordenes,db_ordenes,monkeypatch):
-    from services.ms2_taller.models import SolicitudNuevaAtencion
+    from services.ms2_taller.adapters.outbound.persistence.models import SolicitudNuevaAtencion
     from test_ordenes_api import _crear_orden, _headers_para
     from shared.auth import NombreRol
     o=_crear_orden(db_ordenes,10,estado_codigo=8)

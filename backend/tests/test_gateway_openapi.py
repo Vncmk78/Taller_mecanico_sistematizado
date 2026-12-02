@@ -33,20 +33,20 @@ from services.ms1_auth.schemas.auth import (
 from services.ms1_auth.schemas.notificacion import (
     NotificacionRespuesta as Ms1NotificacionRespuesta,
 )
-from services.ms2_taller.config import settings as ms2_settings
-from services.ms2_taller.db import get_db as get_db_ms2
+from services.ms2_taller.infrastructure.config import settings as ms2_settings
+from services.ms2_taller.infrastructure.database import get_db as get_db_ms2
 from services.ms2_taller.main import app as ms2_app
-from services.ms2_taller.models.estado_orden import ESTADOS_ORDEN
-from services.ms2_taller.schemas.cliente import (
+from services.ms2_taller.adapters.outbound.persistence.models.estado_orden import ESTADOS_ORDEN
+from services.ms2_taller.adapters.inbound.http.schemas.cliente import (
     PerfilClientePreparar as Ms2PerfilClientePreparar,
     PerfilClienteRespuesta as Ms2PerfilClienteRespuesta,
 )
-from services.ms2_taller.schemas.vehiculo import (
+from services.ms2_taller.adapters.inbound.http.schemas.vehiculo import (
     VehiculoActualizar as Ms2VehiculoActualizar,
     VehiculoCrear as Ms2VehiculoCrear,
     VehiculoRespuesta as Ms2VehiculoRespuesta,
 )
-from services.ms2_taller.schemas.orden import (
+from services.ms2_taller.adapters.inbound.http.schemas.orden import (
     AsignacionMecanicoActualizar as Ms2AsignacionMecanicoActualizar,
     CapacidadMecanicoActualizar as Ms2CapacidadMecanicoActualizar,
     CapacidadMecanicoRespuesta as Ms2CapacidadMecanicoRespuesta,
@@ -63,7 +63,7 @@ from services.ms2_taller.schemas.orden import (
     OrdenCrear as Ms2OrdenCrear,
     OrdenRespuesta as Ms2OrdenRespuesta,
 )
-from services.ms2_taller.schemas.bitacora import (
+from services.ms2_taller.adapters.inbound.http.schemas.bitacora import (
     BitacoraCrear as Ms2BitacoraCrear,
     BitacoraRespuesta as Ms2BitacoraRespuesta,
     RepuestoBitacoraEntrada as Ms2RepuestoBitacoraEntrada,
@@ -78,7 +78,7 @@ from services.ms3_presupuestos.schemas.inventario import (
     RepuestoReservado as Ms3RepuestoReservado,
     DisponibilidadRepuestosRespuesta as Ms3DisponibilidadRepuestosRespuesta,
 )
-from services.ms2_taller.schemas import nueva_atencion as ms2_nuevas_atenciones
+from services.ms2_taller.adapters.inbound.http.schemas import nueva_atencion as ms2_nuevas_atenciones
 from shared.auth import NombreRol, crear_token_acceso
 from shared.openapi_ordenes import ESTADOS_DOCUMENTADOS
 from gateway.contratos import entregas_notificaciones as contratos_entregas

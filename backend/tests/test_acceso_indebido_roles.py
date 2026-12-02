@@ -31,18 +31,18 @@ for _servicio in ("MS1", "MS2", "MS3", "MS4"):
         f"sqlite+pysqlite:////tmp/sgtm_acceso_{_servicio.lower()}.db",
     )
 
-from services.ms2_taller.config import settings as settings_ms2  # noqa: E402
+from services.ms2_taller.infrastructure.config import settings as settings_ms2  # noqa: E402
 from services.ms1_auth.config import settings as settings_ms1  # noqa: E402
 from services.ms1_auth.db import get_db as get_db_ms1  # noqa: E402
 from services.ms1_auth.main import app as app_ms1  # noqa: E402
 from services.ms1_auth.models import Rol, Usuario, UsuarioRol  # noqa: E402
-from services.ms2_taller.db import get_db as get_db_ms2  # noqa: E402
+from services.ms2_taller.infrastructure.database import get_db as get_db_ms2  # noqa: E402
 from services.ms2_taller.main import app as app_ms2  # noqa: E402
-from services.ms2_taller.models import (  # noqa: E402
+from services.ms2_taller.adapters.outbound.persistence.models import (  # noqa: E402
     Base as BaseMS2, Cliente, ConfiguracionCapacidadMecanico, EstadoOrden,
     IngresoVehiculo, OrdenTrabajo, Vehiculo,
 )
-from services.ms2_taller.models.estado_orden import ESTADOS_ORDEN, RECIBIDO  # noqa: E402
+from services.ms2_taller.adapters.outbound.persistence.models.estado_orden import ESTADOS_ORDEN, RECIBIDO  # noqa: E402
 from services.ms3_presupuestos.config import settings as settings_ms3  # noqa: E402
 from services.ms3_presupuestos.db import get_db as get_db_ms3  # noqa: E402
 from services.ms3_presupuestos.main import app as app_ms3  # noqa: E402

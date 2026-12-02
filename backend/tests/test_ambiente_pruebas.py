@@ -268,7 +268,7 @@ def test_los_servicios_leen_el_archivo_de_sgtm_env_file(tmp_path: Path, archivo,
         entorno["SGTM_ENV_FILE"] = archivo
     salida = subprocess.run(
         [sys.executable, "-c",
-         "from services.ms2_taller.config import Settings; print(Settings().DATABASE_URL)"],
+         "from services.ms2_taller.infrastructure.config import Settings; print(Settings().DATABASE_URL)"],
         cwd=tmp_path, env=entorno, capture_output=True, text=True, check=True,
     ).stdout.strip()
     assert salida.endswith(f"/{esperado}")

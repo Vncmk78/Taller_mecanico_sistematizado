@@ -30,7 +30,7 @@ autorización ocurre en el microservicio que atiende la ruta.
 | `backend/shared/auth.py` | Los tres roles, la emisión del token y su validación. **Contrato único**: no reimplementar la validación del JWT en ningún servicio |
 | `backend/shared/auth.py` → `NombreRol` | `cliente`, `mecanico`, `administrador`. No existe `role` en singular |
 | `services/ms2_taller/services/ordenes.py` → `_filtro_visibilidad` | La visibilidad de órdenes por rol, con soporte multirol |
-| `services/ms2_taller/dependencies.py` → `resolver_cliente_actual` | El guard de vehículos: exige rol Cliente y perfil local |
+| `services/ms2_taller/infrastructure/dependencies.py` → `resolver_cliente_actual` | El guard de vehículos: exige rol Cliente y perfil local |
 | `services/ms3_presupuestos/dependencies.py` → `requerir_roles` | Guard de "al menos uno de estos roles"; lo usa `routers/presupuestos.py` (Mecánico o Administrador) |
 | `services/ms4_evidencias/dependencies.py` → `obtener_principal_actual` / `obtener_token_bearer` | Validan el token en MS4; el segundo reenvía el JWT a MS2 para validar la orden (§4.5) |
 | [`modelo-evidencias.md`](modelo-evidencias.md) §Reglas de visibilidad | La visibilidad de evidencias por rol, en detalle |
@@ -57,7 +57,7 @@ siempre el rol `cliente` en el servidor; el body de registro **no acepta** `role
 
 Los roles **se acumulan**: un usuario Administrador+Mecánico tiene ambos alcances.
 La aplicación calcula el alcance del usuario y el adaptador SQL lo aplica
-en [las consultas de órdenes](../services/ms2_taller/adapters/persistence/consultas_orden.py).
+en [las consultas de órdenes](../services/ms2_taller/adapters/outbound/persistence/consultas_orden.py).
 
 | Situación | Resultado |
 |---|---|

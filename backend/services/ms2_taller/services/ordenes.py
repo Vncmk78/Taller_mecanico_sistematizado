@@ -1,10 +1,10 @@
 """Importaciones de órdenes usadas por los consumidores anteriores de MS2."""
 
-from services.ms2_taller.adapters.persistence.historial_ordenes import (
+from services.ms2_taller.adapters.outbound.persistence.historial_ordenes import (
     consulta_orden_para_actualizacion as _consulta_orden_para_actualizacion,
     registrar_historial_estado as registrar_historial_estado,
 )
-from services.ms2_taller.application.ordenes.errores import (
+from services.ms2_taller.application.use_cases.ordenes.errores import (
     VehiculoNoEncontradoError as VehiculoNoEncontradoError,
     VehiculoConOrdenActivaError as VehiculoConOrdenActivaError,
     OrdenNoEncontradaError as OrdenNoEncontradaError,
@@ -17,13 +17,13 @@ from services.ms2_taller.application.ordenes.errores import (
     EntregaOrdenInconsistenteError as EntregaOrdenInconsistenteError,
     SalidaVehiculoNoPermitidaError as SalidaVehiculoNoPermitidaError,
 )
-from services.ms2_taller.adapters.persistence.registro_orden import (
+from services.ms2_taller.adapters.outbound.persistence.registro_orden import (
     consulta_vehiculo_para_actualizacion as _consulta_vehiculo_para_actualizacion,
 )
-from services.ms2_taller.adapters.persistence.cancelaciones_orden import (
+from services.ms2_taller.adapters.outbound.persistence.cancelaciones_orden import (
     listar_solicitudes_cancelacion_pendientes as listar_solicitudes_cancelacion_pendientes,
 )
-from services.ms2_taller.composicion_ordenes import (
+from services.ms2_taller.infrastructure.composicion import (
     asignar_mecanico as asignar_mecanico,
     aplicar_decision_presupuesto as aplicar_decision_presupuesto,
     aplicar_disponibilidad_repuestos as aplicar_disponibilidad_repuestos,

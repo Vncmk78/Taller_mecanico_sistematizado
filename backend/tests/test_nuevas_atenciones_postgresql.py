@@ -14,8 +14,8 @@ from alembic.config import Config
 from sqlalchemy import func, inspect, select, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
-from services.ms2_taller.models import EventoOutbox, HistorialEstado, IngresoVehiculo, OrdenTrabajo, SolicitudNuevaAtencion
-from services.ms2_taller.models.estado_orden import CANCELADO
+from services.ms2_taller.adapters.outbound.persistence.models import EventoOutbox, HistorialEstado, IngresoVehiculo, OrdenTrabajo, SolicitudNuevaAtencion
+from services.ms2_taller.adapters.outbound.persistence.models.estado_orden import CANCELADO
 from services.ms2_taller.services.nuevas_atenciones import (
     NuevaAtencionConflictoError, PersistenciaNuevaAtencionError, solicitar_nueva_atencion,
 )

@@ -25,7 +25,7 @@ from services.ms1_auth.dependencies import (
     obtener_principal_actual as principal_ms1,
 )
 from services.ms1_auth.dependencies import requerir_roles as roles_ms1
-from services.ms2_taller.dependencies import (
+from services.ms2_taller.infrastructure.dependencies import (
     obtener_principal_actual as principal_ms2,
 )
 from services.ms3_presupuestos.config import settings as ms3_settings

@@ -32,8 +32,8 @@ from services.ms1_auth.db import SessionLocal as SessionLocalMS1
 from services.ms1_auth.models.rol import Rol, UsuarioRol
 from services.ms1_auth.models.usuario import Usuario
 from services.ms1_auth.security.passwords import hash_contrasena
-from services.ms2_taller.db import SessionLocal as SessionLocalMS2
-from services.ms2_taller.models.cliente import Cliente
+from services.ms2_taller.infrastructure.database import SessionLocal as SessionLocalMS2
+from services.ms2_taller.adapters.outbound.persistence.models.cliente import Cliente
 from shared.auth import NombreRol
 
 # nombre_usuario, correo, contrasena, roles (en el orden en que aparecen)

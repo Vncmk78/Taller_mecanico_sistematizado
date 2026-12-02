@@ -7,17 +7,17 @@ from unittest.mock import Mock
 
 import pytest
 
-from services.ms2_taller.application.ordenes.cambiar_estado import cambiar_estado
-from services.ms2_taller.application.ordenes.confirmaciones_ms3 import aplicar_decision_presupuesto
-from services.ms2_taller.application.ordenes.consultar_ordenes import (
+from services.ms2_taller.application.use_cases.ordenes.cambiar_estado import cambiar_estado
+from services.ms2_taller.application.use_cases.ordenes.confirmaciones_ms3 import aplicar_decision_presupuesto
+from services.ms2_taller.application.use_cases.ordenes.consultar_ordenes import (
     ConsultasOrdenes,
     obtener_historial_orden,
 )
-from services.ms2_taller.application.ordenes.errores import (
+from services.ms2_taller.application.use_cases.ordenes.errores import (
     OrdenEstadoNoAutorizadoError,
     OrdenNoEncontradaError,
 )
-from services.ms2_taller.application.ordenes.puertos import (
+from services.ms2_taller.application.ports.ordenes import (
     OrdenParaTransicion,
     PersistenciaTransiciones,
     ReferenciaTransicion,
@@ -25,7 +25,7 @@ from services.ms2_taller.application.ordenes.puertos import (
     TransicionAplicada,
     VerificadorDecisiones,
 )
-from services.ms2_taller.application.ordenes.registrar_orden import (
+from services.ms2_taller.application.use_cases.ordenes.registrar_orden import (
     PersistenciaAltaOrden,
     crear_orden,
 )
@@ -41,7 +41,7 @@ def test_nucleo_importa_sin_dependencias_de_terceros():
 from importlib import import_module
 from pkgutil import iter_modules
 
-for nombre in ("domain", "application.ordenes"):
+for nombre in ("domain", "application.use_cases.ordenes"):
     paquete = import_module(f"services.ms2_taller.{nombre}")
     for modulo in iter_modules(paquete.__path__, paquete.__name__ + "."):
         import_module(modulo.name)

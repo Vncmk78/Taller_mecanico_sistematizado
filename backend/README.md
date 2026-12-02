@@ -703,7 +703,7 @@ Salud: `GET /api/health` responde sin depender de las bases.
 from fastapi import Depends
 from sqlalchemy.orm import Session
 
-from services.ms2_taller.db import get_db
+from services.ms2_taller.infrastructure.database import get_db
 
 @app.get("/vehiculos")
 def listar(db: Session = Depends(get_db)):

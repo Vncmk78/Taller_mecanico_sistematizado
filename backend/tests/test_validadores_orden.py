@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from services.ms2_taller.domain.transiciones_orden import (
+from services.ms2_taller.domain.rules.transiciones_orden import (
     EstadoOrdenDesconocidoError,
     EventoOrden,
     EventoOrdenDesconocidoError,
@@ -13,7 +13,7 @@ from services.ms2_taller.domain.transiciones_orden import (
     resolver_transicion,
     validar_transicion,
 )
-from services.ms2_taller.models.estado_orden import (
+from services.ms2_taller.adapters.outbound.persistence.models.estado_orden import (
     CANCELADO,
     EN_REPARACION,
     ENTREGADO,
@@ -23,7 +23,7 @@ from services.ms2_taller.models.estado_orden import (
     LISTO,
     RECIBIDO,
 )
-from services.ms2_taller.models.orden_trabajo import OrdenTrabajo
+from services.ms2_taller.adapters.outbound.persistence.models.orden_trabajo import OrdenTrabajo
 
 
 def test_creacion_resuelve_estado_inicial_recibido():

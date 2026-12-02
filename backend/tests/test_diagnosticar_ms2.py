@@ -93,7 +93,7 @@ def test_revisiones_se_leen_sin_importar_la_aplicacion():
 
 @pytest.mark.parametrize("tabla", tuple(diagnostico.COLUMNAS))
 def test_diagnostico_cubre_las_columnas_actuales_de_cada_modelo(tabla):
-    from services.ms2_taller.models import Base
+    from services.ms2_taller.adapters.outbound.persistence.models import Base
 
     assert diagnostico.COLUMNAS[tabla] == set(Base.metadata.tables[tabla].columns.keys())
 

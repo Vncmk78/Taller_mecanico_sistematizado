@@ -15,9 +15,9 @@ from sqlalchemy import Column, ForeignKey, Integer, MetaData, Table
 from services.ms1_auth import models as _modelos_ms1  # noqa: F401
 from services.ms1_auth.config import settings as settings_ms1
 from services.ms1_auth.db import Base as BaseMS1
-from services.ms2_taller import models as _modelos_ms2  # noqa: F401
-from services.ms2_taller.config import settings as settings_ms2
-from services.ms2_taller.db import Base as BaseMS2
+from services.ms2_taller.adapters.outbound.persistence import models as _modelos_ms2
+from services.ms2_taller.infrastructure.config import settings as settings_ms2
+from services.ms2_taller.infrastructure.database import Base as BaseMS2
 from services.ms3_presupuestos import aislamiento
 from services.ms3_presupuestos import models as _modelos_ms3  # noqa: F401
 from services.ms3_presupuestos.config import Settings as SettingsMS3

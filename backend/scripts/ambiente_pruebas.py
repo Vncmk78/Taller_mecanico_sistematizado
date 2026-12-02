@@ -302,7 +302,7 @@ def _verificar_valores_efectivos(entorno: dict[str, str]) -> list[str]:
 import json
 from gateway.config import GatewaySettings
 from services.ms1_auth.config import Settings as S1
-from services.ms2_taller.config import Settings as S2
+from services.ms2_taller.infrastructure.config import Settings as S2
 from services.ms3_presupuestos.config import Settings as S3
 from services.ms4_evidencias.config import Settings as S4
 salida = {}

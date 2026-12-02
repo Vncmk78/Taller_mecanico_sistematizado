@@ -594,9 +594,9 @@ sin inventar estados o transiciones.
 
 ## 9. Referencias técnicas del repositorio
 
-- `backend/services/ms2_taller/models/estado_orden.py`
-- `backend/services/ms2_taller/models/orden_trabajo.py`
-- `backend/services/ms2_taller/models/historial_estado.py`
+- `backend/services/ms2_taller/adapters/outbound/persistence/models/estado_orden.py`
+- `backend/services/ms2_taller/adapters/outbound/persistence/models/orden_trabajo.py`
+- `backend/services/ms2_taller/adapters/outbound/persistence/models/historial_estado.py`
 - `backend/services/ms2_taller/alembic/versions/0003_ordenes_historial_ms2.py`
 - `backend/services/ms2_taller/alembic/versions/0004_auditoria_ms2.py`
 - `backend/services/ms2_taller/services/ordenes.py`

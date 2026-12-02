@@ -18,7 +18,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from services.ms2_taller.models.bitacora_orden import BitacoraOrden, BitacoraRepuesto
+from services.ms2_taller.adapters.outbound.persistence.models.bitacora_orden import BitacoraOrden, BitacoraRepuesto
 from services.ms2_taller.services.ordenes import (
     PersistenciaOrdenError,
     obtener_orden_visible,

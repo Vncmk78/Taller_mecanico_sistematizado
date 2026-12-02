@@ -5,11 +5,11 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 
-from services.ms2_taller.models import (
+from services.ms2_taller.adapters.outbound.persistence.models import (
     ConfiguracionCupoIngresos, EventoOutbox, HistorialEstado, HistorialValidacionCupoIngreso,
     IngresoVehiculo, OrdenTrabajo, SolicitudNuevaAtencion,
 )
-from services.ms2_taller.models.estado_orden import CANCELADO
+from services.ms2_taller.adapters.outbound.persistence.models.estado_orden import CANCELADO
 from services.ms2_taller.services.ordenes import crear_orden, registrar_devolucion_fisica
 from shared.auth import NombreRol
 from test_ordenes_api import api_ordenes, db_ordenes, _crear_orden, _headers_para  # noqa: F401

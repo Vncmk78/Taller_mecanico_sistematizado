@@ -11,10 +11,12 @@ from services.ms4_evidencias.domain.rules.huella_archivo import (
     calcular_sha256_y_tamano, TamanoMaximoExcedido, TAMANO_BLOQUE,
 )
 import unicodedata
+import logging
 import uuid
 from urllib.parse import quote
 
 import boto3
+from services.ms4_evidencias.infrastructure.registro import registrar
 from botocore.config import Config
 from boto3.s3.transfer import TransferConfig
 
@@ -194,3 +196,49 @@ def generar_url_descarga(
         },
         ExpiresIn=expira_en,
     )
+
+
+class ArchivosMinio:
+    def __init__(self, cliente: object, bucket: str):
+        self.cliente = cliente
+        self.bucket = bucket
+
+    def subir(self, clave, archivo, tipo, evidencia_id, orden_id, sha256, autor_id):
+        subir_objeto(self.cliente, self.bucket, clave, archivo, tipo,
+                     metadatos=metadatos_objeto(evidencia_id, orden_id, sha256, autor_id))
+
+    def eliminar(self, clave: str) -> None:
+        eliminar_objeto(self.cliente, self.bucket, clave)
+
+    def compensar_transferencia(self, clave: str, evidencia_id: uuid.UUID, orden_id: int) -> None:
+        _compensar_subida_fallida(self.cliente, self.bucket, clave, evidencia_id, orden_id)
+
+
+def _compensar_subida_fallida(
+    s3: object, bucket: str, clave: str, evidencia_id: uuid.UUID, orden_id: int
+) -> None:
+    """Borra la clave tras una transferencia fallida (Semana 10, SCRUM-584).
+
+    Una subida puede fallar **después** de que MinIO guardó el objeto: se corta
+    la conexión o vence el timeout de lectura esperando la confirmación del
+    `PutObject`/`CompleteMultipartUpload`. Sin fila en la base ese objeto sería
+    un huérfano. Borrar una clave inexistente no falla en S3, así que el borrado
+    es seguro siempre. Si el borrado también falla, se registra
+    `pendiente_limpieza=true` (sin la clave: checklist 5.5) para que la
+    conciliación (`scripts/limpiar_huerfanos_ms4.py`) lo recoja.
+
+    Nunca lanza: el error que se informa al cliente es el de la subida.
+    """
+    try:
+        eliminar_objeto(s3, bucket, clave)
+    except Exception as exc:  # noqa: BLE001  (best-effort; la subida ya falló)
+        registrar(
+            "compensacion_fallida",
+            logging.ERROR,
+            motivo="subida_interrumpida",
+            servicio="s3",
+            error=type(exc).__name__,
+            evidencia_id=evidencia_id,
+            orden_id=orden_id,
+            pendiente_limpieza=True,
+        )

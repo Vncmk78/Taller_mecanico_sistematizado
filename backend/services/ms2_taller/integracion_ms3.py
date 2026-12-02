@@ -1,10 +1,25 @@
 """Consulta hechos de MS3 con el JWT original; no acepta hechos del body."""
 from __future__ import annotations
 
-from typing import Protocol
-
 import httpx
 
+from services.ms2_taller.application.ordenes.cancelar_orden import (
+    VerificadorAprobacionInicial as VerificadorAprobacionInicial,
+)
+from services.ms2_taller.application.ordenes.errores import (
+    DecisionNoAplicableError as DecisionNoAplicableError,
+    DecisionNoVisibleError as DecisionNoVisibleError,
+    DisponibilidadRepuestosNoAplicableError as DisponibilidadRepuestosNoAplicableError,
+    DisponibilidadRepuestosNoVisibleError as DisponibilidadRepuestosNoVisibleError,
+    EnvioPresupuestoNoAplicableError as EnvioPresupuestoNoAplicableError,
+    EnvioPresupuestoNoVisibleError as EnvioPresupuestoNoVisibleError,
+    ServicioPresupuestosNoDisponibleError as ServicioPresupuestosNoDisponibleError,
+)
+from services.ms2_taller.application.ordenes.puertos import (
+    VerificadorDecisiones as VerificadorDecisiones,
+    VerificadorDisponibilidadRepuestos as VerificadorDisponibilidadRepuestos,
+    VerificadorEnviosPresupuesto as VerificadorEnviosPresupuesto,
+)
 from services.ms2_taller.config import settings
 from services.ms2_taller.direccion_ms3 import cabeceras_para_ms3
 from shared.traza_cancelacion import TrazaLlamada, propagar_traza
@@ -15,52 +30,6 @@ from shared.contratos_decisiones import (
     DecisionPresupuestoVerificada,
     EnvioPresupuestoVerificado,
 )
-
-
-class DecisionNoVisibleError(Exception):
-    """La decisión no existe o no corresponde al usuario autenticado."""
-
-
-class DecisionNoAplicableError(Exception):
-    """La decisión carece de los hechos necesarios para aplicar el efecto."""
-
-
-class ServicioPresupuestosNoDisponibleError(Exception):
-    """No se pudo obtener una decisión verificable desde MS3."""
-
-
-class DisponibilidadRepuestosNoVisibleError(Exception):
-    """La reserva de repuestos no existe o no corresponde a la orden."""
-
-
-class DisponibilidadRepuestosNoAplicableError(Exception):
-    """MS3 no confirmó la reserva para esa orden."""
-
-
-class VerificadorDisponibilidadRepuestos(Protocol):
-    def consultar(
-        self, orden_id: int, clave_operacion: str, token: str,
-    ) -> DisponibilidadRepuestosVerificada: ...
-
-
-class VerificadorDecisiones(Protocol):
-    def consultar(self, decision_id: int, token: str) -> DecisionPresupuestoVerificada: ...
-
-
-class VerificadorAprobacionInicial(Protocol):
-    def consultar(self, orden_id: int, token: str) -> AprobacionInicialOrdenVerificada: ...
-
-
-class EnvioPresupuestoNoVisibleError(Exception):
-    """El presupuesto no existe o no tiene un envío inicial verificable."""
-
-
-class EnvioPresupuestoNoAplicableError(Exception):
-    """La versión inicial de ese presupuesto todavía no fue enviada."""
-
-
-class VerificadorEnviosPresupuesto(Protocol):
-    def consultar(self, presupuesto_id: int, token: str) -> EnvioPresupuestoVerificado: ...
 
 
 class VerificadorEnviosPresupuestoHttp:

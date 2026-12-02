@@ -23,4 +23,3 @@ def registrar_hecho(uow: UnidadDeTrabajo, tipo: str, **datos) -> None:
             evento_id=evento.evento_id, tipo=tipo, payload=evento.model_dump(mode="json")
         )
     )
-

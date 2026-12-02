@@ -2,11 +2,10 @@
 
 import hmac
 from fastapi import APIRouter, Depends, Header, HTTPException, Path
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 from services.ms2_taller.infrastructure.config import settings
 from services.ms2_taller.infrastructure.database import get_db
-from services.ms2_taller.adapters.outbound.persistence.models import Cliente, OrdenTrabajo, Vehiculo
+from services.ms2_taller.adapters.outbound.persistence.destinatarios_sql import consultar_destinatario
 from shared.contratos_avisos import DestinatarioOrden
 
 router = APIRouter(prefix="/interno/notificaciones", tags=["interno"])
@@ -25,20 +24,7 @@ def destinatario(
         x_service_token, secreto.get_secret_value()
     ):
         raise HTTPException(status_code=401, detail="Credencial de servicio inválida")
-    fila = (
-        db.execute(
-            select(
-                OrdenTrabajo.orden_id,
-                OrdenTrabajo.vehiculo_id,
-                Cliente.usuario_id.label("cliente_usuario_id"),
-            )
-            .join(Vehiculo, Vehiculo.vehiculo_id == OrdenTrabajo.vehiculo_id)
-            .join(Cliente, Cliente.cliente_id == Vehiculo.cliente_id)
-            .where(OrdenTrabajo.orden_id == orden_id)
-        )
-        .mappings()
-        .first()
-    )
+    fila = consultar_destinatario(db, orden_id)
     if fila is None:
         raise HTTPException(status_code=404, detail="Orden no encontrada")
-    return dict(fila)
+    return fila

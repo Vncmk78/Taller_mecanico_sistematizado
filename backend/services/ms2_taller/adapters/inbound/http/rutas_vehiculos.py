@@ -66,7 +66,7 @@ def crear_router_vehiculos(
         cliente: Cliente = Depends(resolver_cliente_actual),
     ) -> Vehiculo:
         try:
-            return crear_vehiculo(db, cliente, body)
+            return crear_vehiculo(db, cliente, body.patente, body.model_dump())
         except PatenteDuplicadaError as exc:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
@@ -223,7 +223,9 @@ def crear_router_vehiculos(
         cliente: Cliente = Depends(resolver_cliente_actual),
     ) -> Vehiculo:
         try:
-            return actualizar_vehiculo_propio(db, cliente, vehiculo_id, body)
+            return actualizar_vehiculo_propio(
+                db, cliente, vehiculo_id, body.model_dump(exclude_unset=True)
+            )
         except VehiculoNoEncontradoError as exc:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,

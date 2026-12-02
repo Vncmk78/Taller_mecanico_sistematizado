@@ -27,6 +27,9 @@ from __future__ import annotations
 
 from sqlalchemy import func, select
 
+from services.ms3_presupuestos.domain.rules.inventario import (
+    LiberacionExcedeReserva, StockNoDisponible, esta_bajo_umbral, stock_resultante,
+)
 from services.ms3_presupuestos.adapters.outbound.persistence.models import (
     HistorialUmbral,
     MovimientoInventario,
@@ -81,11 +84,6 @@ def umbral_efectivo(repuesto: Repuesto, general: int | None) -> int | None:
     if general is None:
         return None  # Decisión acordada: configurar el general antes de activar avisos.
     return repuesto.umbral_particular if repuesto.umbral_particular is not None else general
-
-
-def esta_bajo_umbral(stock: int, efectivo: int | None) -> bool:
-    """§4.6: alerta si stock < umbral (igual NO es alerta)."""
-    return efectivo is not None and stock < efectivo
 
 
 def estado_stock(uow: UnidadDeTrabajo, repuesto: Repuesto, general: int | None = None) -> StockSalida:
@@ -180,41 +178,18 @@ def registrar_movimiento(
 
 
 def _nuevo_stock(uow: UnidadDeTrabajo, repuesto: Repuesto, datos: MovimientoCrear) -> int:
-    n = datos.cantidad
     compromisos = uow.movimientos.comprometido_por_orden(repuesto.repuesto_id)
-    comprometido = sum(compromisos.values())
-    propio = compromisos.get(datos.orden_id, 0) if datos.orden_id else 0
-
-    if datos.tipo == "ingreso":
-        return repuesto.stock + n
-    if datos.tipo == "ajuste":
-        if repuesto.stock + n < 0:
-            raise StockInsuficiente(
-                f"El ajuste dejaría el stock de {repuesto.nombre!r} en {repuesto.stock + n}",
-                [_faltante(repuesto, -n, repuesto.stock)])
-        return repuesto.stock + n
-    if datos.tipo == "compromiso":
-        disponible = repuesto.stock - comprometido
-        if n > disponible:
-            raise StockInsuficiente(
-                f"Stock insuficiente de {repuesto.nombre!r}: se piden {n}, disponibles {disponible} "
-                f"(stock {repuesto.stock}, comprometidas {comprometido})",
-                [_faltante(repuesto, n, disponible)])
-        return repuesto.stock
-    if datos.tipo == "consumo":
-        utilizable = repuesto.stock - (comprometido - propio)
-        if n > utilizable:
-            raise StockInsuficiente(
-                f"Stock insuficiente de {repuesto.nombre!r}: se consumen {n}, la orden puede usar "
-                f"{utilizable} (reservadas por ella {propio}, libres {repuesto.stock - comprometido})",
-                [_faltante(repuesto, n, utilizable)])
-        return repuesto.stock - n
-    # liberacion
-    if n > propio:
-        raise ConflictoDeDatos(
-            f"La orden {datos.orden_id} tiene {propio} unidad(es) de {repuesto.nombre!r} "
-            f"comprometidas; no se pueden liberar {n}")
-    return repuesto.stock
+    try:
+        return stock_resultante(
+            stock=repuesto.stock, nombre=repuesto.nombre, tipo=datos.tipo,
+            cantidad=datos.cantidad, orden_id=datos.orden_id, compromisos=compromisos,
+        )
+    except StockNoDisponible as exc:
+        raise StockInsuficiente(
+            str(exc), [_faltante(repuesto, exc.solicitado, exc.disponible)]
+        ) from exc
+    except LiberacionExcedeReserva as exc:
+        raise ConflictoDeDatos(str(exc)) from exc
 
 
 def _faltante(repuesto: Repuesto, solicitado: int, disponible: int) -> FaltanteStock:

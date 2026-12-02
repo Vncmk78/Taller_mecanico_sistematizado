@@ -5,6 +5,9 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from services.ms2_taller.domain.rules.capacidad_mecanico import (
+    CapacidadMecanicoExcedidaError, CapacidadMecanicoNoConfiguradaError, evaluar_capacidad,
+)
 from services.ms2_taller.adapters.outbound.persistence.models.configuracion_capacidad_mecanico import (
     ConfiguracionCapacidadMecanico,
     HistorialConfiguracionCapacidadMecanico,
@@ -12,14 +15,6 @@ from services.ms2_taller.adapters.outbound.persistence.models.configuracion_capa
 )
 from services.ms2_taller.adapters.outbound.persistence.models.estado_orden import CANCELADO, ENTREGADO
 from services.ms2_taller.adapters.outbound.persistence.models.orden_trabajo import OrdenTrabajo
-
-
-class CapacidadMecanicoNoConfiguradaError(Exception):
-    """Aún no se ha configurado el máximo por mecánico."""
-
-
-class CapacidadMecanicoExcedidaError(Exception):
-    """El mecánico de destino ya alcanzó el máximo de órdenes activas."""
 
 
 class PersistenciaCapacidadError(Exception):
@@ -128,54 +123,25 @@ def validar_capacidad_para_asignacion(
     maximo = configuracion.max_ordenes_activas if configuracion else None
     ordenes_activas = _contar_ordenes_activas(db, mecanico_id)
 
-    if maximo is None:
-        db.add(
-            HistorialValidacionCapacidadMecanico(
-                orden_id=orden_id,
-                mecanico_anterior_id=mecanico_anterior_id,
-                mecanico_id=mecanico_id,
-                administrador_id=administrador_id,
-                ordenes_activas=ordenes_activas,
-                max_ordenes_activas=None,
-                aceptada=False,
-                resultado="capacidad_no_configurada",
-            )
-        )
-        db.commit()
-        raise CapacidadMecanicoNoConfiguradaError(
-            "Configura el máximo de órdenes activas por mecánico antes de asignar"
-        )
+    def registrar(aceptada: bool, resultado: str) -> None:
+        db.add(HistorialValidacionCapacidadMecanico(
+            orden_id=orden_id, mecanico_anterior_id=mecanico_anterior_id,
+            mecanico_id=mecanico_id, administrador_id=administrador_id,
+            ordenes_activas=ordenes_activas, max_ordenes_activas=maximo,
+            aceptada=aceptada, resultado=resultado,
+        ))
 
-    if ordenes_activas >= maximo:
-        db.add(
-            HistorialValidacionCapacidadMecanico(
-                orden_id=orden_id,
-                mecanico_anterior_id=mecanico_anterior_id,
-                mecanico_id=mecanico_id,
-                administrador_id=administrador_id,
-                ordenes_activas=ordenes_activas,
-                max_ordenes_activas=maximo,
-                aceptada=False,
-                resultado="capacidad_excedida",
-            )
-        )
+    try:
+        evaluar_capacidad(ordenes_activas, maximo)
+    except CapacidadMecanicoNoConfiguradaError:
+        registrar(False, "capacidad_no_configurada")
         db.commit()
-        raise CapacidadMecanicoExcedidaError(
-            "El mecánico ya alcanzó el máximo de órdenes activas"
-        )
-
-    db.add(
-        HistorialValidacionCapacidadMecanico(
-            orden_id=orden_id,
-            mecanico_anterior_id=mecanico_anterior_id,
-            mecanico_id=mecanico_id,
-            administrador_id=administrador_id,
-            ordenes_activas=ordenes_activas,
-            max_ordenes_activas=maximo,
-            aceptada=True,
-            resultado="capacidad_disponible",
-        )
-    )
+        raise
+    except CapacidadMecanicoExcedidaError:
+        registrar(False, "capacidad_excedida")
+        db.commit()
+        raise
+    registrar(True, "capacidad_disponible")
 
 
 def _mecanicos_sobre_limite(

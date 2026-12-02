@@ -1,7 +1,8 @@
 """Operaciones sobre dispositivos y entregas propias de un destinatario."""
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
@@ -10,16 +11,12 @@ from sqlalchemy.orm import Session
 from services.ms1_auth.adapters.outbound.persistence.models import (
     DispositivoPush, EntregaNotificacion, IntentoEntrega, Notificacion,
 )
-from services.ms1_auth.domain.rules.notificaciones import canal_reintentable
+from services.ms1_auth.application.ports.canales_notificacion import (
+    EstadoParaReintentar, RecursoDeNotificacionNoEncontrado as RecursoDeNotificacionNoEncontrado,
+)
+from services.ms1_auth.adapters.outbound.persistence.canales_sql import PersistenciaEntregaError as PersistenciaEntregaError
+from services.ms1_auth.application.use_cases.notificaciones.reintentar_entregas import reintentar
 from services.ms1_auth.services.entregas_notificaciones import encolar_canales
-
-
-class RecursoDeNotificacionNoEncontrado(Exception):
-    pass
-
-
-class PersistenciaEntregaError(Exception):
-    pass
 
 
 @dataclass
@@ -47,25 +44,6 @@ def listar_dispositivos(
             .offset(desde)
         )
     ), total
-
-
-def desactivar_dispositivo(db: Session, usuario_id: int, dispositivo_id: UUID) -> None:
-    d = db.scalar(
-        select(DispositivoPush)
-        .where(
-            DispositivoPush.dispositivo_id == dispositivo_id,
-            DispositivoPush.usuario_id == usuario_id,
-        )
-        .with_for_update()
-    )
-    if d is None:
-        raise RecursoDeNotificacionNoEncontrado("Dispositivo no encontrado")
-    d.activo = False
-    try:
-        db.commit()
-    except SQLAlchemyError as exc:
-        db.rollback()
-        raise PersistenciaEntregaError("No fue posible desactivar el dispositivo") from exc
 
 
 def _propia(db: Session, usuario_id: int, notificacion_id: int) -> Notificacion:
@@ -124,20 +102,43 @@ def consultar_entregas(
     return _entregas(db, notificacion_id, limite=limite, desde=desde), total
 
 
-def reintentar_entregas(db: Session, usuario_id: int, notificacion_id: int) -> list[EntregaLeida]:
-    n = _propia(db, usuario_id, notificacion_id)
-    try:
-        encolar_canales(db, n)
-        for e in db.scalars(
+class RegistroReintentosSQL:
+    def __init__(self, db: Session):
+        self.db = db
+        self._entregas: dict[int, EntregaNotificacion] = {}
+
+    def obtener_aviso_propio(self, usuario_id: int, notificacion_id: int) -> Notificacion:
+        return _propia(self.db, usuario_id, notificacion_id)
+
+    @contextmanager
+    def transaccion(self):
+        try:
+            yield
+            self.db.commit()
+        except SQLAlchemyError as exc:
+            self.db.rollback()
+            raise PersistenciaEntregaError("No fue posible registrar el reintento") from exc
+
+    def preparar_canales(self, aviso: Notificacion) -> None:
+        encolar_canales(self.db, aviso)
+
+    def bloquear_entregas(self, notificacion_id: int) -> Iterator[EstadoParaReintentar]:
+        for entrega in self.db.scalars(
             select(EntregaNotificacion)
             .where(EntregaNotificacion.notificacion_id == notificacion_id)
             .with_for_update()
         ):
-            if canal_reintentable(e.estado):
-                e.estado = "pendiente"
-                e.proxima_tentativa_en = datetime.now(timezone.utc)
-        db.commit()
-    except SQLAlchemyError as exc:
-        db.rollback()
-        raise PersistenciaEntregaError("No fue posible registrar el reintento") from exc
-    return _entregas(db, notificacion_id)
+            self._entregas[entrega.entrega_id] = entrega
+            yield EstadoParaReintentar(entrega.entrega_id, entrega.estado)
+
+    def reprogramar(self, entrega_id: int) -> None:
+        entrega = self._entregas[entrega_id]
+        entrega.estado = "pendiente"
+        entrega.proxima_tentativa_en = datetime.now(timezone.utc)
+
+    def leer_entregas(self, notificacion_id: int) -> list[EntregaLeida]:
+        return _entregas(self.db, notificacion_id)
+
+
+def reintentar_entregas(db: Session, usuario_id: int, notificacion_id: int) -> list[EntregaLeida]:
+    return reintentar(RegistroReintentosSQL(db), usuario_id, notificacion_id)

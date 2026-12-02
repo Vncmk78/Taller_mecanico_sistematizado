@@ -1,82 +1,35 @@
-"""Cola persistente de canales: cada aviso lógico conserva sus propios intentos."""
+"""Compone los casos de canales y el worker con sus adaptadores."""
 
-from __future__ import annotations
-import hashlib
 from datetime import datetime, timezone
-from sqlalchemy import select
+from uuid import UUID
+
 from sqlalchemy.orm import Session
-from services.ms1_auth.infrastructure.database import SessionLocal
-from services.ms1_auth.adapters.outbound.persistence.models.entrega_notificacion import (
-    DispositivoPush,
-    EntregaNotificacion,
-)
+
+from services.ms1_auth.adapters.outbound.persistence.canales_sql import EncoladoCanalesSQL, RegistroDispositivoSQL
+from services.ms1_auth.adapters.outbound.persistence.models.entrega_notificacion import DispositivoPush
 from services.ms1_auth.adapters.outbound.persistence.models.notificacion import Notificacion
+from services.ms1_auth.application.use_cases.notificaciones.dispositivos import desactivar, registrar
+from services.ms1_auth.application.use_cases.notificaciones.encolar_canales import encolar
+from services.ms1_auth.infrastructure.database import SessionLocal
 
 
 def encolar_canales(db: Session, aviso: Notificacion, *, solo_correo: bool = False) -> None:
-    """Sin commit: se confirma o revierte junto con el aviso en MS1."""
-    db.flush()
-    claves = {
-        x
-        for x in db.scalars(
-            select(EntregaNotificacion.clave).where(
-                EntregaNotificacion.notificacion_id == aviso.notificacion_id
-            )
-        )
-    }
-
-    def agregar(canal, dispositivo=None, estado="pendiente"):
-        clave = f'{canal}:{aviso.evento_id}:{dispositivo or "ninguno"}'
-        if clave not in claves:
-            db.add(
-                EntregaNotificacion(
-                    notificacion_id=aviso.notificacion_id,
-                    canal=canal,
-                    dispositivo_id=dispositivo,
-                    clave=clave,
-                    estado=estado,
-                )
-            )
-
-    agregar("correo")
-    if solo_correo or aviso.tipo == "stock.alerta":
-        return  # Las alertas de stock se dirigen por web y correo (§4.5).
-    dispositivos = list(
-        db.scalars(
-            select(DispositivoPush).where(
-                DispositivoPush.usuario_id == aviso.destinatario_id,
-                DispositivoPush.activo.is_(True),
-            )
-        )
-    )
-    for d in dispositivos:
-        agregar("push", d.dispositivo_id)
-    if not dispositivos:
-        agregar("push", estado="sin_dispositivo")
+    """Las entregas se guardan junto con el aviso en la transacción del consumidor."""
+    registro = EncoladoCanalesSQL(db, aviso)
+    encolar(registro, aviso.evento_id, aviso.tipo, solo_correo=solo_correo)
 
 
 def registrar_dispositivo(
-    db: Session, usuario_id: int, token: str, plataforma: str
+    db: Session, usuario_id: int, token: str, plataforma: str,
 ) -> tuple[DispositivoPush, bool]:
-    clave = hashlib.sha256(token.encode()).hexdigest()
-    d = db.scalar(
-        select(DispositivoPush).where(DispositivoPush.token_hash == clave).with_for_update()
+    return registrar(
+        RegistroDispositivoSQL(db), usuario_id, token, plataforma,
+        lambda: datetime.now(timezone.utc),
     )
-    creado = d is None
-    if d is None:
-        d = DispositivoPush(
-            usuario_id=usuario_id, token=token, token_hash=clave, plataforma=plataforma
-        )
-        db.add(d)
-    else:
-        d.usuario_id = usuario_id
-        d.token = token
-        d.plataforma = plataforma
-        d.activo = True
-        d.actualizado_en = datetime.now(timezone.utc)
-    db.commit()
-    db.refresh(d)
-    return d, creado
+
+
+def desactivar_dispositivo(db: Session, usuario_id: int, dispositivo_id: UUID) -> None:
+    desactivar(RegistroDispositivoSQL(db), usuario_id, dispositivo_id)
 
 
 def procesar_siguiente() -> bool:

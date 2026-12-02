@@ -8,7 +8,7 @@ from services.ms1_auth.infrastructure.database import get_db
 from services.ms1_auth.infrastructure.dependencies import obtener_principal_actual
 from services.ms1_auth.adapters.outbound.persistence.entregas_sql import (
     EntregaLeida, PersistenciaEntregaError, RecursoDeNotificacionNoEncontrado,
-    consultar_entregas, desactivar_dispositivo, listar_dispositivos, reintentar_entregas,
+    consultar_entregas, listar_dispositivos, reintentar_entregas,
 )
 from services.ms1_auth.adapters.inbound.http.schemas.entrega_notificacion import (
     DispositivoRegistrar,
@@ -17,7 +17,7 @@ from services.ms1_auth.adapters.inbound.http.schemas.entrega_notificacion import
     IntentoEntregaRespuesta,
 )
 from services.ms1_auth.services.entregas_notificaciones import (
-    registrar_dispositivo,
+    desactivar_dispositivo, registrar_dispositivo,
 )
 from shared.auth import PrincipalAutenticado
 

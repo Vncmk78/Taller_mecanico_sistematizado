@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { Presupuesto } from '@/domain/entities/Presupuesto';
+import type { FetchPresupuestoResult } from '@/application/use_cases/presupuestos/consultar_detalle';
 import {
     initialAsyncStatus,
     type AsyncStatus,
@@ -14,14 +15,6 @@ import {
     isNotFoundError,
     isOfflineError,
 } from '@/infrastructure/api/errors';
-
-export interface FetchPresupuestoResult {
-    presupuesto: Presupuesto | null;
-    /** No hay presupuesto visible (o la orden no es del cliente): se muestra vacío. */
-    notFound: boolean;
-    /** El fetch falló y no hay copia local que mostrar. */
-    failed: boolean;
-}
 
 interface BudgetState extends AsyncStatus {
     presupuestos: Presupuesto[];

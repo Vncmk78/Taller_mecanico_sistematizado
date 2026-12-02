@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Presupuesto } from '@/domain/entities/Presupuesto';
+import { consultarDetallePresupuesto } from '@/application/use_cases/presupuestos/consultar_detalle';
 import { useServicios } from '@/infrastructure/composicion';
 import { useBudgetStore } from '@/infrastructure/stores/useBudgetStore';
 
@@ -42,30 +43,17 @@ export function useBudgetDetail(ordenId: string | undefined): UseBudgetDetailRes
         if (!ordenId) return;
         let active = true;
 
-        (async () => {
-            const resumen = await fetchByOrder(ordenId, (id) => presupuestoService.getByOrder(id));
-            if (!active) return;
-            if (resumen.failed) {
-                setNotFound(false);
-                setFailed(true);
-                setCompletedKey(requestKey);
-                return;
-            }
-            if (resumen.notFound || !resumen.presupuesto) {
-                setFailed(false);
-                setNotFound(true);
-                setCompletedKey(requestKey);
-                return;
-            }
-            const detalle = await fetchById(resumen.presupuesto.id, (id) =>
-                presupuestoService.getById(id)
-            );
-            if (!active) return;
-            const sinPartidas = detalle.presupuesto !== null && detalle.presupuesto.versiones.length === 0;
-            setNotFound(false);
-            setFailed(detalle.failed || detalle.notFound || sinPartidas);
+        void consultarDetallePresupuesto(
+            ordenId,
+            (id) => fetchByOrder(id, (orden) => presupuestoService.getByOrder(orden)),
+            (id) => fetchById(id, (presupuesto) => presupuestoService.getById(presupuesto)),
+            () => active,
+        ).then((resultado) => {
+            if (!active || resultado === 'cancelado') return;
+            setNotFound(resultado === 'no-encontrado');
+            setFailed(resultado === 'fallido');
             setCompletedKey(requestKey);
-        })();
+        });
 
         return () => {
             active = false;

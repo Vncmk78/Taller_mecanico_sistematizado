@@ -1,4 +1,5 @@
 """Solicitud, revisión y creación vinculada; transacciones locales de MS2."""
+from contextlib import contextmanager
 from datetime import timezone
 from uuid import uuid4
 
@@ -7,7 +8,6 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from services.ms2_taller.adapters.outbound.persistence.models.cliente import Cliente
-from services.ms2_taller.adapters.outbound.persistence.models.estado_orden import CANCELADO
 from services.ms2_taller.adapters.outbound.persistence.models.orden_trabajo import OrdenTrabajo
 from services.ms2_taller.adapters.outbound.persistence.models.solicitud_nueva_atencion import SolicitudNuevaAtencion
 from services.ms2_taller.adapters.outbound.persistence.models.vehiculo import Vehiculo
@@ -19,23 +19,13 @@ from services.ms2_taller.services.cupo_ingresos import (
     CupoDiarioNoConfiguradoError, CupoDiarioExcedidoError,
     PersistenciaCupoIngresosError, registrar_rechazo_cupo,
 )
-from shared.auth import NombreRol, PrincipalAutenticado
-
-
-class NuevaAtencionNoAutorizadaError(Exception):
-    """La identidad no tiene un rol permitido para esta operación."""
-
-
-class NuevaAtencionNoEncontradaError(Exception):
-    """El antecedente o la solicitud no existen o no son visibles."""
-
-
-class NuevaAtencionConflictoError(Exception):
-    """El antecedente o una solicitud vigente impiden una nueva solicitud."""
-
-
-class NuevaAtencionInvalidaError(Exception):
-    """La descripción no cumple las reglas del servicio."""
+from services.ms2_taller.domain.rules.nuevas_atenciones import (
+    NuevaAtencionConflictoError, NuevaAtencionInvalidaError, NuevaAtencionNoAutorizadaError,
+    NuevaAtencionNoEncontradaError, exigir_administrador, exigir_orden_cancelada,
+    normalizar_solicitud, validar_generacion,
+)
+from services.ms2_taller.application.use_cases.nuevas_atenciones.aprobar import revisar
+from shared.domain.identidad import NombreRol, PrincipalAutenticado
 
 
 class PersistenciaNuevaAtencionError(Exception):
@@ -45,11 +35,7 @@ class PersistenciaNuevaAtencionError(Exception):
 def solicitar_nueva_atencion(
     db: Session, *, orden_id: int, principal: PrincipalAutenticado, descripcion: str,
 ) -> tuple[SolicitudNuevaAtencion, bool]:
-    if NombreRol.CLIENTE not in principal.roles:
-        raise NuevaAtencionNoAutorizadaError("Se requiere rol Cliente")
-    descripcion = descripcion.strip()
-    if not descripcion or len(descripcion) > 2000:
-        raise NuevaAtencionInvalidaError("La descripción debe tener entre 1 y 2000 caracteres")
+    descripcion = normalizar_solicitud(principal, descripcion)
     try:
         # La salida/alta bloquean vehículo antes que orden. Mantener ese orden
         # evita un ciclo entre el lock de la orden y la FK al vehículo al insertar.
@@ -74,8 +60,7 @@ def solicitar_nueva_atencion(
         )
         if orden is None:
             raise NuevaAtencionNoEncontradaError("Orden no encontrada")
-        if orden.estado_codigo != CANCELADO:
-            raise NuevaAtencionConflictoError("La nueva atención solo se solicita sobre una orden Cancelada")
+        exigir_orden_cancelada(orden.estado_codigo)
         existente = db.scalar(select(SolicitudNuevaAtencion).where(
             SolicitudNuevaAtencion.orden_cancelada_id == orden_id,
             SolicitudNuevaAtencion.situacion != "rechazada",
@@ -154,11 +139,6 @@ def obtener_nueva_atencion(
         raise PersistenciaNuevaAtencionError("No fue posible consultar la solicitud de nueva atención") from exc
 
 
-def _exigir_administrador(principal: PrincipalAutenticado) -> None:
-    if NombreRol.ADMINISTRADOR not in principal.roles:
-        raise NuevaAtencionNoAutorizadaError("Se requiere rol Administrador")
-
-
 def _bloquear_solicitud_y_antecedente(db: Session, solicitud_id: int):
     referencias = db.execute(select(
         SolicitudNuevaAtencion.vehiculo_id, SolicitudNuevaAtencion.orden_cancelada_id,
@@ -186,21 +166,43 @@ def revisar_nueva_atencion(
     db: Session, *, solicitud_id: int, principal: PrincipalAutenticado,
     decision: str, respuesta: str,
 ) -> SolicitudNuevaAtencion:
-    _exigir_administrador(principal)
-    respuesta = respuesta.strip()
-    if decision not in {"aceptada", "rechazada"} or not respuesta:
-        raise NuevaAtencionInvalidaError("La revisión requiere una decisión válida y una respuesta no vacía")
-    try:
-        solicitud, _ = _bloquear_solicitud_y_antecedente(db, solicitud_id)
-        if solicitud.situacion != "pendiente":
-            if solicitud.situacion == decision and solicitud.respuesta == respuesta:
-                db.commit()
-                return solicitud
-            raise NuevaAtencionConflictoError("La solicitud ya tiene una revisión confirmada con otro contenido")
+    return revisar(RegistroRevisionSQL(db, solicitud_id), principal, decision, respuesta)
+
+
+class RegistroRevisionSQL:
+    def __init__(self, db: Session, solicitud_id: int):
+        self.db = db
+        self.solicitud_id = solicitud_id
+
+    @contextmanager
+    def transaccion(self):
+        try:
+            yield
+            self.db.commit()
+        except (NuevaAtencionNoEncontradaError, NuevaAtencionConflictoError):
+            self.db.rollback()
+            raise
+        except SQLAlchemyError as exc:
+            self.db.rollback()
+            raise PersistenciaNuevaAtencionError(
+                "No fue posible registrar la revisión de nueva atención"
+            ) from exc
+
+    def bloquear_solicitud(self) -> tuple[str, str | None]:
+        self.solicitud, _ = _bloquear_solicitud_y_antecedente(self.db, self.solicitud_id)
+        return self.solicitud.situacion, self.solicitud.respuesta
+
+    def conservar_revision(self) -> SolicitudNuevaAtencion:
+        return self.solicitud
+
+    def guardar_revision(
+        self, decision: str, respuesta: str, administrador_id: int,
+    ) -> SolicitudNuevaAtencion:
+        db, solicitud = self.db, self.solicitud
         fecha = db.scalar(select(func.now()))
         solicitud.situacion = decision
         solicitud.respuesta = respuesta
-        solicitud.revisor_id = principal.usuario_id
+        solicitud.revisor_id = administrador_id
         solicitud.revisada_en = fecha
         evento_id = uuid4()
         db.add(EventoOutbox(
@@ -211,25 +213,18 @@ def revisar_nueva_atencion(
                 "solicitud_id": solicitud.solicitud_id,
                 "orden_cancelada_id": solicitud.orden_cancelada_id,
                 "vehiculo_id": solicitud.vehiculo_id, "cliente_usuario_id": solicitud.cliente_usuario_id,
-                "decision": decision, "revisor_id": principal.usuario_id,
+                "decision": decision, "revisor_id": administrador_id,
             },
         ))
         db.flush()
         db.refresh(solicitud)
-        db.commit()
         return solicitud
-    except (NuevaAtencionNoEncontradaError, NuevaAtencionConflictoError):
-        db.rollback()
-        raise
-    except SQLAlchemyError as exc:
-        db.rollback()
-        raise PersistenciaNuevaAtencionError("No fue posible registrar la revisión de nueva atención") from exc
 
 
 def generar_orden_nueva_atencion(
     db: Session, *, solicitud_id: int, principal: PrincipalAutenticado,
 ) -> tuple[SolicitudNuevaAtencion, OrdenTrabajo, bool]:
-    _exigir_administrador(principal)
+    exigir_administrador(principal)
     try:
         solicitud, antecedente = _bloquear_solicitud_y_antecedente(db, solicitud_id)
         if solicitud.orden_generada_id is not None:
@@ -238,10 +233,7 @@ def generar_orden_nueva_atencion(
                 raise NuevaAtencionConflictoError("La asociación histórica de la solicitud requiere revisión")
             db.commit()
             return solicitud, orden, False
-        if solicitud.situacion != "aceptada":
-            raise NuevaAtencionConflictoError("La solicitud debe estar aceptada para generar una orden")
-        if antecedente.estado_codigo != CANCELADO:
-            raise NuevaAtencionConflictoError("La orden de referencia debe permanecer Cancelada")
+        validar_generacion(solicitud.situacion, antecedente.estado_codigo)
         orden = registrar_orden_sin_confirmar(db, solicitud.vehiculo_id, principal.usuario_id)
         solicitud.orden_generada_id = orden.orden_id
         db.flush()

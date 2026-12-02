@@ -25,9 +25,11 @@ para avisar una sola vez mientras persista (el envío lo hará MS1).
 """
 from __future__ import annotations
 
-from sqlalchemy import func, select
-
 from services.ms3_presupuestos.adapters.outbound.persistence.inventario_sql import RegistroMovimientosSQL
+from services.ms3_presupuestos.adapters.outbound.persistence.umbral_inventario_sql import (
+    RegistroUmbralSQL, consultar_historial,
+)
+from services.ms3_presupuestos.application.use_cases.inventario import configurar_umbral
 from services.ms3_presupuestos.application.ports.movimientos import MovimientoSolicitado
 from services.ms3_presupuestos.application.use_cases.inventario.registrar_movimiento import (
     MovimientoSinStock, registrar,
@@ -35,18 +37,12 @@ from services.ms3_presupuestos.application.use_cases.inventario.registrar_movimi
 from services.ms3_presupuestos.domain.rules.inventario import (
     esta_bajo_umbral, resolver_umbral,
 )
-from services.ms3_presupuestos.adapters.outbound.persistence.models import (
-    HistorialUmbral,
-    ParametroInventario,
-    Repuesto,
-)
+from services.ms3_presupuestos.adapters.outbound.persistence.models import Repuesto
 from services.ms3_presupuestos.adapters.outbound.persistence import (
     ConflictoDeDatos,
-    RecursoNoEncontrado,
     UnidadDeTrabajo,
 )
 from services.ms3_presupuestos.adapters.outbound.persistence.repositorios import FiltroRepuestos
-from services.ms3_presupuestos.services.avisos import registrar_alerta
 from services.ms3_presupuestos.adapters.inbound.http.schemas.inventario import (
     AlertaRepuesto,
     AlertaStock,
@@ -153,56 +149,19 @@ def listar_movimientos(uow: UnidadDeTrabajo, *, repuesto_id: int | None, orden_i
 
 
 def obtener_umbral_general(uow: UnidadDeTrabajo) -> UmbralGeneralSalida:
-    vigente = uow.parametros.vigente()
-    if vigente is None:
-        return UmbralGeneralSalida(umbral_general=None, vigente_desde=None, actualizado_por_id=None)
-    return UmbralGeneralSalida(umbral_general=vigente.umbral_general,
-                               vigente_desde=vigente.vigente_desde,
-                               actualizado_por_id=vigente.actualizado_por_id)
+    return UmbralGeneralSalida.model_validate(RegistroUmbralSQL(uow).vigente(), from_attributes=True)
 
 
 def cambiar_umbral_general(
-    uow: UnidadDeTrabajo, *, valor: int, administrador_id: int, observacion: str | None
+    uow: UnidadDeTrabajo, *, valor: int, administrador_id: int, observacion: str | None,
 ) -> UmbralGeneralSalida:
-    """Cierra el umbral vigente y abre uno nuevo; deja el cambio en el historial.
-
-    El mismo instante (clock_timestamp) cierra el anterior y abre el nuevo: no
-    hay huecos ni solapes. Si el valor no cambia, no se escribe nada.
-    """
-    with uow.transaccion():
-        vigente = uow.parametros.vigente_para_actualizar()
-        anterior = vigente.umbral_general if vigente else None
-        if anterior != valor:
-            instante = uow.sesion.scalar(select(func.clock_timestamp()))
-            if vigente is not None:
-                vigente.vigente_hasta = instante
-                uow.sesion.flush()
-            uow.parametros.agregar(ParametroInventario(
-                umbral_general=valor, actualizado_por_id=administrador_id, vigente_desde=instante))
-            uow.sesion.add(HistorialUmbral(
-                repuesto_id=None, valor_anterior=anterior, valor_nuevo=valor,
-                administrador_id=administrador_id, observacion=observacion))
-            uow.sesion.flush()
-            consulta=select(Repuesto).order_by(Repuesto.repuesto_id).with_for_update()
-            if anterior is not None:
-                consulta=consulta.where(Repuesto.umbral_particular.is_(None))
-            for repuesto in uow.sesion.scalars(consulta.execution_options(populate_existing=True)):
-                antes=umbral_efectivo(repuesto,anterior)
-                ahora=umbral_efectivo(repuesto,valor)
-                if esta_bajo_umbral(repuesto.stock,ahora) and not esta_bajo_umbral(repuesto.stock,antes):
-                    registrar_alerta(uow,repuesto,ahora)
-    return obtener_umbral_general(uow)
+    resultado = configurar_umbral.cambiar(
+        RegistroUmbralSQL(uow), valor=valor, administrador_id=administrador_id, observacion=observacion,
+    )
+    return UmbralGeneralSalida.model_validate(resultado, from_attributes=True)
 
 
 def historial_umbral(uow: UnidadDeTrabajo, *, repuesto_id: int | None, solo_general: bool,
                      limite: int) -> list[CambioUmbral]:
-    consulta = select(HistorialUmbral)
-    if repuesto_id is not None:
-        if uow.repuestos.obtener(repuesto_id) is None:
-            raise RecursoNoEncontrado(f"Repuesto {repuesto_id} no existe")
-        consulta = consulta.where(HistorialUmbral.repuesto_id == repuesto_id)
-    elif solo_general:
-        consulta = consulta.where(HistorialUmbral.repuesto_id.is_(None))
-    consulta = consulta.order_by(HistorialUmbral.fecha_hora.desc(),
-                                 HistorialUmbral.historial_id.desc()).limit(limite)
-    return [CambioUmbral.model_validate(h) for h in uow.sesion.scalars(consulta)]
+    filas = consultar_historial(uow, repuesto_id=repuesto_id, solo_general=solo_general, limite=limite)
+    return [CambioUmbral.model_validate(fila) for fila in filas]

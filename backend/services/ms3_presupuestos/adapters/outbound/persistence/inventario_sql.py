@@ -1,6 +1,6 @@
 """Lectura de existencias y reservas dentro de la transacción de MS3."""
 from collections.abc import Collection
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from services.ms3_presupuestos.adapters.outbound.persistence import UnidadDeTrabajo
 from services.ms3_presupuestos.adapters.outbound.persistence.models import MovimientoInventario, Repuesto
@@ -92,3 +92,14 @@ class RegistroMovimientosSQL:
 
     def alertar(self, umbral: int) -> None:
         registrar_alerta(self.uow, self.repuesto, umbral)
+
+
+def consumido_por_orden(uow: UnidadDeTrabajo, orden_id: int) -> dict[int, int]:
+    """Unidades ya consumidas por la orden, por repuesto."""
+    filas = uow.sesion.execute(
+        select(MovimientoInventario.repuesto_id, func.sum(MovimientoInventario.cantidad))
+        .where(MovimientoInventario.orden_id == orden_id,
+               MovimientoInventario.tipo == "consumo")
+        .group_by(MovimientoInventario.repuesto_id)
+    ).all()
+    return {rid: int(total) for rid, total in filas}

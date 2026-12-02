@@ -2,9 +2,11 @@
 from collections.abc import Callable
 from decimal import Decimal
 
-from sqlalchemy import func
+from sqlalchemy import func, select
 
 from services.ms3_presupuestos.application.ports.envio_presupuesto import VersionParaEnviar
+from services.ms3_presupuestos.application.ports.decision_guardada import DecisionGuardada
+from services.ms3_presupuestos.domain.rules.disponibilidad import unidades_pendientes
 
 from services.ms3_presupuestos.adapters.outbound.persistence import UnidadDeTrabajo, RecursoNoEncontrado
 from services.ms3_presupuestos.adapters.outbound.persistence.models import (
@@ -118,8 +120,7 @@ def version_de(presupuesto: Presupuesto, numero: int) -> VersionPresupuesto:
 def _pendientes(uow: UnidadDeTrabajo, version: VersionPresupuesto) -> dict[int, int]:
     """Unidades de cada repuesto que la orden todavía tiene que usar con esta versión."""
     consumido = disponibilidad.consumido_por_orden(uow, version.presupuesto.orden_id)
-    return {rid: max(0, cantidad - consumido.get(rid, 0))
-            for rid, cantidad in disponibilidad.requeridos_de_version(version).items()}
+    return unidades_pendientes(disponibilidad.requeridos_de_version(version), consumido)
 
 
 def _repuestos_faltantes(
@@ -144,3 +145,38 @@ def _repuestos_faltantes(
                          requerido=Decimal(d.requerido).quantize(Decimal('0.01')), disponible=d.disponible)
         for d in resultado.repuestos if not d.alcanza
     ]
+
+
+
+def buscar_decision(
+    uow: UnidadDeTrabajo, decision_id: int, cliente_usuario_id: int,
+) -> DecisionGuardada | None:
+    registro = uow.sesion.scalar(select(DecisionPresupuesto).where(
+        DecisionPresupuesto.decision_id == decision_id,
+        DecisionPresupuesto.cliente_usuario_id == cliente_usuario_id,
+    ))
+    if registro is None:
+        return None
+    return DecisionGuardada(
+        decision_id=registro.decision_id, orden_id=registro.version.presupuesto.orden_id,
+        cliente_usuario_id=registro.cliente_usuario_id, decision=registro.decision,
+        primera_decision=not registro.version.es_modificacion,
+        repuestos_disponibles=registro.repuestos_disponibles, motivo=registro.motivo,
+    )
+
+
+def existe_aprobacion_inicial(
+    uow: UnidadDeTrabajo, *, orden_id: int,
+) -> bool:
+    """Comprueba la decisión inicial persistida, incluso si MS2 no aplicó el efecto."""
+    return uow.sesion.scalar(
+        select(DecisionPresupuesto.decision_id)
+        .join(VersionPresupuesto, DecisionPresupuesto.version_id == VersionPresupuesto.version_id)
+        .join(Presupuesto, VersionPresupuesto.presupuesto_id == Presupuesto.presupuesto_id)
+        .where(
+            Presupuesto.orden_id == orden_id,
+            VersionPresupuesto.es_modificacion.is_(False),
+            DecisionPresupuesto.decision == "aprobado",
+        )
+        .limit(1)
+    ) is not None

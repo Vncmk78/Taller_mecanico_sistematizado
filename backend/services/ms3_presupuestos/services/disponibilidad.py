@@ -20,20 +20,16 @@ contra las mismas unidades).
 """
 from __future__ import annotations
 
-from services.ms3_presupuestos.domain.rules.disponibilidad import evaluar_existencia, unidades
+from services.ms3_presupuestos.domain.rules.disponibilidad import cantidades_por_repuesto, evaluar_existencia, unidades, unidades_pendientes
 from services.ms3_presupuestos.application.use_cases.inventario.consultar_disponibilidad import (
     RepuestosInexistentes, consultar_disponibilidad,
 )
 from services.ms3_presupuestos.adapters.outbound.persistence.inventario_sql import (
-    Bloqueo, ConsultaInventarioSQL, existencia_de,
+    Bloqueo, ConsultaInventarioSQL, consumido_por_orden as consumido_por_orden, existencia_de,
 )
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
-from decimal import Decimal
-
-from sqlalchemy import func, select
-
-from services.ms3_presupuestos.adapters.outbound.persistence.models import MovimientoInventario, Repuesto, VersionPresupuesto
+from services.ms3_presupuestos.adapters.outbound.persistence.models import Repuesto, VersionPresupuesto
 from services.ms3_presupuestos.adapters.outbound.persistence import (
     ConflictoDeDatos,
     RecursoNoEncontrado,
@@ -68,11 +64,10 @@ def requeridos_de_items(items: Iterable[ItemRequerido]) -> dict[int, int]:
 
 def requeridos_de_version(version: VersionPresupuesto) -> dict[int, int]:
     """Unidades de cada repuesto que pide una versión del presupuesto."""
-    total: dict[int, Decimal] = defaultdict(Decimal)
-    for item in version.items:
-        if item.repuesto_id is not None:
-            total[item.repuesto_id] += item.cantidad
-    return {rid: unidades(c) for rid, c in total.items()}
+    total = cantidades_por_repuesto(
+        (item.repuesto_id, item.cantidad) for item in version.items if item.repuesto_id is not None
+    )
+    return {rid: unidades(cantidad) for rid, cantidad in total.items()}
 
 
 def evaluar_repuesto(
@@ -107,17 +102,6 @@ def evaluar(
         orden_id=orden_id, disponible=all(d.alcanza for d in detalle), repuestos=detalle)
 
 
-def consumido_por_orden(uow: UnidadDeTrabajo, orden_id: int) -> dict[int, int]:
-    """Unidades ya consumidas por la orden, por repuesto."""
-    filas = uow.sesion.execute(
-        select(MovimientoInventario.repuesto_id, func.sum(MovimientoInventario.cantidad))
-        .where(MovimientoInventario.orden_id == orden_id,
-               MovimientoInventario.tipo == "consumo")
-        .group_by(MovimientoInventario.repuesto_id)
-    ).all()
-    return {rid: int(total) for rid, total in filas}
-
-
 def version_aprobada_de_orden(uow: UnidadDeTrabajo, orden_id: int) -> VersionPresupuesto:
     presupuesto = uow.presupuestos.de_orden(orden_id)
     if presupuesto is None:
@@ -132,10 +116,7 @@ def pendientes_de_orden(uow: UnidadDeTrabajo, orden_id: int) -> tuple[VersionPre
     """Lo que falta usar del presupuesto aprobado: requerido − ya consumido."""
     vigente = version_aprobada_de_orden(uow, orden_id)
     consumido = consumido_por_orden(uow, orden_id)
-    pendientes = {
-        rid: max(0, cantidad - consumido.get(rid, 0))
-        for rid, cantidad in requeridos_de_version(vigente).items()
-    }
+    pendientes = unidades_pendientes(requeridos_de_version(vigente), consumido)
     return vigente, pendientes
 
 

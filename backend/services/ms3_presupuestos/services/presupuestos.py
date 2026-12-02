@@ -22,6 +22,7 @@ from __future__ import annotations
 from services.ms3_presupuestos.adapters.outbound.persistence.borradores_sql import RegistroBorradoresSQL
 from services.ms3_presupuestos.application.ports.borradores import Partida
 from services.ms3_presupuestos.application.use_cases.presupuestos import borradores
+from services.ms3_presupuestos.application.use_cases.presupuestos.consultar_decision import consultar_decision as consultar_decision_guardada
 from services.ms3_presupuestos.application.use_cases.presupuestos.decidir import decidir
 from services.ms3_presupuestos.application.use_cases.presupuestos.enviar import enviar
 from services.ms3_presupuestos.services.avisos import registrar_hecho
@@ -29,13 +30,11 @@ from services.ms3_presupuestos.services.avisos import registrar_hecho
 from collections.abc import Sequence
 from decimal import Decimal
 
-from sqlalchemy import select
-
 from services.ms3_presupuestos.adapters.outbound.persistence.presupuestos_sql import (
-    RegistroDecisionSQL, RegistroEnvioSQL, version_de,
+    RegistroDecisionSQL, RegistroEnvioSQL, buscar_decision, version_de,
+    existe_aprobacion_inicial as existe_aprobacion_inicial,
 )
 from services.ms3_presupuestos.adapters.outbound.persistence.models import (
-    DecisionPresupuesto,
     ItemPresupuesto,
     Presupuesto,
     VersionPresupuesto,
@@ -198,42 +197,10 @@ def obtener_presupuesto(uow: UnidadDeTrabajo, presupuesto_id: int) -> Presupuest
 def consultar_decision(
     uow: UnidadDeTrabajo, decision_id: int, cliente_usuario_id: int,
 ) -> DecisionPresupuestoVerificada:
-    """Lee el hecho inmutable; no consulta MS2 ni recalcula stock al reintentar."""
-    registro = uow.sesion.scalar(select(DecisionPresupuesto).where(
-        DecisionPresupuesto.decision_id == decision_id,
-        DecisionPresupuesto.cliente_usuario_id == cliente_usuario_id,
-    ))
-    if registro is None:
-        raise RecursoNoEncontrado("Decisión no encontrada")
-    primera = not registro.version.es_modificacion
-    if primera and registro.decision == "aprobado" and registro.repuestos_disponibles is None:
-        raise ConflictoDeDatos(
-            "La decisión histórica no conserva la disponibilidad al aprobar; "
-            "no puede aplicarse automáticamente"
-        )
-    return DecisionPresupuestoVerificada(
-        decision_id=registro.decision_id, orden_id=registro.version.presupuesto.orden_id,
-        cliente_usuario_id=registro.cliente_usuario_id, decision=registro.decision,
-        primera_decision=primera, repuestos_disponibles=registro.repuestos_disponibles,
-        motivo=registro.motivo,
+    registro = consultar_decision_guardada(
+        lambda: buscar_decision(uow, decision_id, cliente_usuario_id)
     )
-
-
-def existe_aprobacion_inicial(
-    uow: UnidadDeTrabajo, *, orden_id: int,
-) -> bool:
-    """Comprueba la decisión inicial persistida, incluso si MS2 no aplicó el efecto."""
-    return uow.sesion.scalar(
-        select(DecisionPresupuesto.decision_id)
-        .join(VersionPresupuesto, DecisionPresupuesto.version_id == VersionPresupuesto.version_id)
-        .join(Presupuesto, VersionPresupuesto.presupuesto_id == Presupuesto.presupuesto_id)
-        .where(
-            Presupuesto.orden_id == orden_id,
-            VersionPresupuesto.es_modificacion.is_(False),
-            DecisionPresupuesto.decision == "aprobado",
-        )
-        .limit(1)
-    ) is not None
+    return DecisionPresupuestoVerificada.model_validate(registro, from_attributes=True)
 
 
 def obtener_version(

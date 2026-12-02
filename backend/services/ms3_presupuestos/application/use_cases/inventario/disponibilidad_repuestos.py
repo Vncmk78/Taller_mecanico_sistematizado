@@ -1,12 +1,12 @@
 """Reserva el alcance aprobado y coordina su confirmación con MS2."""
 
 from collections import defaultdict
-from decimal import Decimal
 
 from services.ms3_presupuestos.application.ports.disponibilidad_repuestos import (
-    AplicadorDisponibilidad, ReservaDisponibilidad, ReservaRepuestosNoAplicableError, VersionParaReserva,
+    AplicadorDisponibilidad, ReservaDisponibilidad, ReservaRepuestosNoAplicableError,
 )
 from services.ms3_presupuestos.application.ports.errores import ConflictoDeDatos, ReglaDeDatosViolada
+from services.ms3_presupuestos.domain.rules.disponibilidad import cantidades_por_repuesto
 
 
 class RepuestosInsuficientesError(ConflictoDeDatos):
@@ -36,7 +36,7 @@ def reservar_repuestos_aprobados(
         if version is None or not version.aprobada:
             raise ConflictoDeDatos("La orden no tiene una versión aprobada vigente")
 
-        requeridos_decimal = _cantidades_por_repuesto(version)
+        requeridos_decimal = cantidades_por_repuesto(version.repuestos)
         if not requeridos_decimal:
             raise ConflictoDeDatos("La versión aprobada no contiene repuestos")
         if any(cantidad != cantidad.to_integral_value() for cantidad in requeridos_decimal.values()):
@@ -138,7 +138,7 @@ def verificar_reserva_confirmada(
         or not version.bloqueada or not version.aprobada or not version.vigente
     ):
         raise ConflictoDeDatos("La versión aprobada no corresponde a la reserva")
-    requeridos = _cantidades_por_repuesto(version)
+    requeridos = cantidades_por_repuesto(version.repuestos)
     if any(cantidad != cantidad.to_integral_value() for cantidad in requeridos.values()):
         raise ConflictoDeDatos("La versión aprobada contiene cantidades fraccionarias")
     esperado = {rid: int(cantidad) for rid, cantidad in requeridos.items()}
@@ -209,13 +209,6 @@ def aplicar_reserva_en_ms2(
             actor_usuario_id=actor_usuario_id,
         )
         raise
-
-
-def _cantidades_por_repuesto(version: VersionParaReserva) -> dict[int, Decimal]:
-    cantidades: dict[int, Decimal] = defaultdict(Decimal)
-    for repuesto_id, cantidad in version.repuestos:
-        cantidades[repuesto_id] += cantidad
-    return cantidades
 
 
 def _respuesta_reserva(

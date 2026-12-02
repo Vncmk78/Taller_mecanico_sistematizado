@@ -17,35 +17,16 @@ las pruebas lo reemplazan sin levantar MS2. El JWT reenviado nunca se loguea.
 """
 from __future__ import annotations
 
-from typing import Protocol
-
 import httpx
 
 from services.ms4_evidencias.infrastructure.config import settings
 from services.ms4_evidencias.infrastructure.registro import cabeceras_request_id
 
 
-class OrdenNoVisible(Exception):
-    """La orden no existe o no pertenece al usuario."""
-
-
-class ServicioOrdenesNoDisponible(Exception):
-    """MS2 no respondió de forma utilizable; no se puede validar la orden."""
-
-
-# Estados de MS2 (models/estado_orden.py) en los que la orden ya está cerrada:
-# no se le asocian nuevas evidencias.
-ENTREGADO = 7
-CANCELADO = 8
-ESTADOS_ORDEN_CERRADA = frozenset({ENTREGADO, CANCELADO})
-
-
-class VerificadorOrdenes(Protocol):
-    def verificar_acceso(self, orden_id: int, token: str) -> int | None:
-        """Devuelve el `estado_codigo` de la orden (None si MS2 no lo informa).
-
-        Lanza OrdenNoVisible o ServicioOrdenesNoDisponible si no hay acceso.
-        """
+from services.ms4_evidencias.application.ports.servicio_ordenes import (
+    OrdenNoVisible, ServicioOrdenesNoDisponible, VerificadorOrdenes,
+)
+from services.ms4_evidencias.domain.rules.asociacion import ESTADOS_ORDEN_CERRADA
 
 
 class VerificadorOrdenesHttp:

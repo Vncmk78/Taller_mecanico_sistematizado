@@ -67,6 +67,8 @@ from fastapi import (
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
+from services.ms4_evidencias.domain.rules.asociacion import OrdenCerrada, PresupuestoDeOtraOrden, exigir_orden_abierta
+from services.ms4_evidencias.application.use_cases.evidencias.verificar_asociacion import verificar_presupuesto
 from services.ms4_evidencias.infrastructure.politica_archivos import politica_desde_configuracion
 from services.ms4_evidencias.infrastructure.config import settings
 from services.ms4_evidencias.infrastructure.database import get_db
@@ -77,7 +79,6 @@ from services.ms4_evidencias.infrastructure.dependencies import (
     obtener_token_bearer,
 )
 from services.ms4_evidencias.adapters.outbound.integrations.cliente_ms2 import (
-    ESTADOS_ORDEN_CERRADA,
     OrdenNoVisible,
     ServicioOrdenesNoDisponible,
     VerificadorOrdenes,
@@ -259,14 +260,16 @@ def _exigir_orden_accesible(
 
 def _exigir_orden_abierta(estado_codigo: int | None) -> None:
     """Una orden entregada o cancelada no admite nuevas evidencias (409)."""
-    if estado_codigo in ESTADOS_ORDEN_CERRADA:
+    try:
+        exigir_orden_abierta(estado_codigo)
+    except OrdenCerrada as exc:
         registrar(
             "subida_rechazada",
             logging.WARNING,
             motivo="orden_cerrada",
             estado_http=status.HTTP_409_CONFLICT,
         )
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=_MSG_ORDEN_CERRADA)
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=_MSG_ORDEN_CERRADA) from exc
 
 
 def _exigir_presupuesto_de_la_orden(
@@ -281,7 +284,7 @@ def _exigir_presupuesto_de_la_orden(
     MS3 no disponible â†’ 503. Se valida ANTES de leer o subir el archivo.
     """
     try:
-        orden_del_presupuesto = verificador.orden_del_presupuesto(presupuesto_id, token)
+        verificar_presupuesto(verificador, presupuesto_id, orden_id, token)
     except PresupuestoNoEncontrado as exc:
         registrar(
             "subida_rechazada",
@@ -306,7 +309,7 @@ def _exigir_presupuesto_de_la_orden(
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=_MSG_PRESUPUESTOS
         ) from exc
-    if orden_del_presupuesto != orden_id:
+    except PresupuestoDeOtraOrden as exc:
         registrar(
             "subida_rechazada",
             logging.WARNING,
@@ -318,7 +321,7 @@ def _exigir_presupuesto_de_la_orden(
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=_MSG_PRESUPUESTO_OTRA_ORDEN,
-        )
+        ) from exc
 
 
 @router.post(

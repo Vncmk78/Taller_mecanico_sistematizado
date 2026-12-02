@@ -16,28 +16,15 @@ loguea.
 """
 from __future__ import annotations
 
-from typing import Protocol
-
 import httpx
 
 from services.ms4_evidencias.infrastructure.config import settings
 from services.ms4_evidencias.infrastructure.registro import cabeceras_request_id
 
 
-class PresupuestoNoEncontrado(Exception):
-    """El presupuesto no existe o no es visible para el usuario."""
-
-
-class ServicioPresupuestosNoDisponible(Exception):
-    """MS3 no respondió de forma utilizable; no se puede validar el presupuesto."""
-
-
-class VerificadorPresupuestos(Protocol):
-    def orden_del_presupuesto(self, presupuesto_id: int, token: str) -> int:
-        """`orden_id` al que pertenece el presupuesto.
-
-        Lanza PresupuestoNoEncontrado o ServicioPresupuestosNoDisponible.
-        """
+from services.ms4_evidencias.application.ports.servicio_presupuestos import (
+    PresupuestoNoEncontrado, ServicioPresupuestosNoDisponible, VerificadorPresupuestos,
+)
 
 
 class VerificadorPresupuestosHttp:

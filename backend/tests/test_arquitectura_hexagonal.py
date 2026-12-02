@@ -59,3 +59,34 @@ def test_compartido_puro_no_importa_capas_tecnicas():
                 assert destino.split(".")[0] in sys.stdlib_module_names or destino.startswith(
                     "shared.domain."
                 ), f"{modulo(ruta)}:{nodo.lineno} depende de {destino}"
+
+
+FACHADAS_SIN_PERSISTENCIA = {
+    "ms1_auth": ("autenticacion", "notificaciones"),
+    "ms2_taller": ("bitacora", "capacidad_mecanicos", "clientes", "cupo_ingresos", "nuevas_atenciones"),
+    "ms3_presupuestos": ("catalogo", "disponibilidad", "disponibilidad_repuestos", "inventario", "presupuestos", "reservas"),
+    "ms4_evidencias": ("huerfanos",),
+}
+
+
+@pytest.mark.parametrize(
+    "ruta",
+    [
+        BACKEND / "services" / servicio / "services" / f"{nombre}.py"
+        for servicio, nombres in FACHADAS_SIN_PERSISTENCIA.items() for nombre in nombres
+    ],
+    ids=modulo,
+)
+def test_fachada_delega_la_persistencia(ruta):
+    """Protege módulos históricos que ahora componen los casos y sus adaptadores."""
+    operaciones_sql = {"add", "commit", "execute", "flush", "query", "rollback", "scalar", "scalars"}
+    for nodo in ast.walk(ast.parse(ruta.read_text(), filename=str(ruta))):
+        for destino in destinos(nodo):
+            assert not destino.startswith("sqlalchemy.") or destino in {"sqlalchemy.orm", "sqlalchemy.orm.Session"}, (
+                f"{modulo(ruta)}:{nodo.lineno} usa SQLAlchemy fuera del adaptador"
+            )
+            assert destino != "sqlalchemy", f"{modulo(ruta)}:{nodo.lineno} importa SQLAlchemy"
+        if isinstance(nodo, ast.Call) and isinstance(nodo.func, ast.Attribute):
+            assert nodo.func.attr not in operaciones_sql, (
+                f"{modulo(ruta)}:{nodo.lineno} llama a {nodo.func.attr} fuera del adaptador"
+            )

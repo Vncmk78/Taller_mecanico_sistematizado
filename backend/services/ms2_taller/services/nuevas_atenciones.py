@@ -13,23 +13,21 @@ from services.ms2_taller.adapters.outbound.persistence.models.solicitud_nueva_at
 from services.ms2_taller.adapters.outbound.persistence.models.vehiculo import Vehiculo
 from services.ms2_taller.adapters.outbound.persistence.models.evento_outbox import EventoOutbox
 from services.ms2_taller.services.ordenes import (
-    registrar_orden_sin_confirmar, VehiculoConOrdenActivaError, VehiculoNoEncontradoError,
+    registrar_orden_sin_confirmar,
 )
 from services.ms2_taller.services.cupo_ingresos import (
-    CupoDiarioNoConfiguradoError, CupoDiarioExcedidoError,
-    PersistenciaCupoIngresosError, registrar_rechazo_cupo,
+    registrar_rechazo_cupo,
 )
 from services.ms2_taller.domain.rules.nuevas_atenciones import (
     NuevaAtencionConflictoError, NuevaAtencionInvalidaError, NuevaAtencionNoAutorizadaError,
-    NuevaAtencionNoEncontradaError, exigir_administrador, exigir_orden_cancelada,
-    normalizar_solicitud, validar_generacion,
+    NuevaAtencionNoEncontradaError, exigir_orden_cancelada,
+    normalizar_solicitud,
 )
+from services.ms2_taller.adapters.outbound.persistence.generacion_atencion_sql import GeneracionAtencionSQL
+from services.ms2_taller.application.ports.repositorio_nuevas_atenciones import PersistenciaNuevaAtencionError
+from services.ms2_taller.application.use_cases.nuevas_atenciones.generar_orden import generar
 from services.ms2_taller.application.use_cases.nuevas_atenciones.aprobar import revisar
 from shared.domain.identidad import NombreRol, PrincipalAutenticado
-
-
-class PersistenciaNuevaAtencionError(Exception):
-    """La operación no pudo completarse contra la base propia de MS2."""
 
 
 def solicitar_nueva_atencion(
@@ -224,38 +222,7 @@ class RegistroRevisionSQL:
 def generar_orden_nueva_atencion(
     db: Session, *, solicitud_id: int, principal: PrincipalAutenticado,
 ) -> tuple[SolicitudNuevaAtencion, OrdenTrabajo, bool]:
-    exigir_administrador(principal)
-    try:
-        solicitud, antecedente = _bloquear_solicitud_y_antecedente(db, solicitud_id)
-        if solicitud.orden_generada_id is not None:
-            orden = db.get(OrdenTrabajo, solicitud.orden_generada_id, populate_existing=True)
-            if orden is None or orden.vehiculo_id != solicitud.vehiculo_id:
-                raise NuevaAtencionConflictoError("La asociación histórica de la solicitud requiere revisión")
-            db.commit()
-            return solicitud, orden, False
-        validar_generacion(solicitud.situacion, antecedente.estado_codigo)
-        orden = registrar_orden_sin_confirmar(db, solicitud.vehiculo_id, principal.usuario_id)
-        solicitud.orden_generada_id = orden.orden_id
-        db.flush()
-        db.commit()
-        return solicitud, orden, True
-    except (NuevaAtencionNoEncontradaError, NuevaAtencionConflictoError):
-        db.rollback()
-        raise
-    except (VehiculoConOrdenActivaError, VehiculoNoEncontradoError) as exc:
-        db.rollback()
-        raise NuevaAtencionConflictoError(str(exc)) from exc
-    except (CupoDiarioNoConfiguradoError, CupoDiarioExcedidoError) as exc:
-        db.rollback()
-        if exc.rechazo is not None:
-            try:
-                registrar_rechazo_cupo(db, exc.rechazo)
-            except PersistenciaCupoIngresosError as auditoria:
-                raise PersistenciaNuevaAtencionError("No fue posible guardar la auditoría del rechazo de cupo") from auditoria
-        raise NuevaAtencionConflictoError(str(exc)) from exc
-    except PersistenciaCupoIngresosError as exc:
-        db.rollback()
-        raise PersistenciaNuevaAtencionError("No fue posible validar el cupo diario") from exc
-    except SQLAlchemyError as exc:
-        db.rollback()
-        raise PersistenciaNuevaAtencionError("No fue posible generar la orden de nueva atención") from exc
+    registro = GeneracionAtencionSQL(
+        db, _bloquear_solicitud_y_antecedente, registrar_orden_sin_confirmar, registrar_rechazo_cupo,
+    )
+    return generar(registro, solicitud_id, principal)

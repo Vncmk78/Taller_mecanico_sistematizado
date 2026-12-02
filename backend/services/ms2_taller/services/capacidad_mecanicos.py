@@ -5,20 +5,19 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from services.ms2_taller.adapters.outbound.persistence.capacidad_mecanicos_sql import (
+    CapacidadSQL, PersistenciaCapacidadError, _mecanicos_sobre_limite,
+)
+from services.ms2_taller.application.use_cases.capacidad.configurar import configurar_mecanicos
 from services.ms2_taller.domain.rules.capacidad_mecanico import (
     CapacidadMecanicoExcedidaError, CapacidadMecanicoNoConfiguradaError, evaluar_capacidad,
 )
 from services.ms2_taller.adapters.outbound.persistence.models.configuracion_capacidad_mecanico import (
     ConfiguracionCapacidadMecanico,
-    HistorialConfiguracionCapacidadMecanico,
     HistorialValidacionCapacidadMecanico,
 )
 from services.ms2_taller.adapters.outbound.persistence.models.estado_orden import CANCELADO, ENTREGADO
 from services.ms2_taller.adapters.outbound.persistence.models.orden_trabajo import OrdenTrabajo
-
-
-class PersistenciaCapacidadError(Exception):
-    """No fue posible consultar o guardar la configuración de capacidad."""
 
 
 def _contar_ordenes_activas(db: Session, mecanico_id: int) -> int:
@@ -64,40 +63,7 @@ def configurar_capacidad_mecanicos(
     max_ordenes_activas: int,
     administrador_id: int,
 ) -> tuple[ConfiguracionCapacidadMecanico, list[dict[str, int]]]:
-    """Actualiza el máximo y registra el valor anterior y el administrador."""
-
-    try:
-        configuracion = db.scalar(
-            select(ConfiguracionCapacidadMecanico)
-            .where(ConfiguracionCapacidadMecanico.configuracion_id == 1)
-            .with_for_update()
-        )
-        if configuracion is None:
-            configuracion = ConfiguracionCapacidadMecanico(configuracion_id=1)
-            db.add(configuracion)
-            db.flush()
-
-        valor_anterior = configuracion.max_ordenes_activas
-        if valor_anterior != max_ordenes_activas:
-            db.add(
-                HistorialConfiguracionCapacidadMecanico(
-                    valor_anterior=valor_anterior,
-                    valor_nuevo=max_ordenes_activas,
-                    administrador_id=administrador_id,
-                )
-            )
-            configuracion.max_ordenes_activas = max_ordenes_activas
-            configuracion.actualizado_por_id = administrador_id
-        db.flush()
-        db.refresh(configuracion)
-        sobre_limite = _mecanicos_sobre_limite(db, max_ordenes_activas)
-        db.commit()
-        return configuracion, sobre_limite
-    except SQLAlchemyError as exc:
-        db.rollback()
-        raise PersistenciaCapacidadError(
-            "No fue posible configurar la capacidad de los mecánicos"
-        ) from exc
+    return configurar_mecanicos(CapacidadSQL(db), max_ordenes_activas, administrador_id)
 
 
 def validar_capacidad_para_asignacion(
@@ -142,28 +108,3 @@ def validar_capacidad_para_asignacion(
         db.commit()
         raise
     registrar(True, "capacidad_disponible")
-
-
-def _mecanicos_sobre_limite(
-    db: Session,
-    maximo: int | None,
-) -> list[dict[str, int]]:
-    if maximo is None:
-        return []
-    consulta = (
-        select(
-            OrdenTrabajo.mecanico_actual_id,
-            func.count().label("ordenes_activas"),
-        )
-        .where(
-            OrdenTrabajo.mecanico_actual_id.is_not(None),
-            OrdenTrabajo.estado_codigo.not_in((ENTREGADO, CANCELADO)),
-        )
-        .group_by(OrdenTrabajo.mecanico_actual_id)
-        .having(func.count() > maximo)
-        .order_by(OrdenTrabajo.mecanico_actual_id)
-    )
-    return [
-        {"mecanico_id": int(mecanico_id), "ordenes_activas": int(cantidad)}
-        for mecanico_id, cantidad in db.execute(consulta)
-    ]

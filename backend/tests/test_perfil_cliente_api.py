@@ -230,15 +230,16 @@ def test_carrera_perdida_recupera_el_perfil_ganador(
 ):
     """Otro proceso crea el perfil entre la búsqueda y la inserción."""
 
-    crear_original = servicio_clientes.crear_cliente
+    agregar_original = servicio_clientes.ClientesSQL.agregar
 
-    def crear_tras_ganador(db, usuario_id, telefono=None):
+    def agregar_tras_ganador(registro, usuario_id, telefono=None):
         # El "otro proceso" confirma primero; luego esta llamada choca con la
         # restricción única y `asegurar_cliente` recupera el perfil ganador.
-        crear_original(db, usuario_id, telefono)
+        agregar_original(registro, usuario_id, telefono)
+        registro.db.commit()
         raise servicio_clientes.ClienteDuplicadoError("carrera simulada")
 
-    monkeypatch.setattr(servicio_clientes, "crear_cliente", crear_tras_ganador)
+    monkeypatch.setattr(servicio_clientes.ClientesSQL, "agregar", agregar_tras_ganador)
 
     respuesta = api.post(RUTA, json={}, headers=_headers(10))
 

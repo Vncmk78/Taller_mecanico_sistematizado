@@ -16,6 +16,7 @@ from services.ms2_taller.adapters.inbound.http.schemas.vehiculo import (
     VehiculoCrear,
     VehiculoRespuesta,
 )
+from services.ms2_taller.application.use_cases.vehiculos import consultar as consultas
 from services.ms2_taller.services.vehiculos import (
     PatenteDuplicadaError,
     PersistenciaVehiculoError,
@@ -29,7 +30,7 @@ from services.ms2_taller.services.vehiculos import (
     obtener_vehiculo_por_id,
     obtener_vehiculo_propio,
 )
-from shared.auth import NombreRol, PrincipalAutenticado
+from shared.domain.identidad import PrincipalAutenticado
 
 ResolverClienteActual = Callable[..., Cliente]
 
@@ -103,24 +104,17 @@ def crear_router_vehiculos(
         principal: PrincipalAutenticado = Depends(obtener_principal_actual),
     ) -> list[Vehiculo]:
         try:
-            if NombreRol.ADMINISTRADOR in principal.roles:
-                vehiculos, total = listar_vehiculos_taller(
-                    db, limite=limite, desde=desde
-                )
-            elif NombreRol.CLIENTE in principal.roles:
-                cliente = resolver_cliente_actual(principal=principal, db=db)
-                vehiculos, total = listar_vehiculos(
-                    db, cliente, limite=limite, desde=desde
-                )
-            else:
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="Se requiere rol Cliente o Administrador",
-                )
+            vehiculos, total = consultas.listar(
+                principal,
+                lambda: listar_vehiculos_taller(db, limite=limite, desde=desde),
+                lambda: listar_vehiculos(
+                    db, resolver_cliente_actual(principal=principal, db=db), limite=limite, desde=desde,
+                ),
+            )
             response.headers["X-Total-Count"] = str(total)
             return vehiculos
-        except HTTPException:
-            raise
+        except consultas.ConsultaVehiculosNoAutorizada as exc:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
         except PersistenciaVehiculoError as exc:
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -146,18 +140,15 @@ def crear_router_vehiculos(
         db: Session = Depends(get_db),
         principal: PrincipalAutenticado = Depends(obtener_principal_actual),
     ) -> list[Vehiculo]:
-        if NombreRol.MECANICO not in principal.roles:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Se requiere rol Mecánico",
-            )
-
         try:
-            vehiculos, total = listar_vehiculos_para_mecanico(
-                db, principal.usuario_id, limite=limite, desde=desde
+            vehiculos, total = consultas.listar_asignados(
+                principal,
+                lambda mecanico_id: listar_vehiculos_para_mecanico(db, mecanico_id, limite=limite, desde=desde),
             )
             response.headers["X-Total-Count"] = str(total)
             return vehiculos
+        except consultas.ConsultaVehiculosNoAutorizada as exc:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
         except PersistenciaVehiculoError as exc:
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -182,13 +173,13 @@ def crear_router_vehiculos(
         principal: PrincipalAutenticado = Depends(obtener_principal_actual),
     ) -> Vehiculo:
         try:
-            if NombreRol.ADMINISTRADOR in principal.roles:
-                return obtener_vehiculo_por_id(db, vehiculo_id)
-            if NombreRol.CLIENTE in principal.roles:
-                cliente = resolver_cliente_actual(principal=principal, db=db)
-                return obtener_vehiculo_propio(db, cliente, vehiculo_id)
-            return obtener_vehiculo_para_mecanico(
-                db, principal.usuario_id, vehiculo_id
+            return consultas.detalle(
+                principal,
+                lambda: obtener_vehiculo_por_id(db, vehiculo_id),
+                lambda: obtener_vehiculo_propio(
+                    db, resolver_cliente_actual(principal=principal, db=db), vehiculo_id,
+                ),
+                lambda mecanico_id: obtener_vehiculo_para_mecanico(db, mecanico_id, vehiculo_id),
             )
         except HTTPException:
             raise

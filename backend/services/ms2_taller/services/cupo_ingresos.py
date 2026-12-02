@@ -4,6 +4,10 @@ from __future__ import annotations
 from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+from services.ms2_taller.adapters.outbound.persistence.cupo_ingresos_sql import (
+    CupoIngresosSQL, PersistenciaCupoIngresosError, _consulta_configuracion_para_actualizacion,
+)
+from services.ms2_taller.application.use_cases.capacidad.configurar import configurar_ingresos
 from services.ms2_taller.domain.rules.cupo_ingresos import (
     CupoDiarioExcedidoError, CupoDiarioNoConfiguradoError,
     RechazoCupoIngreso, ValidacionCupoIngreso, evaluar_cupo,
@@ -16,24 +20,9 @@ from sqlalchemy.orm import Session
 from services.ms2_taller.infrastructure.config import settings
 from services.ms2_taller.adapters.outbound.persistence.models.configuracion_cupo_ingresos import (
     ConfiguracionCupoIngresos,
-    HistorialConfiguracionCupoIngresos,
     HistorialValidacionCupoIngreso,
 )
 from services.ms2_taller.adapters.outbound.persistence.models.ingreso_vehiculo import IngresoVehiculo
-
-
-class PersistenciaCupoIngresosError(Exception):
-    """No fue posible consultar o guardar el cupo diario de ingresos."""
-
-
-def _consulta_configuracion_para_actualizacion():
-    """Bloquea el singleton para serializar configuración y altas concurrentes."""
-
-    return (
-        select(ConfiguracionCupoIngresos)
-        .where(ConfiguracionCupoIngresos.configuracion_id == 1)
-        .with_for_update()
-    )
 
 
 def _zona_taller() -> ZoneInfo:
@@ -97,41 +86,7 @@ def configurar_cupo_diario_ingresos(
     max_ingresos_diarios: int,
     administrador_id: int,
 ) -> tuple[ConfiguracionCupoIngresos, date, int, bool]:
-    """Guarda el límite y su auditoría; informa si la jornada ya lo supera."""
-
-    try:
-        configuracion = db.scalar(
-            _consulta_configuracion_para_actualizacion()
-        )
-        if configuracion is None:
-            configuracion = ConfiguracionCupoIngresos(configuracion_id=1)
-            db.add(configuracion)
-            db.flush()
-
-        anterior = configuracion.max_ingresos_diarios
-        if anterior != max_ingresos_diarios:
-            db.add(
-                HistorialConfiguracionCupoIngresos(
-                    valor_anterior=anterior,
-                    valor_nuevo=max_ingresos_diarios,
-                    administrador_id=administrador_id,
-                )
-            )
-            configuracion.max_ingresos_diarios = max_ingresos_diarios
-            configuracion.actualizado_por_id = administrador_id
-
-        jornada = _jornada_actual()
-        db.flush()
-        db.refresh(configuracion)
-        cantidad = _contar_ingresos_jornada(db, jornada)
-        excedido = cantidad > max_ingresos_diarios
-        db.commit()
-        return configuracion, jornada, cantidad, excedido
-    except SQLAlchemyError as exc:
-        db.rollback()
-        raise PersistenciaCupoIngresosError(
-            "No fue posible guardar el cupo diario de ingresos"
-        ) from exc
+    return configurar_ingresos(CupoIngresosSQL(db, _jornada_actual, _contar_ingresos_jornada), max_ingresos_diarios, administrador_id)
 
 
 def validar_cupo_para_nuevo_ingreso(

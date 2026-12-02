@@ -88,7 +88,7 @@ function renderPage() {
 describe('AdminOrderDetailPage: detalle con panel e historial', () => {
     beforeEach(() => {
         useOrderStore.getState().reset();
-        useOrderHistoryStore.setState({ entries: [], status: 'idle', error: null, isOffline: false });
+        useOrderHistoryStore.getState().reset();
         useAuthStore.setState({ user: null, token: null, isAuthenticated: false });
         useEvidenceStore.getState().reset();
         vi.clearAllMocks();
@@ -202,7 +202,17 @@ describe('AdminOrderDetailPage: detalle con panel e historial', () => {
         vi.mocked(orderService.getOrderById)
             .mockResolvedValueOnce(esperandoRepuestos)
             .mockResolvedValueOnce({ ...esperandoRepuestos, estadoCodigo: 5 });
-        vi.mocked(orderService.getOrderHistory).mockResolvedValue(hist101);
+        vi.mocked(orderService.getOrderHistory)
+            .mockResolvedValueOnce(hist101)
+            .mockResolvedValueOnce([
+                ...hist101,
+                {
+                    id: 'confirmacion-repuestos', ordenId: '101',
+                    estadoAnteriorCodigo: 4, estadoNuevoCodigo: 5,
+                    actorUsuarioId: 1, origen: 'usuario', fecha: '2026-12-01T12:00:00Z',
+                    observacion: 'Disponibilidad de repuestos confirmada en el taller',
+                },
+            ]);
         vi.mocked(inventarioService.confirmarDisponibilidad).mockResolvedValue({
             claveOperacion: 'orden-101-v2', ordenId: 101, versionPresupuesto: 2,
             repuestos: [{ repuestoId: 12, cantidad: 2 }], aplicacionConfirmada: true,
@@ -210,11 +220,13 @@ describe('AdminOrderDetailPage: detalle con panel e historial', () => {
 
         renderPage();
 
+        expect(await screen.findByText('Ingreso registrado por el administrador')).toBeInTheDocument();
         fireEvent.click(await screen.findByRole('button', { name: 'Confirmar disponibilidad y pasar a reparación' }));
 
         expect(await screen.findByText('Disponibilidad confirmada y orden en reparación.')).toBeInTheDocument();
         expect(inventarioService.confirmarDisponibilidad).toHaveBeenCalledWith(101);
         expect(orderService.getOrderById).toHaveBeenCalledTimes(2);
+        expect(await screen.findByText('Disponibilidad de repuestos confirmada en el taller')).toBeInTheDocument();
         expect(orderService.getOrderHistory).toHaveBeenCalledTimes(2);
         expect(screen.queryByRole('button', { name: 'Confirmar disponibilidad y pasar a reparación' })).not.toBeInTheDocument();
     });
@@ -292,7 +304,7 @@ describe('AdminOrderDetailPage: devolución del vehículo restaurada desde el GE
 
     beforeEach(() => {
         useOrderStore.getState().reset();
-        useOrderHistoryStore.setState({ entries: [], status: 'idle', error: null, isOffline: false });
+        useOrderHistoryStore.getState().reset();
         useAuthStore.setState({ user: admin, token: 't', isAuthenticated: true });
         useEvidenceStore.getState().reset();
         vi.clearAllMocks();

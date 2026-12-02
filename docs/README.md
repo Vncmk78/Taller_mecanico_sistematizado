@@ -118,3 +118,4 @@ repositorio; los estudios y evidencias que la mencionan son registros histórico
 
 - [Guía de defensa](GUIA_DEFENSA.md)
 - [Correspondencia de archivos](MAPA_REFACTORIZACION.md)
+- [Informe y punto de continuación](INFORME_REFACTORIZACION.md)

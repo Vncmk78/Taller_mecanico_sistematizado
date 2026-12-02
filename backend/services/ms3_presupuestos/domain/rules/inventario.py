@@ -56,3 +56,11 @@ def stock_resultante(
 def esta_bajo_umbral(stock: int, efectivo: int | None) -> bool:
     """El stock igual al umbral no genera alerta."""
     return efectivo is not None and stock < efectivo
+
+
+
+def resolver_umbral(particular: int | None, general: int | None) -> int | None:
+    """Un umbral general habilita los avisos, incluidos los particulares."""
+    if general is None:
+        return None
+    return particular if particular is not None else general

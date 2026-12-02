@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
 from pydantic import SecretStr
+from services.ms3_presupuestos.adapters.outbound.persistence import inventario_sql
 from services.ms3_presupuestos.adapters.outbound.persistence import presupuestos_sql
 from services.ms3_presupuestos.adapters.outbound.persistence.models import EventoAvisoOutbox, ParametroInventario, Repuesto
 from services.ms3_presupuestos.adapters.outbound.persistence import ConflictoDeDatos
@@ -97,7 +98,7 @@ def test_error_de_outbox_revierte_stock_y_movimiento(db, uow, monkeypatch):
         def fallar(*a):
             raise SQLAlchemyError("fallo de outbox controlado")
 
-        p.setattr(inventario, "registrar_alerta", fallar)
+        p.setattr(inventario_sql, "registrar_alerta", fallar)
         with pytest.raises(SQLAlchemyError):
             mover(uow, r, -2)
     assert db.get(Repuesto, rid).stock == 4 and eventos(db) == []

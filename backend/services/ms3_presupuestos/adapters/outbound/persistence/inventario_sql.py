@@ -3,8 +3,13 @@ from collections.abc import Collection
 from sqlalchemy import select
 
 from services.ms3_presupuestos.adapters.outbound.persistence import UnidadDeTrabajo
-from services.ms3_presupuestos.adapters.outbound.persistence.models import Repuesto
+from services.ms3_presupuestos.adapters.outbound.persistence.models import MovimientoInventario, Repuesto
 from services.ms3_presupuestos.domain.rules.disponibilidad import Existencia
+
+from services.ms3_presupuestos.application.ports.catalogo import FichaRepuesto
+from services.ms3_presupuestos.application.ports.movimientos import MovimientoSolicitado
+from services.ms3_presupuestos.services.avisos import registrar_alerta
+from services.ms3_presupuestos.services.cancelaciones import exigir_orden_no_cancelada
 
 Bloqueo = tuple[dict[int, Repuesto], dict[int, dict[int, int]]]
 
@@ -32,3 +37,58 @@ class ConsultaInventarioSQL:
         if self.bloqueo is not None:
             return self.bloqueo[1]
         return self.uow.movimientos.comprometido_por_ordenes(ids)
+
+class RegistroMovimientosSQL:
+    def __init__(self, uow: UnidadDeTrabajo):
+        self.uow = uow
+
+    def transaccion(self):
+        return self.uow.transaccion()
+
+    def bloquear_orden(self, orden_id: int) -> None:
+        self.uow.bloquear_inventario_de_orden(orden_id)
+
+    def bloquear_repuesto(self, repuesto_id: int) -> FichaRepuesto:
+        self.repuesto = self.uow.repuestos.obtener_para_actualizar(repuesto_id)
+        return FichaRepuesto(
+            self.repuesto.proveedor_id, self.repuesto.nombre, self.repuesto.stock,
+            self.repuesto.umbral_particular,
+        )
+
+    def buscar(self, clave: str) -> tuple[MovimientoInventario, MovimientoSolicitado] | None:
+        movimiento = self.uow.movimientos.por_clave_operacion(clave)
+        if movimiento is None:
+            return None
+        datos = MovimientoSolicitado(
+            clave, movimiento.repuesto_id, movimiento.tipo, movimiento.cantidad,
+            movimiento.orden_id, movimiento.proveedor_id,
+        )
+        return movimiento, datos
+
+    def exigir_orden_activa(self, orden_id: int) -> None:
+        exigir_orden_no_cancelada(self.uow, orden_id)
+
+    def umbral_general(self) -> int | None:
+        vigente = self.uow.parametros.vigente()
+        return vigente.umbral_general if vigente is not None else None
+
+    def compromisos(self) -> dict[int, int]:
+        return self.uow.movimientos.comprometido_por_orden(self.repuesto.repuesto_id)
+
+    def asignar_stock(self, stock: int) -> None:
+        self.repuesto.stock = stock
+
+    def proveedor_valido(self, proveedor_id: int) -> None:
+        self.uow.proveedores.obtener_o_error(proveedor_id)
+
+    def guardar(
+        self, datos: MovimientoSolicitado, proveedor_id: int | None, usuario_id: int,
+    ) -> MovimientoInventario:
+        return self.uow.movimientos.agregar(MovimientoInventario(
+            clave_operacion=datos.clave_operacion, repuesto=self.repuesto, tipo=datos.tipo,
+            cantidad=datos.cantidad, orden_id=datos.orden_id, proveedor_id=proveedor_id,
+            registrado_por_id=usuario_id,
+        ))
+
+    def alertar(self, umbral: int) -> None:
+        registrar_alerta(self.uow, self.repuesto, umbral)

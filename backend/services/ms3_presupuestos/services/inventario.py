@@ -27,12 +27,16 @@ from __future__ import annotations
 
 from sqlalchemy import func, select
 
+from services.ms3_presupuestos.adapters.outbound.persistence.inventario_sql import RegistroMovimientosSQL
+from services.ms3_presupuestos.application.ports.movimientos import MovimientoSolicitado
+from services.ms3_presupuestos.application.use_cases.inventario.registrar_movimiento import (
+    MovimientoSinStock, registrar,
+)
 from services.ms3_presupuestos.domain.rules.inventario import (
-    LiberacionExcedeReserva, StockNoDisponible, esta_bajo_umbral, stock_resultante,
+    esta_bajo_umbral, resolver_umbral,
 )
 from services.ms3_presupuestos.adapters.outbound.persistence.models import (
     HistorialUmbral,
-    MovimientoInventario,
     ParametroInventario,
     Repuesto,
 )
@@ -43,7 +47,6 @@ from services.ms3_presupuestos.adapters.outbound.persistence import (
 )
 from services.ms3_presupuestos.adapters.outbound.persistence.repositorios import FiltroRepuestos
 from services.ms3_presupuestos.services.avisos import registrar_alerta
-from services.ms3_presupuestos.services.cancelaciones import exigir_orden_no_cancelada
 from services.ms3_presupuestos.adapters.inbound.http.schemas.inventario import (
     AlertaRepuesto,
     AlertaStock,
@@ -81,9 +84,7 @@ def umbral_general(uow: UnidadDeTrabajo) -> int | None:
 
 
 def umbral_efectivo(repuesto: Repuesto, general: int | None) -> int | None:
-    if general is None:
-        return None  # Decisión acordada: configurar el general antes de activar avisos.
-    return repuesto.umbral_particular if repuesto.umbral_particular is not None else general
+    return resolver_umbral(repuesto.umbral_particular, general)
 
 
 def estado_stock(uow: UnidadDeTrabajo, repuesto: Repuesto, general: int | None = None) -> StockSalida:
@@ -119,83 +120,26 @@ def alertas(uow: UnidadDeTrabajo) -> tuple[int | None, list[AlertaRepuesto]]:
 
 
 def registrar_movimiento(
-    uow: UnidadDeTrabajo, datos: MovimientoCrear, *, usuario_id: int
+    uow: UnidadDeTrabajo, datos: MovimientoCrear, *, usuario_id: int,
 ) -> ResultadoMovimiento:
-    with uow.transaccion():
-        orden_compromiso = datos.orden_id if datos.tipo == "compromiso" else None
-        if orden_compromiso is not None:
-            uow.bloquear_inventario_de_orden(orden_compromiso)
-        # 1) Bloquear el repuesto: todas las operaciones de stock de ESTE
-        #    repuesto quedan en fila (incluida la consulta de la clave).
-        repuesto = uow.repuestos.obtener_para_actualizar(datos.repuesto_id)
+    solicitud = MovimientoSolicitado(
+        datos.clave_operacion, datos.repuesto_id, datos.tipo, datos.cantidad,
+        datos.orden_id, datos.proveedor_id,
+    )
+    registro = RegistroMovimientosSQL(uow)
 
-        # 2) Idempotencia: la misma operación no se aplica dos veces.
-        previo = uow.movimientos.por_clave_operacion(datos.clave_operacion)
-        if previo is not None:
-            iguales = (previo.repuesto_id, previo.tipo, previo.cantidad, previo.orden_id) == \
-                      (datos.repuesto_id, datos.tipo, datos.cantidad, datos.orden_id) and \
-                      (datos.proveedor_id is None or datos.proveedor_id == previo.proveedor_id)
-            if not iguales:
-                raise ConflictoDeDatos(
-                    f"La clave_operacion {datos.clave_operacion!r} ya se usó para otro movimiento")
-            general = umbral_general(uow)
-            return ResultadoMovimiento(
-                movimiento=MovimientoSalida.model_validate(previo),
-                stock=estado_stock(uow, repuesto, general),
-                alerta=AlertaStock(activa=esta_bajo_umbral(
-                    repuesto.stock, umbral_efectivo(repuesto, general)), nueva=False),
-                repetido=True,
-            )
-
-        if orden_compromiso is not None:
-            exigir_orden_no_cancelada(uow, orden_compromiso)
-        general = umbral_general(uow)
-        efectivo = umbral_efectivo(repuesto, general)
-        estaba_bajo = esta_bajo_umbral(repuesto.stock, efectivo)
-
-        # 3) Reglas de disponibilidad y nuevo stock.
-        repuesto.stock = _nuevo_stock(uow, repuesto, datos)
-
-        # Trazabilidad: el ingreso guarda qué proveedor entregó las unidades.
-        proveedor_id = None
-        if datos.tipo == "ingreso":
-            proveedor_id = datos.proveedor_id or repuesto.proveedor_id
-            uow.proveedores.obtener_o_error(proveedor_id)
-        movimiento = uow.movimientos.agregar(MovimientoInventario(
-            clave_operacion=datos.clave_operacion, repuesto=repuesto, tipo=datos.tipo,
-            cantidad=datos.cantidad, orden_id=datos.orden_id, proveedor_id=proveedor_id,
-            registrado_por_id=usuario_id,
-        ))  # fecha_hora llega con RETURNING (eager_defaults): sin refresh
-        queda_bajo = esta_bajo_umbral(repuesto.stock, efectivo)
-        if queda_bajo and not estaba_bajo:
-            registrar_alerta(uow,repuesto,efectivo)
-        resultado = ResultadoMovimiento(
+    def presentar(movimiento, general, alerta, nueva, repetido):
+        return ResultadoMovimiento(
             movimiento=MovimientoSalida.model_validate(movimiento),
-            stock=estado_stock(uow, repuesto, general),
-            alerta=AlertaStock(activa=queda_bajo, nueva=queda_bajo and not estaba_bajo),
+            stock=estado_stock(uow, registro.repuesto, general),
+            alerta=AlertaStock(activa=alerta, nueva=nueva), repetido=repetido,
         )
-    return resultado
 
-
-def _nuevo_stock(uow: UnidadDeTrabajo, repuesto: Repuesto, datos: MovimientoCrear) -> int:
-    compromisos = uow.movimientos.comprometido_por_orden(repuesto.repuesto_id)
     try:
-        return stock_resultante(
-            stock=repuesto.stock, nombre=repuesto.nombre, tipo=datos.tipo,
-            cantidad=datos.cantidad, orden_id=datos.orden_id, compromisos=compromisos,
-        )
-    except StockNoDisponible as exc:
-        raise StockInsuficiente(
-            str(exc), [_faltante(repuesto, exc.solicitado, exc.disponible)]
-        ) from exc
-    except LiberacionExcedeReserva as exc:
-        raise ConflictoDeDatos(str(exc)) from exc
-
-
-def _faltante(repuesto: Repuesto, solicitado: int, disponible: int) -> FaltanteStock:
-    return FaltanteStock(repuesto_id=repuesto.repuesto_id, nombre=repuesto.nombre,
-                         solicitado=solicitado, disponible=max(0, disponible),
-                         faltan=solicitado - max(0, disponible))
+        return registrar(registro, solicitud, usuario_id, presentar)
+    except MovimientoSinStock as exc:
+        faltante = FaltanteStock.model_validate(exc.faltante, from_attributes=True)
+        raise StockInsuficiente(str(exc), [faltante]) from exc
 
 
 def listar_movimientos(uow: UnidadDeTrabajo, *, repuesto_id: int | None, orden_id: int | None,

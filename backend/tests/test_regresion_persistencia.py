@@ -10,7 +10,7 @@ que la BASE hace cumplir las reglas aunque la aplicación fallara:
 - Transacciones: rollback completo, atomicidad ante un error y savepoints.
 - Triggers de MS3 que protegen versiones enviadas.
 - Historial de migraciones (SCRUM-693): un solo head, cadenas sin
-  down_revision rotos (también la de presupuestos-service) y
+  down_revision rotos de los cuatro servicios vigentes y
   `downgrade base` → `upgrade head` sin errores (regresión de MIG-1).
 
 Requiere `INTEGRIDAD_PG_ADMIN_URL` (la define scripts/verificar_backend.py):
@@ -36,7 +36,6 @@ from sqlalchemy.engine import Connection, Engine, make_url
 from sqlalchemy.exc import DBAPIError
 
 RAIZ_BACKEND = Path(__file__).resolve().parents[1]
-RAIZ_REPO = RAIZ_BACKEND.parent
 SERVICIOS = {"ms1_auth": "MS1", "ms2_taller": "MS2", "ms3_presupuestos": "MS3", "ms4_evidencias": "MS4"}
 
 
@@ -401,16 +400,13 @@ def test_commit_es_visible_desde_otra_conexion(ms1: Engine) -> None:
 # ── Historial de migraciones (SCRUM-693) ──────────────────────────────────
 
 
-@pytest.mark.parametrize("carpeta", [
-    *(f"backend/services/{s}/alembic" for s in SERVICIOS),
-    "presupuestos-service/alembic",
-])
-def test_cadena_de_migraciones_sin_heads_multiples_ni_revisiones_rotas(carpeta: str) -> None:
-    scripts = ScriptDirectory(str(RAIZ_REPO / carpeta))
+@pytest.mark.parametrize("servicio", list(SERVICIOS))
+def test_cadena_de_migraciones_sin_heads_multiples_ni_revisiones_rotas(servicio: str) -> None:
+    scripts = ScriptDirectory.from_config(_config(servicio))
     revisiones = list(scripts.walk_revisions())  # KeyError si un down_revision no existe
-    assert revisiones, carpeta
-    assert len(scripts.get_heads()) == 1, f"{carpeta}: heads {scripts.get_heads()}"
-    assert len(scripts.get_bases()) == 1, f"{carpeta}: bases {scripts.get_bases()}"
+    assert revisiones, servicio
+    assert len(scripts.get_heads()) == 1, f"{servicio}: heads {scripts.get_heads()}"
+    assert len(scripts.get_bases()) == 1, f"{servicio}: bases {scripts.get_bases()}"
 
 
 @pytest.mark.parametrize("servicio", list(SERVICIOS))

@@ -155,7 +155,7 @@ Resultado: OK
 ```
 $ SGTM_ENV_FILE=.env python scripts/respaldo_restauracion.py conteos MS1
 RECHAZADO MS1: puerto 5432 no es el del ambiente de pruebas (5443)          (exit 3)
-$ MS2_DATABASE_URL=postgresql+psycopg://u:p@ep-ejemplo.neon.tech/neondb python scripts/respaldo_restauracion.py respaldar MS2
+$ MS2_DATABASE_URL=postgresql+psycopg://u@ep-ejemplo.neon.tech/neondb python scripts/respaldo_restauracion.py respaldar MS2
 RECHAZADO MS2: host remoto; se exige --rama-neon-prueba con el nombre exacto de la base   (exit 3)
 ```
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Plus, Send } from 'lucide-react';
 import { useServicios } from '@/infrastructure/composicion';
+import { enviarBorrador, guardarBorrador } from '@/application/use_cases/presupuestos/editar_y_enviar';
 import { AplicacionPresupuestoPendienteError } from '@/domain/ports/PresupuestoPort';
 import { aplicacionPendiente } from '@/domain/entities/Presupuesto';
 import { useEstadoOrden } from '@/presentation/hooks/useEstadoOrden';
@@ -148,11 +149,7 @@ export function BudgetEditor({ administrador }: { administrador: boolean }) {
         setSubmitting(true);
         setActionError(null);
         try {
-            if (version.estado === 'borrador') {
-                await presupuestoService.replaceItems(presupuesto.id, version.numero, toInput());
-            } else {
-                await presupuestoService.createVersion(presupuesto.id, { items: toInput() });
-            }
+            await guardarBorrador(presupuestoService, presupuesto, version, toInput());
             editado.current = false;
             await load();
         } catch (err) {
@@ -170,9 +167,10 @@ export function BudgetEditor({ administrador }: { administrador: boolean }) {
         setActionError(null);
         setAviso(null);
         try {
-            await presupuestoService.replaceItems(presupuesto.id, version.numero, toInput());
-            editado.current = false;
-            const resultado = await presupuestoService.send(presupuesto.id, version.numero);
+            const resultado = await enviarBorrador(
+                presupuestoService, presupuesto.id, version.numero, toInput(),
+                () => { editado.current = false; },
+            );
             await Promise.all([load(), recargarOrden()]);
             setAviso(resultado?.aplicacionConfirmada
                 ? 'Versión enviada al cliente. La orden quedó en "Esperando aprobación de presupuesto".'

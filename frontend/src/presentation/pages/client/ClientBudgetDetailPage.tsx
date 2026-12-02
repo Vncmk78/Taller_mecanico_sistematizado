@@ -10,7 +10,7 @@ import {
     aplicacionPendiente,
 } from '@/domain/entities/Presupuesto';
 import { useEstadoOrden } from '@/presentation/hooks/useEstadoOrden';
-import { AplicacionPresupuestoPendienteError } from '@/domain/ports/PresupuestoPort';
+import { decidirVersion } from '@/application/use_cases/presupuestos/decidir_version';
 import { PresupuestoAplicacionPanel } from '@/presentation/components/budgets/PresupuestoAplicacionPanel';
 import { useServicios } from '@/infrastructure/composicion';
 import { esResultadoIncierto, getApiErrorMessage, isConflictError } from '@/infrastructure/api/errors';
@@ -93,48 +93,36 @@ export function ClientBudgetDetailPage() {
     ) => {
         if (submitting || !presupuesto) return;
 
-        const actual = versionPendiente(presupuesto);
         const yaNoPendiente = 'Este presupuesto ya no está pendiente de su decisión. Actualizamos la información.';
         const versionCambio =
             'El presupuesto cambió mientras lo revisaba. Actualizamos la información; revise la versión vigente antes de decidir.';
 
-        if (!actual) {
-            setDecisionError(yaNoPendiente);
-            cerrarDialogos();
-            refetch();
-            return;
-        }
-        if (decisionVersion !== null && actual.numero !== decisionVersion) {
-            setDecisionError(versionCambio);
-            cerrarDialogos();
-            refetch();
-            return;
-        }
-
         setSubmitting(true);
         setDecisionError(null);
         try {
-            const resultado = await presupuestoService.decidir(
-                presupuesto.id,
-                actual.numero,
-                tipo,
-                motivo,
-                confirmarCancelacion
+            const decision = await decidirVersion(
+                presupuestoService, presupuesto, decisionVersion, tipo, motivo, confirmarCancelacion,
             );
-            updateBudget(resultado.presupuesto);
-            setDecisionResuelta({ tipo, resultado });
-            void recargarOrden();
+            switch (decision.estado) {
+                case 'registrada':
+                    updateBudget(decision.resultado.presupuesto);
+                    setDecisionResuelta({ tipo, resultado: decision.resultado });
+                    void recargarOrden();
+                    break;
+                case 'aplicacion-pendiente':
+                    setAplicacionId(decision.decisionId);
+                    refetch();
+                    void recargarOrden();
+                    break;
+                case 'cerrada':
+                case 'cambio-de-version':
+                    setDecisionError(decision.estado === 'cerrada' ? yaNoPendiente : versionCambio);
+                    refetch();
+                    break;
+            }
             cerrarDialogos();
         } catch (err) {
-            if (err instanceof AplicacionPresupuestoPendienteError) {
-                // La decisión ya existe: se conserva su referencia y se ofrece
-                // solo el reintento de su aplicación, nunca decidir otra vez.
-                setAplicacionId(err.id);
-                setDecisionError(null);
-                cerrarDialogos();
-                refetch();
-                void recargarOrden();
-            } else if (isConflictError(err)) {
+            if (isConflictError(err)) {
                 setDecisionError(versionCambio);
                 cerrarDialogos();
                 refetch();

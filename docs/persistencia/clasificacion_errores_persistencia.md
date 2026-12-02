@@ -2,6 +2,9 @@
 
 Fecha: 2026-11-29. Rama `MartinL` al día con `main` (`4de9c03`).
 
+Las reproducciones y resultados de `presupuestos-service/` corresponden al
+código anterior a su retiro. Para consultarlo, usar la revisión `6994c7e` de Git.
+
 ## Alcance y fuentes revisadas
 
 - Servicios: `backend/services/ms1_auth`, `ms2_taller`, `ms3_presupuestos`,
@@ -37,7 +40,7 @@ hace `downgrade base` y `upgrade head` de nuevo. Al terminar borra la base.
 |---|---|---|---|---|---|---|
 | PER-01 (MIG-1) | Migración | Media | MS2 | `downgrade base` falla con `constraint "ck_cliente_ck_cliente_usuario_id_positivo" does not exist`. El `downgrade()` recibe el nombre ya prefijado (`ck_cliente_...`) y la convención `ck_%(table_name)s_%(constraint_name)s` lo prefija otra vez. Las cuatro CHECK de esa función tienen el mismo defecto. No afecta a `upgrade`, pero impide revertir MS2. | `backend/services/ms2_taller/alembic/versions/0002_restricciones_ms2.py:70-75` | **Corregido** |
 | PER-02 | Migración (cadena rota) | Media | presupuestos-service | Cualquier comando de `alembic` falla con `KeyError: '0001_ms1'`. `0002_roles_iniciales_ms1.py` es una copia idéntica de la migración de MS1 (`down_revision = "0001_ms1"`, inserta en `rol`, una tabla que este servicio no tiene). La cadena nunca se resolvió, así que la migración no se aplicó en ninguna base. | `presupuestos-service/alembic/versions/0002_roles_iniciales_ms1.py` | **Corregido** (archivo eliminado) |
-| PER-03 | Migración (huérfana) | Baja | presupuestos-service | `services/ms2_taller/alembic/versions/0002_restricciones_ms2.py` es una copia de MS2 sin `env.py` ni `alembic.ini`. No se ejecuta, pero confunde y conserva el defecto de PER-01. | `presupuestos-service/services/ms2_taller/alembic/versions/` | Documentado: es código legado pendiente de revisión (08 §3.1–3.2) |
+| PER-03 | Migración (huérfana) | Baja | presupuestos-service | `services/ms2_taller/alembic/versions/0002_restricciones_ms2.py` es una copia de MS2 sin `env.py` ni `alembic.ini`. No se ejecuta, pero confunde y conserva el defecto de PER-01. | `presupuestos-service/services/ms2_taller/alembic/versions/` | Retirado del árbol activo (08 §3.1–3.2) |
 | PER-04 (MIG-2) | Migración / modelo ORM (drift) | Media | MS3 | Los índices GIN `ix_repuesto_nombre_trgm`, `ix_proveedor_nombre_trgm` e `ix_proveedor_contacto_trgm` existen en la migración y no en el modelo. `alembic check` propone borrarlos y un `revision --autogenerate` los eliminaría. Hoy se aceptan en `DIFERENCIAS_ACEPTADAS`. | `ms3_presupuestos/alembic/versions/0006_indices_busqueda_ms3.py` · `models/proveedor.py` | Reproducido. Documentado: pertenece a una tarea bloqueada de otro integrante y no se toca |
 | PER-05 (MIG-3) | Herramienta de verificación / codificación | Media | Pruebas MS1-MS4 | `UnicodeDecodeError: 'charmap'` al leer la salida de Alembic con cp1252 en Windows. Si una migración fallaba, su mensaje se perdía. | `backend/tests/test_integridad_referencial_servicios.py` | Corregido en SCRUM-649. Verificado: la suite ya no lo emite |
 | PER-06 (SES-1) | Sesión ORM | Baja | MS3 | `SAWarning: Object of type <MovimientoInventario> not in session`: backref sin `cascade_backrefs` en las pruebas. | `ms3_presupuestos/tests/test_persistencia_orm.py` | Corregido en SCRUM-649. Verificado: 0 `SAWarning` en la suite |

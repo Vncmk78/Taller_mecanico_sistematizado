@@ -70,9 +70,9 @@ El backend Node, su suite Jest de la raíz y el MS1 alternativo `auth-service/`
 se retiraron por no formar parte de esta implementación. Los ejemplos de esos
 sistemas que permanecen en documentos son registros históricos.
 
-`backend/_legacy_monolito_20260907/` y `presupuestos-service/` conservan versiones
-anteriores con sus propias migraciones. No son los servicios desplegados en
-Kubero; se mantienen pendientes de revisión antes de retirar esos historiales.
+Las implementaciones anteriores, la maqueta y los informes retirados se pueden
+consultar en el historial de Git. La documentación vigente está en el
+[índice del proyecto](docs/README.md).
 
 ## Para ejecutar el frontend localmente
 

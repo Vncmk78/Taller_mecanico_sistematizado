@@ -13,9 +13,8 @@ las referencias entre servicios son lógicas.
 | MS3 Presupuestos | `services/ms3_presupuestos` | `services/ms3_presupuestos/alembic.ini` | `0011_avisos_ms3` |
 | MS4 Evidencias | `services/ms4_evidencias` | `services/ms4_evidencias/alembic.ini` | `0001_ms4` |
 
-> `presupuestos-service/` es una implementación histórica y no forma parte del
-> sistema vigente. Su cadena de Alembic se reparó (PER-02), pero no se migra en
-> ningún ambiente.
+> La implementación histórica de presupuestos y su migración PER-02 se
+> conservan en Git. Para MS3 se usa el paquete `services/ms3_presupuestos`.
 >
 > `scripts/migrar_neon.ps1` ya no existe. El procedimiento vigente es
 > `inicializar_bd.py` (o `migrar.py` / `migrar.ps1`).

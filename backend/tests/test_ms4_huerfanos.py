@@ -22,13 +22,13 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from sqlalchemy.orm import Session
 
-from services.ms4_evidencias.models.evidencia import (
+from services.ms4_evidencias.adapters.outbound.persistence.models.evidencia import (
     ContextoEvidencia,
     EstadoEvidencia,
     Evidencia,
     TipoArchivo,
 )
-from services.ms4_evidencias.schemas.evidencia import DatosRecepcion
+from services.ms4_evidencias.adapters.inbound.http.schemas.evidencia import DatosRecepcion
 from services.ms4_evidencias.services.evidencias import (
     GuardadoEvidenciaError,
     recibir_evidencia,

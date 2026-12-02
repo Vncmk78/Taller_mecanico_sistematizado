@@ -23,9 +23,9 @@ from services.ms3_presupuestos.adapters.outbound.persistence import models as _m
 from services.ms3_presupuestos.infrastructure.config import Settings as SettingsMS3
 from services.ms3_presupuestos.infrastructure.database import Base as BaseMS3
 from services.ms3_presupuestos.infrastructure.database import engine as engine_ms3
-from services.ms4_evidencias import models as _modelos_ms4  # noqa: F401
-from services.ms4_evidencias.config import settings as settings_ms4
-from services.ms4_evidencias.db import Base as BaseMS4
+from services.ms4_evidencias.adapters.outbound.persistence import models as _modelos_ms4
+from services.ms4_evidencias.infrastructure.config import settings as settings_ms4
+from services.ms4_evidencias.infrastructure.database import Base as BaseMS4
 
 RAIZ_MS3 = Path(__file__).resolve().parents[1] / "services" / "ms3_presupuestos"
 AJENAS = {"MS1": BaseMS1.metadata, "MS2": BaseMS2.metadata, "MS4": BaseMS4.metadata}

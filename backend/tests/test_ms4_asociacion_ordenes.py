@@ -19,13 +19,13 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from services.ms4_evidencias import integracion_ms2, integracion_ms3
-from services.ms4_evidencias.integracion_ms2 import (
+from services.ms4_evidencias.adapters.outbound.integrations import cliente_ms2 as integracion_ms2, cliente_ms3 as integracion_ms3
+from services.ms4_evidencias.adapters.outbound.integrations.cliente_ms2 import (
     ESTADOS_ORDEN_CERRADA,
     VerificadorOrdenesHttp,
     obtener_verificador_ordenes,
 )
-from services.ms4_evidencias.integracion_ms3 import (
+from services.ms4_evidencias.adapters.outbound.integrations.cliente_ms3 import (
     PresupuestoNoEncontrado,
     ServicioPresupuestosNoDisponible,
     VerificadorPresupuestosHttp,

@@ -31,7 +31,7 @@ import gateway.routers.proxy as routers_proxy
 import services.ms1_auth.adapters.outbound.persistence.models  # noqa: F401  (registra las tablas en BaseMS1)
 import services.ms2_taller.adapters.outbound.persistence.models  # noqa: F401  (registra las tablas en BaseMS2)
 import services.ms3_presupuestos.adapters.outbound.persistence.models  # noqa: F401  (registra las tablas en BaseMS3)
-import services.ms4_evidencias.models  # noqa: F401  (registra las tablas en BaseMS4)
+import services.ms4_evidencias.adapters.outbound.persistence.models  # noqa: F401  (registra las tablas en BaseMS4)
 from gateway.config import settings as gateway_settings
 from gateway.main import app as gateway_app
 from services.ms1_auth.infrastructure.config import settings as ms1_settings
@@ -52,9 +52,9 @@ from services.ms3_presupuestos.infrastructure.config import settings as ms3_sett
 from services.ms3_presupuestos.infrastructure.database import Base as BaseMS3
 from services.ms3_presupuestos.infrastructure.database import get_db as get_db_ms3
 from services.ms3_presupuestos.main import app as app_ms3
-from services.ms4_evidencias.config import settings as ms4_settings
-from services.ms4_evidencias.db import Base as BaseMS4
-from services.ms4_evidencias.db import get_db as get_db_ms4
+from services.ms4_evidencias.infrastructure.config import settings as ms4_settings
+from services.ms4_evidencias.infrastructure.database import Base as BaseMS4
+from services.ms4_evidencias.infrastructure.database import get_db as get_db_ms4
 from services.ms4_evidencias.main import app as app_ms4
 from shared.auth import NombreRol
 

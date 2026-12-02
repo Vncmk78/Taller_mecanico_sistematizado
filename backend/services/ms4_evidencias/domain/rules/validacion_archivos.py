@@ -22,8 +22,7 @@ import struct
 from dataclasses import dataclass
 from typing import BinaryIO
 
-from services.ms4_evidencias.config import FORMATOS_SOPORTADOS, Settings
-from services.ms4_evidencias.models.evidencia import TipoArchivo
+from services.ms4_evidencias.domain.entities.evidencia import FORMATOS_SOPORTADOS, TipoArchivo
 
 
 class EvidenciaInvalidaError(ValueError):
@@ -101,14 +100,6 @@ class PoliticaArchivos:
     tipos_permitidos: frozenset[str]
     max_bytes_foto: int
     max_bytes_video: int
-
-    @classmethod
-    def desde_settings(cls, config: Settings) -> "PoliticaArchivos":
-        return cls(
-            tipos_permitidos=frozenset(config.TIPOS_PERMITIDOS),
-            max_bytes_foto=config.MAX_BYTES_FOTO,
-            max_bytes_video=config.MAX_BYTES_VIDEO,
-        )
 
     def validar_tipo(self, content_type: str) -> tuple[str, TipoArchivo]:
         """Normaliza el content_type y exige que esté en la lista blanca (1.1).

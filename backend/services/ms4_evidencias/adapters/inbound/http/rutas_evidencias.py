@@ -67,35 +67,36 @@ from fastapi import (
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
-from services.ms4_evidencias.config import settings
-from services.ms4_evidencias.db import get_db
-from services.ms4_evidencias.dependencies import (
+from services.ms4_evidencias.infrastructure.politica_archivos import politica_desde_configuracion
+from services.ms4_evidencias.infrastructure.config import settings
+from services.ms4_evidencias.infrastructure.database import get_db
+from services.ms4_evidencias.infrastructure.dependencies import (
     obtener_principal_actual,
     obtener_s3,
     obtener_s3_publico,
     obtener_token_bearer,
 )
-from services.ms4_evidencias.integracion_ms2 import (
+from services.ms4_evidencias.adapters.outbound.integrations.cliente_ms2 import (
     ESTADOS_ORDEN_CERRADA,
     OrdenNoVisible,
     ServicioOrdenesNoDisponible,
     VerificadorOrdenes,
     obtener_verificador_ordenes,
 )
-from services.ms4_evidencias.integracion_ms3 import (
+from services.ms4_evidencias.adapters.outbound.integrations.cliente_ms3 import (
     PresupuestoNoEncontrado,
     ServicioPresupuestosNoDisponible,
     VerificadorPresupuestos,
     obtener_verificador_presupuestos,
 )
-from services.ms4_evidencias.models.evidencia import ContextoEvidencia, Evidencia
-from services.ms4_evidencias.schemas.evidencia import (
+from services.ms4_evidencias.adapters.outbound.persistence.models.evidencia import ContextoEvidencia, Evidencia
+from services.ms4_evidencias.adapters.inbound.http.schemas.evidencia import (
     DatosRecepcion,
     EvidenciaLeida,
     UrlDescarga,
 )
-from services.ms4_evidencias.services.almacenamiento import generar_url_descarga
-from services.ms4_evidencias.services.contexto import CABECERA_REQUEST_ID
+from services.ms4_evidencias.adapters.outbound.integrations.almacenamiento_minio import generar_url_descarga
+from services.ms4_evidencias.domain.rules.contexto import CABECERA_REQUEST_ID
 from services.ms4_evidencias.services.evidencias import (
     GuardadoEvidenciaError,
     buscar_por_id,
@@ -103,13 +104,13 @@ from services.ms4_evidencias.services.evidencias import (
     listar_por_orden,
     recibir_evidencia,
 )
-from services.ms4_evidencias.services.permisos import (
+from services.ms4_evidencias.domain.rules.permisos import (
     es_administrador,
     es_vista_cliente,
     puede_subir,
 )
-from services.ms4_evidencias.services.registro import nivel_para, registrar
-from services.ms4_evidencias.services.validacion_archivos import (
+from services.ms4_evidencias.infrastructure.registro import nivel_para, registrar
+from services.ms4_evidencias.domain.rules.validacion_archivos import (
     ArchivoDanadoError,
     ArchivoDemasiadoGrandeError,
     ArchivoIlegibleError,
@@ -162,7 +163,7 @@ _ERRORES_COMUNES = {**_401, **_403_SUBIR}
 
 def obtener_politica_archivos() -> PoliticaArchivos:
     """Lista blanca y límites de tamaño vigentes (configuración MS4_*)."""
-    return PoliticaArchivos.desde_settings(settings)
+    return politica_desde_configuracion(settings)
 
 
 def _personal_que_subira(

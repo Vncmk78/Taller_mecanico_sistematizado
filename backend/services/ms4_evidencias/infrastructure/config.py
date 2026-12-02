@@ -13,13 +13,7 @@ from pydantic_settings import SettingsConfigDict
 from shared.config import ServiceSettings
 from shared.entorno import archivo_entorno
 
-# Formatos cuya firma (magic bytes) MS4 sabe reconocer. La lista blanca
-# configurable (TIPOS_PERMITIDOS) solo puede usar valores de aquí: habilitar un
-# tipo que el servicio no sabe verificar abriría la puerta a archivos
-# disfrazados (checklist 1.1 y 1.2).
-FORMATOS_SOPORTADOS: frozenset[str] = frozenset(
-    {"image/jpeg", "image/png", "image/webp", "video/mp4", "video/quicktime"}
-)
+from services.ms4_evidencias.domain.entities.evidencia import FORMATOS_SOPORTADOS
 
 MIB = 1024 * 1024
 

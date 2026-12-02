@@ -28,7 +28,7 @@ import time
 from contextvars import ContextVar
 from typing import Any
 
-from services.ms4_evidencias.services.contexto import (
+from services.ms4_evidencias.domain.rules.contexto import (
     CABECERA_REQUEST_ID,
     normalizar_request_id,
 )

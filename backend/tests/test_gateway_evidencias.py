@@ -36,17 +36,17 @@ from gateway.errores import (
     MENSAJE_CUERPO_DEMASIADO_GRANDE,
 )
 from gateway.main import app as gateway_app
-from services.ms4_evidencias.db import get_db as get_db_ms4
-from services.ms4_evidencias.dependencies import obtener_s3, obtener_s3_publico
-from services.ms4_evidencias.integracion_ms2 import obtener_verificador_ordenes
+from services.ms4_evidencias.infrastructure.database import get_db as get_db_ms4
+from services.ms4_evidencias.infrastructure.dependencies import obtener_s3, obtener_s3_publico
+from services.ms4_evidencias.adapters.outbound.integrations.cliente_ms2 import obtener_verificador_ordenes
 from services.ms4_evidencias.main import app as app_ms4
-from services.ms4_evidencias.models import Base as BaseMS4
-from services.ms4_evidencias.models.evidencia import (
+from services.ms4_evidencias.adapters.outbound.persistence.models import Base as BaseMS4
+from services.ms4_evidencias.adapters.outbound.persistence.models.evidencia import (
     ContextoEvidencia,
     EstadoEvidencia,
     Evidencia,
 )
-from services.ms4_evidencias.services.almacenamiento import crear_cliente_s3_publico
+from services.ms4_evidencias.adapters.outbound.integrations.almacenamiento_minio import crear_cliente_s3_publico
 from shared.auth import NombreRol
 
 from archivos_muestra import jpeg
@@ -277,7 +277,7 @@ def ecosistema_evidencias(monkeypatch: pytest.MonkeyPatch):
     monta con `ASGITransport` sobre la URL base de MS4, como el `ecosistema`
     de `test_integracion_prefijos` pero solo para el prefijo `evidencias`.
     """
-    import services.ms4_evidencias.models  # noqa: F401  (registra tablas)
+    import services.ms4_evidencias.adapters.outbound.persistence.models  # noqa: F401  (registra tablas)
 
     motor_ms4, sesion_ms4 = _crear_sqlite(
         BaseMS4, funciones_sqlite=_FUNCIONES_SQLITE

@@ -12,8 +12,8 @@ from functools import lru_cache
 from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from services.ms4_evidencias.config import settings
-from services.ms4_evidencias.services.almacenamiento import (
+from services.ms4_evidencias.infrastructure.config import settings
+from services.ms4_evidencias.adapters.outbound.integrations.almacenamiento_minio import (
     crear_cliente_s3,
     crear_cliente_s3_publico,
 )

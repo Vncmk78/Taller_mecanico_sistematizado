@@ -17,7 +17,7 @@ La pertenencia de la orden al solicitante no se decide aquí: la valida MS2 vía
 """
 from __future__ import annotations
 
-from shared.auth import NombreRol, PrincipalAutenticado
+from shared.identidad import NombreRol, PrincipalAutenticado
 
 _PERSONAL = frozenset({NombreRol.MECANICO, NombreRol.ADMINISTRADOR})
 

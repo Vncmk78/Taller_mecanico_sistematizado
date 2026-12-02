@@ -69,7 +69,7 @@ from services.ms2_taller.adapters.inbound.http.schemas.bitacora import (
     RepuestoBitacoraEntrada as Ms2RepuestoBitacoraEntrada,
     RepuestoBitacoraRespuesta as Ms2RepuestoBitacoraRespuesta,
 )
-from services.ms4_evidencias.schemas.evidencia import (
+from services.ms4_evidencias.adapters.inbound.http.schemas.evidencia import (
     DatosRecepcion as Ms4DatosRecepcion,
     EvidenciaLeida as Ms4EvidenciaLeida,
     UrlDescarga as Ms4UrlDescarga,

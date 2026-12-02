@@ -22,9 +22,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from services.ms4_evidencias.main import MENSAJE_ERROR_INTERNO, app
-from services.ms4_evidencias.models.evidencia import ContextoEvidencia
-from services.ms4_evidencias.routers import evidencias as router_evidencias
-from services.ms4_evidencias.schemas.evidencia import DatosRecepcion
+from services.ms4_evidencias.adapters.outbound.persistence.models.evidencia import ContextoEvidencia
+from services.ms4_evidencias.adapters.inbound.http import rutas_evidencias as router_evidencias
+from services.ms4_evidencias.adapters.inbound.http.schemas.evidencia import DatosRecepcion
 from services.ms4_evidencias.services.evidencias import (
     ArchivoIlegibleError,
     GuardadoEvidenciaError,
@@ -146,7 +146,7 @@ def test_si_el_borrado_tambien_falla_se_informa_la_clave_huerfana(
 def test_si_el_borrado_falla_la_api_responde_el_mismo_503(
     api: TestClient, sesion: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from services.ms4_evidencias.dependencies import obtener_s3
+    from services.ms4_evidencias.infrastructure.dependencies import obtener_s3
 
     app.dependency_overrides[obtener_s3] = lambda: FakeS3SinBorrado()
     _fallar_commit(sesion, monkeypatch)
@@ -273,7 +273,7 @@ def test_falla_del_almacenamiento_sigue_siendo_503_generico(
     api: TestClient, s3: FakeS3, sesion: Session
 ) -> None:
     from test_ms4_api_evidencias import FakeS3ConError
-    from services.ms4_evidencias.dependencies import obtener_s3
+    from services.ms4_evidencias.infrastructure.dependencies import obtener_s3
 
     roto = FakeS3ConError()
     roto.fallar_subida = True

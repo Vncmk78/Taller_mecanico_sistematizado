@@ -16,10 +16,10 @@ import uuid
 
 import pytest
 
-from services.ms4_evidencias.models.evidencia import ContextoEvidencia
-from services.ms4_evidencias.schemas.evidencia import DatosRecepcion
-from services.ms4_evidencias.services.almacenamiento import metadatos_objeto
-from services.ms4_evidencias.services.contexto import (
+from services.ms4_evidencias.adapters.outbound.persistence.models.evidencia import ContextoEvidencia
+from services.ms4_evidencias.adapters.inbound.http.schemas.evidencia import DatosRecepcion
+from services.ms4_evidencias.adapters.outbound.integrations.almacenamiento_minio import metadatos_objeto
+from services.ms4_evidencias.domain.rules.contexto import (
     CABECERA_REQUEST_ID,
     normalizar_request_id,
 )

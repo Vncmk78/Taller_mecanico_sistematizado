@@ -44,7 +44,7 @@ from services.ms2_taller.infrastructure.config import settings as ms2_settings
 from services.ms2_taller.main import app as ms2_app
 from services.ms3_presupuestos.infrastructure.config import settings as ms3_settings
 from services.ms3_presupuestos.main import app as ms3_app
-from services.ms4_evidencias.config import settings as ms4_settings
+from services.ms4_evidencias.infrastructure.config import settings as ms4_settings
 from services.ms4_evidencias.main import app as ms4_app
 from shared.auth import NombreRol, crear_token_acceso
 from test_notificaciones_api import _evento

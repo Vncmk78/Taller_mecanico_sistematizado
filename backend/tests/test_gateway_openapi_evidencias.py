@@ -17,16 +17,16 @@ from sqlalchemy.pool import StaticPool
 
 from gateway.config import settings as gateway_settings
 from gateway.main import app as gateway_app
-from services.ms4_evidencias.db import get_db
-from services.ms4_evidencias.dependencies import obtener_s3, obtener_s3_publico
-from services.ms4_evidencias.integracion_ms2 import (
+from services.ms4_evidencias.infrastructure.database import get_db
+from services.ms4_evidencias.infrastructure.dependencies import obtener_s3, obtener_s3_publico
+from services.ms4_evidencias.adapters.outbound.integrations.cliente_ms2 import (
     OrdenNoVisible,
     ServicioOrdenesNoDisponible,
     obtener_verificador_ordenes,
 )
 from services.ms4_evidencias.main import app as ms4_app
-from services.ms4_evidencias.models import Base
-from services.ms4_evidencias.schemas.evidencia import EvidenciaLeida, UrlDescarga
+from services.ms4_evidencias.adapters.outbound.persistence.models import Base
+from services.ms4_evidencias.adapters.inbound.http.schemas.evidencia import EvidenciaLeida, UrlDescarga
 from shared.auth import NombreRol, crear_token_acceso
 
 from archivos_muestra import jpeg

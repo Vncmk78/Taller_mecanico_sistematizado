@@ -36,7 +36,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from enum import StrEnum
+from services.ms4_evidencias.domain.entities.evidencia import ContextoEvidencia, EstadoEvidencia, TipoArchivo
 
 from sqlalchemy import (
     CHAR,
@@ -52,35 +52,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from services.ms4_evidencias.db import Base
-
-
-class ContextoEvidencia(StrEnum):
-    """En qué etapa de la orden se adjuntó la evidencia (MER: contexto)."""
-
-    DIAGNOSTICO = "diagnostico"
-    PRESUPUESTO = "presupuesto"
-    REPARACION = "reparacion"
-    RESULTADO_FINAL = "resultado_final"
-
-
-class TipoArchivo(StrEnum):
-    """Clasificación de la evidencia (MER: tipo_archivo)."""
-
-    FOTO = "foto"
-    VIDEO = "video"
-
-
-class EstadoEvidencia(StrEnum):
-    """Ciclo de vida de la evidencia (flujo C, estudio de almacenamiento).
-
-    pendiente → confirmada → eliminación lógica
-    pendiente → anulada
-    """
-
-    PENDIENTE = "pendiente"
-    CONFIRMADA = "confirmada"
-    ANULADA = "anulada"
+from services.ms4_evidencias.infrastructure.database import Base
 
 
 def _visible_por_contexto(context) -> bool:

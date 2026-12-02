@@ -15,7 +15,7 @@ from shared.db import (
     crear_session_factory,
 )
 
-from services.ms4_evidencias.config import settings
+from services.ms4_evidencias.infrastructure.config import settings
 
 # Base declarativa propia: todos los modelos de MS4 heredan de aquí y solo
 # estos entran en las migraciones de MS4.

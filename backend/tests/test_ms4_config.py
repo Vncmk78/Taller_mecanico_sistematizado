@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from services.ms4_evidencias.config import Settings
+from services.ms4_evidencias.infrastructure.config import Settings
 
 
 def test_settings_s3_sin_entorno_usa_defaults_locales(

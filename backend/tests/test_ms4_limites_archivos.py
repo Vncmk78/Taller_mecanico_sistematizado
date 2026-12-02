@@ -20,15 +20,15 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
-from services.ms4_evidencias.config import MIB, Settings
+from services.ms4_evidencias.infrastructure.config import MIB, Settings
 from services.ms4_evidencias.main import app
-from services.ms4_evidencias.models.evidencia import TipoArchivo
-from services.ms4_evidencias.routers.evidencias import obtener_politica_archivos
-from services.ms4_evidencias.services.almacenamiento import (
+from services.ms4_evidencias.adapters.outbound.persistence.models.evidencia import TipoArchivo
+from services.ms4_evidencias.adapters.inbound.http.rutas_evidencias import obtener_politica_archivos
+from services.ms4_evidencias.adapters.outbound.integrations.almacenamiento_minio import (
     TamanoMaximoExcedido,
     calcular_sha256_y_tamano,
 )
-from services.ms4_evidencias.services.validacion_archivos import (
+from services.ms4_evidencias.domain.rules.validacion_archivos import (
     ArchivoDemasiadoGrandeError,
     EvidenciaInvalidaError,
     PoliticaArchivos,

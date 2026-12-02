@@ -8,8 +8,8 @@ Referencia: lámina 04-mer-erd, recuadro "BD MS4", y docs/modelo-evidencias.md.
 """
 from __future__ import annotations
 
-from services.ms4_evidencias.db import Base
-from services.ms4_evidencias.models.evidencia import (
+from services.ms4_evidencias.infrastructure.database import Base
+from services.ms4_evidencias.adapters.outbound.persistence.models.evidencia import (
     ContextoEvidencia,
     EstadoEvidencia,
     Evidencia,

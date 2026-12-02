@@ -37,7 +37,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from services.ms4_evidencias.models.evidencia import EstadoEvidencia, Evidencia
+from services.ms4_evidencias.adapters.outbound.persistence.models.evidencia import EstadoEvidencia, Evidencia
 from services.ms4_evidencias.services.evidencias import es_clave_valida
 
 PREFIJO_EVIDENCIAS = "ordenes/"

@@ -16,8 +16,8 @@ from alembic import context
 
 # El engine y la Base propios de MS4. Importar el paquete de modelos registra
 # todas las tablas del servicio en Base.metadata para que Alembic las vea.
-from services.ms4_evidencias.db import Base, engine
-from services.ms4_evidencias import models  # noqa: F401  (registra los modelos)
+from services.ms4_evidencias.infrastructure.database import Base, engine
+from services.ms4_evidencias.adapters.outbound.persistence import models
 
 config = context.config
 

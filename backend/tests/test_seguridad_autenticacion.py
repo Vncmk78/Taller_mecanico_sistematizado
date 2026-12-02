@@ -28,8 +28,8 @@ from sqlalchemy.orm import Session
 
 from services.ms1_auth.infrastructure.config import settings as ms1_settings
 from services.ms1_auth.adapters.outbound.persistence.models.usuario import Usuario
-from services.ms4_evidencias.config import settings as ms4_settings
-from services.ms4_evidencias.dependencies import (
+from services.ms4_evidencias.infrastructure.config import settings as ms4_settings
+from services.ms4_evidencias.infrastructure.dependencies import (
     obtener_principal_actual as obtener_principal_ms4,
 )
 from shared.auth import NombreRol, PrincipalAutenticado, crear_token_acceso

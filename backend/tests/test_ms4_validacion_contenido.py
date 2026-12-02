@@ -23,15 +23,15 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from services.ms4_evidencias.main import app
-from services.ms4_evidencias.models.evidencia import ContextoEvidencia, Evidencia
-from services.ms4_evidencias.routers.evidencias import obtener_politica_archivos
-from services.ms4_evidencias.schemas.evidencia import DatosRecepcion
+from services.ms4_evidencias.adapters.outbound.persistence.models.evidencia import ContextoEvidencia, Evidencia
+from services.ms4_evidencias.adapters.inbound.http.rutas_evidencias import obtener_politica_archivos
+from services.ms4_evidencias.adapters.inbound.http.schemas.evidencia import DatosRecepcion
 from services.ms4_evidencias.services.evidencias import (
     ArchivoDanadoError,
     ContenidoNoCoincideError,
     recibir_evidencia,
 )
-from services.ms4_evidencias.services.validacion_archivos import (
+from services.ms4_evidencias.domain.rules.validacion_archivos import (
     PoliticaArchivos,
     _contiene,
     detectar_formato,

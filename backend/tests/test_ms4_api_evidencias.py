@@ -28,20 +28,20 @@ from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from services.ms4_evidencias.config import Settings, settings
-from services.ms4_evidencias.db import get_db
-from services.ms4_evidencias.dependencies import obtener_s3, obtener_s3_publico
-from services.ms4_evidencias.integracion_ms2 import obtener_verificador_ordenes
-from services.ms4_evidencias.integracion_ms3 import obtener_verificador_presupuestos
+from services.ms4_evidencias.infrastructure.config import Settings, settings
+from services.ms4_evidencias.infrastructure.database import get_db
+from services.ms4_evidencias.infrastructure.dependencies import obtener_s3, obtener_s3_publico
+from services.ms4_evidencias.adapters.outbound.integrations.cliente_ms2 import obtener_verificador_ordenes
+from services.ms4_evidencias.adapters.outbound.integrations.cliente_ms3 import obtener_verificador_presupuestos
 from services.ms4_evidencias.main import app
-from services.ms4_evidencias.models import Base
-from services.ms4_evidencias.models.evidencia import (
+from services.ms4_evidencias.adapters.outbound.persistence.models import Base
+from services.ms4_evidencias.adapters.outbound.persistence.models.evidencia import (
     ContextoEvidencia,
     EstadoEvidencia,
     Evidencia,
     TipoArchivo,
 )
-from services.ms4_evidencias.services.almacenamiento import crear_cliente_s3_publico
+from services.ms4_evidencias.adapters.outbound.integrations.almacenamiento_minio import crear_cliente_s3_publico
 from shared.auth import NombreRol, crear_token_acceso
 
 from archivos_muestra import JPEG_VALIDO

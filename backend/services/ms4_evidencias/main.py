@@ -12,14 +12,14 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from services.ms4_evidencias.config import settings
-from services.ms4_evidencias.db import get_db
-from services.ms4_evidencias.routers import ROUTERS
-from services.ms4_evidencias.services.registro import (
+from services.ms4_evidencias.infrastructure.config import settings
+from services.ms4_evidencias.infrastructure.database import get_db
+from services.ms4_evidencias.adapters.inbound.http.rutas import ROUTERS
+from services.ms4_evidencias.infrastructure.registro import (
     MiddlewareRegistro,
     configurar_logs,
 )
-from services.ms4_evidencias.services.almacenamiento import (
+from services.ms4_evidencias.adapters.outbound.integrations.almacenamiento_minio import (
     crear_cliente_s3,
     verificar_bucket,
 )

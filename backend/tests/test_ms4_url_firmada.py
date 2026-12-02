@@ -12,8 +12,8 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from pydantic import ValidationError
 
-from services.ms4_evidencias.config import Settings
-from services.ms4_evidencias.services.almacenamiento import (
+from services.ms4_evidencias.infrastructure.config import Settings
+from services.ms4_evidencias.adapters.outbound.integrations.almacenamiento_minio import (
     content_disposition_attachment,
     crear_cliente_s3_publico,
     generar_url_descarga,

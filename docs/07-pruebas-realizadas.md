@@ -774,13 +774,13 @@ apps y los registros/eventos de MS1, MS2 y MS3.
 | Pipeline `tallerconnect` (Producción) | `frontend-movil`, `gateway`, `minio`, `ms1`, `ms2`, `ms3`, `ms4`, `web`. Backend y `web` en `sha-1f96253`; `frontend-movil` en `73948df…`. |
 | Pipeline `tallerconnect-scrum641` (Test) | 12 apps `demo732-*` y `qa641-*`, todas en `sha-181e65d`. Es el pipeline inesperado; **no se tocó**. |
 | MS1 / MS2 / MS3 | Un pod sano (iniciado ayer, `GET /health` → 200) y un pod en `CrashLoopBackOff` (iniciado hace 4 h, 52–55 reinicios). Eventos: `Pulling image "…:sha-1f96253"` y `Back-off restarting failed container`. |
-| Registros de los pods caídos | `Traceback` → `services/__init__.py` → `services/ms4_evidencias/__init__.py` → `services/ms4_evidencias/config.py` → `pydantic_core.ValidationError: 1 validation error for Settings: JWT_SECRET_KEY, Field required`. Idéntico en MS1, MS2 y MS3. |
+| Registros de los pods caídos | `Traceback` → `services/__init__.py` → `services/ms4_evidencias/__init__.py` → `services/ms4_evidencias/infrastructure/config.py` → `pydantic_core.ValidationError: 1 validation error for Settings: JWT_SECRET_KEY, Field required`. Idéntico en MS1, MS2 y MS3. |
 | Variables de entorno de MS1 en Kubero | `SGTM_SERVICIO=ms1`, `MS1_DATABASE_URL`, `MS1_JWT_SECRET_KEY`, … No existe `MS4_JWT_SECRET_KEY`. |
 
 ### 23.2 Causa raíz
 
 El commit `0ab861f` (25-11-2026) convirtió `backend/services/__init__.py` en una
-copia de la app de MS4: importa `services.ms4_evidencias.config` y crea `app`.
+copia de la app de MS4: importa `services.ms4_evidencias.infrastructure.config` y crea `app`.
 Como Python ejecuta `__init__.py` del paquete antes que cualquier submódulo,
 arrancar `services.ms1_auth.main`, `services.ms2_taller.main` o
 `services.ms3_presupuestos.main` instancia también `Settings` de MS4. Ese modelo

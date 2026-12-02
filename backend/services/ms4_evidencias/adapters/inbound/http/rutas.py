@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from services.ms4_evidencias.routers.evidencias import router as router_evidencias
+from services.ms4_evidencias.adapters.inbound.http.rutas_evidencias import router as router_evidencias
 
 ROUTERS: list[APIRouter] = [router_evidencias]
 

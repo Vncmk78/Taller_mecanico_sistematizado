@@ -183,11 +183,11 @@ un HTML.
 
 | Archivo | Qué hace |
 |---|---|
-| `services/ms4_evidencias/config.py` | `FORMATOS_SOPORTADOS`, `MS4_TIPOS_PERMITIDOS`, `MS4_MAX_BYTES_FOTO`, `MS4_MAX_BYTES_VIDEO`. |
-| `services/ms4_evidencias/services/validacion_archivos.py` | `PoliticaArchivos` (lista blanca y límites), `detectar_formato`, `validar_contenido` y las excepciones de dominio (415/413/422/400). |
-| `services/ms4_evidencias/services/almacenamiento.py` | `calcular_sha256_y_tamano(maximo=...)`: lectura en bloques cortada al superar el límite. |
+| `services/ms4_evidencias/infrastructure/config.py` | `FORMATOS_SOPORTADOS`, `MS4_TIPOS_PERMITIDOS`, `MS4_MAX_BYTES_FOTO`, `MS4_MAX_BYTES_VIDEO`. |
+| `services/ms4_evidencias/domain/rules/validacion_archivos.py` | `PoliticaArchivos` (lista blanca y límites), `detectar_formato`, `validar_contenido` y las excepciones de dominio (415/413/422/400). |
+| `services/ms4_evidencias/adapters/outbound/integrations/almacenamiento_minio.py` | `calcular_sha256_y_tamano(maximo=...)`: lectura en bloques cortada al superar el límite. |
 | `services/ms4_evidencias/services/evidencias.py` | `recibir_evidencia`: aplica todo antes de subir y compensa si la base falla. |
-| `services/ms4_evidencias/routers/evidencias.py` | Traduce cada excepción a su código HTTP y registra el motivo en el log. |
+| `services/ms4_evidencias/adapters/inbound/http/rutas_evidencias.py` | Traduce cada excepción a su código HTTP y registra el motivo en el log. |
 | `gateway/config.py` y `gateway/routers/proxy.py` | Límite de body por prefijo (4.2). |
 
 ## 10. Relación con los controles del checklist

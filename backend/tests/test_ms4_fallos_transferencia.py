@@ -30,7 +30,7 @@ from botocore.exceptions import EndpointConnectionError, ReadTimeoutError
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from services.ms4_evidencias.dependencies import obtener_s3
+from services.ms4_evidencias.infrastructure.dependencies import obtener_s3
 from services.ms4_evidencias.main import app
 from services.ms4_evidencias.services.huerfanos import conciliar
 from shared.auth import NombreRol

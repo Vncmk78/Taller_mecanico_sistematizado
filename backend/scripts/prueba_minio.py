@@ -23,7 +23,7 @@ from botocore.config import Config
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from services.ms4_evidencias.config import Settings  # noqa: E402
+from services.ms4_evidencias.infrastructure.config import Settings  # noqa: E402
 
 TAMANO_PRUEBA = 256 * 1024
 

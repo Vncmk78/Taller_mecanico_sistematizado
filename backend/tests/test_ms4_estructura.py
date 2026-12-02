@@ -24,8 +24,8 @@ from alembic.migration import MigrationContext
 from alembic.script import ScriptDirectory
 from fastapi.testclient import TestClient
 
-from services.ms4_evidencias import models  # noqa: F401  (registra modelos)
-from services.ms4_evidencias.db import Base
+from services.ms4_evidencias.adapters.outbound.persistence import models
+from services.ms4_evidencias.infrastructure.database import Base
 from services.ms4_evidencias.main import app
 
 RUTA_ALEMBIC = "services/ms4_evidencias/alembic.ini"

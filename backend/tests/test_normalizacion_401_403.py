@@ -33,7 +33,7 @@ from services.ms3_presupuestos.infrastructure.dependencies import (
     obtener_principal_actual as principal_ms3,
 )
 from services.ms3_presupuestos.infrastructure.dependencies import requerir_roles as roles_ms3
-from services.ms4_evidencias.dependencies import (
+from services.ms4_evidencias.infrastructure.dependencies import (
     obtener_principal_actual as principal_ms4,
 )
 from shared.auth import NombreRol, PrincipalAutenticado, crear_token_acceso

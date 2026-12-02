@@ -20,14 +20,14 @@ from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from services.ms4_evidencias.models import Base
-from services.ms4_evidencias.models.evidencia import (
+from services.ms4_evidencias.adapters.outbound.persistence.models import Base
+from services.ms4_evidencias.adapters.outbound.persistence.models.evidencia import (
     ContextoEvidencia,
     EstadoEvidencia,
     Evidencia,
     TipoArchivo,
 )
-from services.ms4_evidencias.schemas.evidencia import DatosRecepcion
+from services.ms4_evidencias.adapters.inbound.http.schemas.evidencia import DatosRecepcion
 from services.ms4_evidencias.services.evidencias import (
     EvidenciaInvalidaError,
     GuardadoEvidenciaError,

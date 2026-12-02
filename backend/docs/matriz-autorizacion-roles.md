@@ -32,7 +32,7 @@ autorización ocurre en el microservicio que atiende la ruta.
 | `services/ms2_taller/services/ordenes.py` → `_filtro_visibilidad` | La visibilidad de órdenes por rol, con soporte multirol |
 | `services/ms2_taller/infrastructure/dependencies.py` → `resolver_cliente_actual` | El guard de vehículos: exige rol Cliente y perfil local |
 | `services/ms3_presupuestos/infrastructure/dependencies.py` → `requerir_roles` | Guard de "al menos uno de estos roles"; lo usa `routers/presupuestos.py` (Mecánico o Administrador) |
-| `services/ms4_evidencias/dependencies.py` → `obtener_principal_actual` / `obtener_token_bearer` | Validan el token en MS4; el segundo reenvía el JWT a MS2 para validar la orden (§4.5) |
+| `services/ms4_evidencias/infrastructure/dependencies.py` → `obtener_principal_actual` / `obtener_token_bearer` | Validan el token en MS4; el segundo reenvía el JWT a MS2 para validar la orden (§4.5) |
 | [`modelo-evidencias.md`](modelo-evidencias.md) §Reglas de visibilidad | La visibilidad de evidencias por rol, en detalle |
 | [`maquina-estados-ordenes.md`](maquina-estados-ordenes.md) | Los ocho estados y sus transiciones |
 
@@ -262,7 +262,7 @@ Detalles que condicionan la matriz:
 Implementado en la Semana 5 (`routers/evidencias.py`, controles 3.1, 3.2, 3.3
 y 3.4): la subida (`POST /evidencias`) exige rol **Mecánico o Administrador** y
 el `403` se resuelve antes de leer el archivo. La pertenencia de la orden se
-valida **contra MS2** (`services/ms4_evidencias/integracion_ms2.py`, mismo
+valida **contra MS2** (`services/ms4_evidencias/adapters/outbound/integrations/cliente_ms2.py`, mismo
 contrato que MS3): MS4 reenvía el MISMO JWT a `GET {MS2_URL}/ordenes/{orden_id}`
 en subir, listar, detalle y descarga; si MS2 responde 404/403 → `404` (orden
 ajena o inexistente, sin enumerar) y si MS2 no responde → `503`. En
@@ -284,7 +284,7 @@ matriz no sustituye:
 | Administrador | Todo, incluidas las eliminadas (auditoría) | Todo |
 
 `obtener_principal_actual` ya está lista en
-`services/ms4_evidencias/dependencies.py:24` y valida el token con el contrato
+`services/ms4_evidencias/infrastructure/dependencies.py:24` y valida el token con el contrato
 compartido, sin consultar la base de MS1.
 
 ## 5. Semántica de errores de autorización
@@ -325,12 +325,12 @@ a esta matriz:
 ### 6.2 Autorización y visibilidad de evidencias por rol
 
 - Reutilizar `obtener_principal_actual` y `obtener_token_bearer` de
-  `services/ms4_evidencias/dependencies.py`. **No** reimplementar la validación
+  `services/ms4_evidencias/infrastructure/dependencies.py`. **No** reimplementar la validación
   del token: `shared/auth.py` es el contrato único.
 - La pertenencia de la orden al solicitante (dueño del vehículo / mecánico que
   la atiende) la decide MS2 con su `_filtro_visibilidad`: MS4 reenvía el mismo
   JWT a `GET {MS2_URL}/ordenes/{orden_id}`
-  (`services/ms4_evidencias/integracion_ms2.py`, mismo contrato de MS3) —
+  (`services/ms4_evidencias/adapters/outbound/integrations/cliente_ms2.py`, mismo contrato de MS3) —
   implementado en `routers/evidencias.py`.
 - Respetar los tres filtros acumulativos del cliente: `visible_cliente = true`,
   `estado = confirmada` y `eliminada_en IS NULL`.

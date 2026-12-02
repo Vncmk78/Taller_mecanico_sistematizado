@@ -182,7 +182,7 @@ def test_ms3_reenvia_el_id_a_ms2(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_ms4_devuelve_el_id_y_lo_reenvia() -> None:
     from services.ms4_evidencias.main import app as ms4
-    from services.ms4_evidencias.services.registro import cabeceras_request_id
+    from services.ms4_evidencias.infrastructure.registro import cabeceras_request_id
 
     r = TestClient(ms4).get("/evidencias?orden_id=1", headers={"X-Request-ID": "ms4-77"})
     assert r.status_code == 401

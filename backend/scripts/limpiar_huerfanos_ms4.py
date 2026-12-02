@@ -27,9 +27,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from services.ms4_evidencias.config import settings  # noqa: E402
-from services.ms4_evidencias.db import SessionLocal  # noqa: E402
-from services.ms4_evidencias.services.almacenamiento import crear_cliente_s3  # noqa: E402
+from services.ms4_evidencias.infrastructure.config import settings  # noqa: E402
+from services.ms4_evidencias.infrastructure.database import SessionLocal  # noqa: E402
+from services.ms4_evidencias.adapters.outbound.integrations.almacenamiento_minio import crear_cliente_s3  # noqa: E402
 from services.ms4_evidencias.services.huerfanos import (  # noqa: E402
     ResultadoConciliacion,
     conciliar,

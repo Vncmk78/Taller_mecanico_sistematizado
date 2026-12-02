@@ -20,8 +20,8 @@ from typing import Protocol
 
 import httpx
 
-from services.ms4_evidencias.config import settings
-from services.ms4_evidencias.services.registro import cabeceras_request_id
+from services.ms4_evidencias.infrastructure.config import settings
+from services.ms4_evidencias.infrastructure.registro import cabeceras_request_id
 
 
 class PresupuestoNoEncontrado(Exception):

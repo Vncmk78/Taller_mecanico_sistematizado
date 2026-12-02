@@ -6,6 +6,6 @@ evidencias. Definidos en la tarea de recepción y consulta.
 """
 from __future__ import annotations
 
-from services.ms4_evidencias.schemas.evidencia import DatosRecepcion, EvidenciaLeida
+from services.ms4_evidencias.adapters.inbound.http.schemas.evidencia import DatosRecepcion, EvidenciaLeida
 
 __all__ = ["DatosRecepcion", "EvidenciaLeida"]

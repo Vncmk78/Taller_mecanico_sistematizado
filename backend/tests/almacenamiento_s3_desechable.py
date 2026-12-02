@@ -31,7 +31,7 @@ import boto3
 from botocore.config import Config
 from botocore.exceptions import ClientError
 
-from services.ms4_evidencias.config import Settings
+from services.ms4_evidencias.infrastructure.config import Settings
 
 PREFIJO_BUCKET = "sgtm-prueba-"
 _NOMBRE_VALIDO = re.compile(r"^sgtm-prueba-[0-9a-f]{12}-\d{1,3}$")

@@ -37,15 +37,15 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from services.ms4_evidencias import config as config_ms4
-from services.ms4_evidencias.config import Settings
-from services.ms4_evidencias.db import get_db
-from services.ms4_evidencias.dependencies import obtener_s3, obtener_s3_publico
-from services.ms4_evidencias.integracion_ms2 import obtener_verificador_ordenes
+from services.ms4_evidencias.infrastructure import config as config_ms4
+from services.ms4_evidencias.infrastructure.config import Settings
+from services.ms4_evidencias.infrastructure.database import get_db
+from services.ms4_evidencias.infrastructure.dependencies import obtener_s3, obtener_s3_publico
+from services.ms4_evidencias.adapters.outbound.integrations.cliente_ms2 import obtener_verificador_ordenes
 from services.ms4_evidencias.main import app
-from services.ms4_evidencias.models import Base
-from services.ms4_evidencias.models.evidencia import Evidencia
-from services.ms4_evidencias.services.almacenamiento import (
+from services.ms4_evidencias.adapters.outbound.persistence.models import Base
+from services.ms4_evidencias.adapters.outbound.persistence.models.evidencia import Evidencia
+from services.ms4_evidencias.adapters.outbound.integrations.almacenamiento_minio import (
     crear_cliente_s3_publico,
     generar_url_descarga,
 )

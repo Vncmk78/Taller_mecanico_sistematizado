@@ -587,7 +587,7 @@ fuera del repositorio (carpeta temporal) y no se agregaron al proyecto.
   - `services/ms1_auth/schemas/{auth,entrega_notificacion}.py`,
     `services/ms1_auth/services/entregas_notificaciones.py`.
   - `services/ms3_presupuestos/adapters/inbound/http/rutas_presupuestos.py`.
-  - `services/ms4_evidencias/schemas/evidencia.py`.
+  - `services/ms4_evidencias/adapters/inbound/http/schemas/evidencia.py`.
   - `tests/test_gateway_openapi.py`, `tests/test_gateway_openapi_ejemplos.py`,
     `tests/test_gateway_openapi_evidencias.py`,
     `tests/test_gateway_openapi_version_estable.py`.

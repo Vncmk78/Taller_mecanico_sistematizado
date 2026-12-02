@@ -20,7 +20,7 @@ import uuid
 import pytest
 from botocore.exceptions import ClientError
 
-from services.ms4_evidencias.services.almacenamiento import generar_url_descarga
+from services.ms4_evidencias.adapters.outbound.integrations.almacenamiento_minio import generar_url_descarga
 
 from archivos_muestra import jpeg_con
 

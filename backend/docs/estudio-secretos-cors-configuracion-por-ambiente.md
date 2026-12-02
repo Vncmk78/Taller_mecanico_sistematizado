@@ -152,7 +152,7 @@ existen pruebas que lo comprueban.
 
 ### S1 — Credenciales S3 de MS4 con valores por defecto de desarrollo
 
-**Qué ocurre:** en `backend/services/ms4_evidencias/config.py`, `S3_ACCESS_KEY`
+**Qué ocurre:** en `backend/services/ms4_evidencias/infrastructure/config.py`, `S3_ACCESS_KEY`
 y `S3_SECRET_KEY` son `str` con valores por defecto (`ms4-evidencias` y
 `cambia-esta-clave-ms4`), sin `SecretStr` ni `min_length`. El
 `backend/docker-compose.yml` replica esos valores como *fallback*

@@ -16,7 +16,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from services.ms4_evidencias.models.evidencia import ContextoEvidencia
+from services.ms4_evidencias.adapters.outbound.persistence.models.evidencia import ContextoEvidencia
 
 
 class DatosRecepcion(BaseModel):

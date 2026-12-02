@@ -304,7 +304,7 @@ from gateway.config import GatewaySettings
 from services.ms1_auth.infrastructure.config import Settings as S1
 from services.ms2_taller.infrastructure.config import Settings as S2
 from services.ms3_presupuestos.infrastructure.config import Settings as S3
-from services.ms4_evidencias.config import Settings as S4
+from services.ms4_evidencias.infrastructure.config import Settings as S4
 salida = {}
 for nombre, clase in (("gateway", GatewaySettings), ("ms1", S1), ("ms2", S2), ("ms3", S3), ("ms4", S4)):
     datos = clase().model_dump()

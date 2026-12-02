@@ -33,12 +33,12 @@ from sqlalchemy.orm import Session
 
 from gateway.config import settings as gateway_settings
 from gateway.errores import CUERPO_DEMASIADO_GRANDE
-from services.ms4_evidencias.config import MIB
-from services.ms4_evidencias.integracion_ms2 import obtener_verificador_ordenes
-from services.ms4_evidencias.integracion_ms3 import obtener_verificador_presupuestos
+from services.ms4_evidencias.infrastructure.config import MIB
+from services.ms4_evidencias.adapters.outbound.integrations.cliente_ms2 import obtener_verificador_ordenes
+from services.ms4_evidencias.adapters.outbound.integrations.cliente_ms3 import obtener_verificador_presupuestos
 from services.ms4_evidencias.main import app as app_ms4
-from services.ms4_evidencias.models.evidencia import Evidencia
-from services.ms4_evidencias.routers.evidencias import obtener_politica_archivos
+from services.ms4_evidencias.adapters.outbound.persistence.models.evidencia import Evidencia
+from services.ms4_evidencias.adapters.inbound.http.rutas_evidencias import obtener_politica_archivos
 from shared.auth import NombreRol
 
 from archivos_muestra import jpeg, mp4, png

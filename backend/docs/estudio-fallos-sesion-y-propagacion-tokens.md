@@ -179,7 +179,7 @@ que ocurre dentro de los microservicios llega deliberadamente uniforme
 - **`X-Request-ID`**: la Gateway lo respeta o lo genera
   (`RequestIdMiddleware`), lo reenvía al microservicio y lo devuelve en la
   respuesta. MS4 lo registra en **todos** sus eventos
-  (`services/ms4_evidencias/services/registro.py`), así que una subida puede
+  (`services/ms4_evidencias/infrastructure/registro.py`), así que una subida puede
   seguirse de la Gateway hasta MS4. MS1, MS2 y MS3 **no lo registran**
   (hallazgo H2).
 - **Logs estructurados de MS4**: una línea `clave=valor` por evento, con

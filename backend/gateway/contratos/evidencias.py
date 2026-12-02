@@ -3,7 +3,7 @@
 La Gateway no importa código de los microservicios: mantiene sus propias
 copias para que `/docs` funcione sin depender de MS4. El test de contrato de
 `tests/test_gateway_openapi.py` las compara con los esquemas reales de MS4
-(`services/ms4_evidencias/schemas/evidencia.py`).
+(`services/ms4_evidencias/adapters/inbound/http/schemas/evidencia.py`).
 
 La subida es `multipart/form-data` (archivo + campos de formulario), por eso
 `EvidenciaSubida` describe el formulario y no un body JSON.

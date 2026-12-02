@@ -33,7 +33,7 @@ import services.ms1_auth.adapters.outbound.persistence.models  # noqa: F401
 import services.ms2_taller.adapters.outbound.persistence.models  # noqa: F401
 import services.ms3_presupuestos.adapters.outbound.persistence.models  # noqa: F401
 import services.ms4_evidencias.main as ms4_main
-import services.ms4_evidencias.models  # noqa: F401
+import services.ms4_evidencias.adapters.outbound.persistence.models  # noqa: F401
 from gateway.main import app as gateway_app
 from gateway.rutas import MICROSERVICIOS
 from services.ms1_auth.infrastructure.config import settings as ms1_settings
@@ -50,9 +50,9 @@ from services.ms3_presupuestos.infrastructure.config import settings as ms3_sett
 from services.ms3_presupuestos.infrastructure.database import Base as BaseMS3
 from services.ms3_presupuestos.infrastructure.database import get_db as get_db_ms3
 from services.ms3_presupuestos.main import app as app_ms3
-from services.ms4_evidencias.config import settings as ms4_settings
-from services.ms4_evidencias.db import Base as BaseMS4
-from services.ms4_evidencias.db import get_db as get_db_ms4
+from services.ms4_evidencias.infrastructure.config import settings as ms4_settings
+from services.ms4_evidencias.infrastructure.database import Base as BaseMS4
+from services.ms4_evidencias.infrastructure.database import get_db as get_db_ms4
 from services.ms4_evidencias.main import app as app_ms4
 from shared.auth import NombreRol
 
@@ -126,7 +126,7 @@ def gateway_con_microservicios(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(ms4_main, "crear_cliente_s3", lambda _settings: object())
     monkeypatch.setattr(ms4_main, "verificar_bucket", lambda _cliente, _bucket: True)
     # MS4 -> MS2 es una llamada síncrona por HTTP: la orden 1 no existe.
-    import services.ms4_evidencias.integracion_ms2 as ms4_ms2
+    import services.ms4_evidencias.adapters.outbound.integrations.cliente_ms2 as ms4_ms2
 
     monkeypatch.setattr(
         ms4_ms2.httpx,

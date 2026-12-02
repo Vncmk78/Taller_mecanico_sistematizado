@@ -30,19 +30,19 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from services.ms4_evidencias import integracion_ms2
-from services.ms4_evidencias.db import get_db
-from services.ms4_evidencias.dependencies import obtener_s3, obtener_s3_publico
-from services.ms4_evidencias.integracion_ms2 import (
+from services.ms4_evidencias.adapters.outbound.integrations import cliente_ms2 as integracion_ms2
+from services.ms4_evidencias.infrastructure.database import get_db
+from services.ms4_evidencias.infrastructure.dependencies import obtener_s3, obtener_s3_publico
+from services.ms4_evidencias.adapters.outbound.integrations.cliente_ms2 import (
     OrdenNoVisible,
     ServicioOrdenesNoDisponible,
     VerificadorOrdenesHttp,
     obtener_verificador_ordenes,
 )
 from services.ms4_evidencias.main import app
-from services.ms4_evidencias.models import Base
-from services.ms4_evidencias.models.evidencia import EstadoEvidencia
-from services.ms4_evidencias.services.almacenamiento import crear_cliente_s3_publico
+from services.ms4_evidencias.adapters.outbound.persistence.models import Base
+from services.ms4_evidencias.adapters.outbound.persistence.models.evidencia import EstadoEvidencia
+from services.ms4_evidencias.adapters.outbound.integrations.almacenamiento_minio import crear_cliente_s3_publico
 from shared.auth import NombreRol
 
 from test_ms4_api_evidencias import (

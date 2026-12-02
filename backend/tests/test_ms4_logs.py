@@ -21,16 +21,16 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from services.ms4_evidencias.dependencies import obtener_s3
-from services.ms4_evidencias.integracion_ms2 import (
+from services.ms4_evidencias.infrastructure.dependencies import obtener_s3
+from services.ms4_evidencias.adapters.outbound.integrations.cliente_ms2 import (
     ServicioOrdenesNoDisponible,
     obtener_verificador_ordenes,
 )
-from services.ms4_evidencias.integracion_ms3 import obtener_verificador_presupuestos
+from services.ms4_evidencias.adapters.outbound.integrations.cliente_ms3 import obtener_verificador_presupuestos
 from services.ms4_evidencias.main import app
-from services.ms4_evidencias.routers import evidencias as router_evidencias
-from services.ms4_evidencias.services import registro
-from services.ms4_evidencias.services.registro import configurar_logs, formatear
+from services.ms4_evidencias.adapters.inbound.http import rutas_evidencias as router_evidencias
+from services.ms4_evidencias.infrastructure import registro
+from services.ms4_evidencias.infrastructure.registro import configurar_logs, formatear
 from shared.auth import NombreRol
 
 from archivos_muestra import jpeg_con, png
@@ -209,7 +209,7 @@ def test_cada_rechazo_de_archivo_registra_su_motivo(
 def test_el_archivo_demasiado_grande_registra_su_motivo(
     api: TestClient, logs: _Captura
 ) -> None:
-    from services.ms4_evidencias.routers.evidencias import obtener_politica_archivos
+    from services.ms4_evidencias.adapters.inbound.http.rutas_evidencias import obtener_politica_archivos
     from test_ms4_limites_archivos import _politica
 
     app.dependency_overrides[obtener_politica_archivos] = lambda: _politica(max_bytes_foto=100)

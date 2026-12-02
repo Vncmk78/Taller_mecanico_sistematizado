@@ -28,7 +28,7 @@ Este módulo hace que **cada microservicio** lo aproveche de la misma forma:
    Gateway es el único origen de la correlación. Fuera de una petición (workers
    en segundo plano, pruebas unitarias) también devuelve `{}`.
 
-MS4 conserva su propio middleware (services/ms4_evidencias/services/registro.py,
+MS4 conserva su propio middleware (services/ms4_evidencias/infrastructure/registro.py,
 Semana 6), que ya cumplía 1 y 2 con su lista blanca de campos; desde la Semana
 10 también propaga el identificador en sus llamadas salientes.
 """

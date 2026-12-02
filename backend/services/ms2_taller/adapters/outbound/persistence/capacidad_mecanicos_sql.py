@@ -4,10 +4,11 @@ from contextlib import contextmanager
 from shared.domain.estados_orden import CANCELADO, ENTREGADO
 from services.ms2_taller.adapters.outbound.persistence.models.orden_trabajo import OrdenTrabajo
 from sqlalchemy import func, select
+from services.ms2_taller.application.ports.configuracion_taller import EvaluacionAsignacion
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from services.ms2_taller.adapters.outbound.persistence.models.configuracion_capacidad_mecanico import ConfiguracionCapacidadMecanico, HistorialConfiguracionCapacidadMecanico
+from services.ms2_taller.adapters.outbound.persistence.models.configuracion_capacidad_mecanico import ConfiguracionCapacidadMecanico, HistorialConfiguracionCapacidadMecanico, HistorialValidacionCapacidadMecanico
 
 
 class PersistenciaCapacidadError(Exception):
@@ -87,3 +88,66 @@ def _mecanicos_sobre_limite(
         {"mecanico_id": int(mecanico_id), "ordenes_activas": int(cantidad)}
         for mecanico_id, cantidad in db.execute(consulta)
     ]
+
+
+def _contar_ordenes_activas(db: Session, mecanico_id: int) -> int:
+    consulta = (
+        select(func.count())
+        .select_from(OrdenTrabajo)
+        .where(
+            OrdenTrabajo.mecanico_actual_id == mecanico_id,
+            OrdenTrabajo.estado_codigo.not_in((ENTREGADO, CANCELADO)),
+        )
+    )
+    return int(db.scalar(consulta) or 0)
+
+
+def obtener_configuracion_capacidad_mecanicos(
+    db: Session,
+) -> tuple[ConfiguracionCapacidadMecanico, list[dict[str, int]]]:
+    """Devuelve el límite y los mecánicos que superan ese valor, si los hay."""
+
+    try:
+        configuracion = db.get(ConfiguracionCapacidadMecanico, 1)
+        if configuracion is None:
+            # Facilita la ejecución en bases creadas desde metadata; producción
+            # inserta la misma fila singleton mediante la migración.
+            configuracion = ConfiguracionCapacidadMecanico(configuracion_id=1)
+            db.add(configuracion)
+            db.flush()
+            db.commit()
+        sobre_limite = _mecanicos_sobre_limite(
+            db, configuracion.max_ordenes_activas
+        )
+        return configuracion, sobre_limite
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise PersistenciaCapacidadError(
+            "No fue posible consultar la capacidad de los mecánicos"
+        ) from exc
+
+
+class ValidacionCapacidadSQL:
+    def __init__(self, db: Session):
+        self.db = db
+
+    def bloquear_limite(self) -> int | None:
+        configuracion = self.db.scalar(
+            select(ConfiguracionCapacidadMecanico)
+            .where(ConfiguracionCapacidadMecanico.configuracion_id == 1)
+            .with_for_update()
+        )
+        return configuracion.max_ordenes_activas if configuracion else None
+
+    def contar_activas(self, mecanico_id: int) -> int:
+        return _contar_ordenes_activas(self.db, mecanico_id)
+
+    def registrar(self, validacion: EvaluacionAsignacion) -> None:
+        self.db.add(HistorialValidacionCapacidadMecanico(
+            orden_id=validacion.orden_id, mecanico_anterior_id=validacion.mecanico_anterior_id,
+            mecanico_id=validacion.mecanico_id, administrador_id=validacion.administrador_id,
+            ordenes_activas=validacion.ordenes_activas, max_ordenes_activas=validacion.maximo,
+            aceptada=validacion.aceptada, resultado=validacion.resultado,
+        ))
+        if not validacion.aceptada:
+            self.db.commit()

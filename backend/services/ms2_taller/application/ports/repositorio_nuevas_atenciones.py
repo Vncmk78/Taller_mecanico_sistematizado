@@ -13,7 +13,6 @@ class RegistroRevision(Protocol[Solicitud]):
     def guardar_revision(self, decision: str, respuesta: str, administrador_id: int) -> Solicitud: ...
 
 
-
 @dataclass(frozen=True)
 class ContextoGeneracion[Solicitud]:
     solicitud: Solicitud
@@ -32,3 +31,26 @@ class RegistroGeneracion[Solicitud, Orden](Protocol):
 
 class PersistenciaNuevaAtencionError(Exception):
     """La operación no pudo completarse contra la base propia de MS2."""
+
+
+@dataclass(frozen=True)
+class OrdenDeSolicitud:
+    orden_id: int
+    vehiculo_id: int
+    estado: int
+
+
+@dataclass(frozen=True)
+class SolicitudExistente[Solicitud]:
+    solicitud: Solicitud
+    situacion: str
+    descripcion: str
+
+
+class RegistroSolicitud[Solicitud](Protocol):
+    def transaccion(self) -> AbstractContextManager[None]: ...
+    def bloquear_orden_propia(self, orden_id: int, usuario_id: int) -> OrdenDeSolicitud: ...
+    def buscar_solicitud_activa(self, orden_id: int) -> SolicitudExistente[Solicitud] | None: ...
+    def guardar_solicitud(
+        self, orden: OrdenDeSolicitud, usuario_id: int, descripcion: str,
+    ) -> Solicitud: ...

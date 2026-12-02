@@ -1,28 +1,28 @@
-"""Casos de uso para configurar y validar el cupo diario de ingresos físicos."""
-from __future__ import annotations
+"""Compone la administración y validación del cupo de ingreso."""
 
 from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from services.ms2_taller.adapters.outbound.persistence.cupo_ingresos_sql import (
-    CupoIngresosSQL, PersistenciaCupoIngresosError, _consulta_configuracion_para_actualizacion,
-)
-from services.ms2_taller.application.use_cases.capacidad.configurar import configurar_ingresos
-from services.ms2_taller.domain.rules.cupo_ingresos import (
-    CupoDiarioExcedidoError, CupoDiarioNoConfiguradoError,
-    RechazoCupoIngreso, ValidacionCupoIngreso, evaluar_cupo,
-)
-
-from sqlalchemy import func, select
-from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from services.ms2_taller.infrastructure.config import settings
-from services.ms2_taller.adapters.outbound.persistence.models.configuracion_cupo_ingresos import (
-    ConfiguracionCupoIngresos,
-    HistorialValidacionCupoIngreso,
+from services.ms2_taller.adapters.outbound.persistence.cupo_ingresos_sql import (
+    CupoIngresosSQL, LecturaCupoSQL, contar_ingresos_entre,
+    _consulta_configuracion_para_actualizacion as _consulta_configuracion_para_actualizacion,
+    PersistenciaCupoIngresosError as PersistenciaCupoIngresosError,
+    obtener_cupo_diario_ingresos as consultar_configuracion,
+    registrar_rechazo_cupo as registrar_rechazo_cupo,
+    registrar_validacion_cupo_aceptada as registrar_validacion_cupo_aceptada,
 )
-from services.ms2_taller.adapters.outbound.persistence.models.ingreso_vehiculo import IngresoVehiculo
+from services.ms2_taller.adapters.outbound.persistence.models.configuracion_cupo_ingresos import ConfiguracionCupoIngresos
+from services.ms2_taller.application.use_cases.capacidad.configurar import configurar_ingresos
+from services.ms2_taller.application.use_cases.capacidad.validar_ingreso import validar
+from services.ms2_taller.domain.rules.cupo_ingresos import (
+    CupoDiarioExcedidoError as CupoDiarioExcedidoError,
+    CupoDiarioNoConfiguradoError as CupoDiarioNoConfiguradoError,
+    RechazoCupoIngreso as RechazoCupoIngreso,
+    ValidacionCupoIngreso as ValidacionCupoIngreso,
+)
+from services.ms2_taller.infrastructure.config import settings
 
 
 def _zona_taller() -> ZoneInfo:
@@ -43,41 +43,11 @@ def _rango_jornada_utc(jornada_local: date) -> tuple[datetime, datetime]:
 
 def _contar_ingresos_jornada(db: Session, jornada_local: date) -> int:
     inicio_utc, fin_utc = _rango_jornada_utc(jornada_local)
-    consulta = (
-        select(func.count())
-        .select_from(IngresoVehiculo)
-        .where(
-            IngresoVehiculo.fecha_hora >= inicio_utc,
-            IngresoVehiculo.fecha_hora < fin_utc,
-        )
-    )
-    return int(db.scalar(consulta) or 0)
+    return contar_ingresos_entre(db, inicio_utc, fin_utc)
 
 
-def obtener_cupo_diario_ingresos(
-    db: Session,
-) -> tuple[ConfiguracionCupoIngresos, date, int, bool]:
-    """Devuelve el límite, la jornada local, el uso de hoy y si está excedido."""
-
-    try:
-        configuracion = db.get(ConfiguracionCupoIngresos, 1)
-        if configuracion is None:
-            configuracion = ConfiguracionCupoIngresos(configuracion_id=1)
-            db.add(configuracion)
-            db.flush()
-            db.commit()
-        jornada = _jornada_actual()
-        cantidad = _contar_ingresos_jornada(db, jornada)
-        excedido = (
-            configuracion.max_ingresos_diarios is not None
-            and cantidad > configuracion.max_ingresos_diarios
-        )
-        return configuracion, jornada, cantidad, excedido
-    except SQLAlchemyError as exc:
-        db.rollback()
-        raise PersistenciaCupoIngresosError(
-            "No fue posible consultar el cupo diario de ingresos"
-        ) from exc
+def obtener_cupo_diario_ingresos(db: Session) -> tuple[ConfiguracionCupoIngresos, date, int, bool]:
+    return consultar_configuracion(db, _jornada_actual, _contar_ingresos_jornada)
 
 
 def configurar_cupo_diario_ingresos(
@@ -90,85 +60,9 @@ def configurar_cupo_diario_ingresos(
 
 
 def validar_cupo_para_nuevo_ingreso(
-    db: Session,
-    *,
-    vehiculo_id: int,
-    administrador_id: int,
+    db: Session, *, vehiculo_id: int, administrador_id: int,
 ) -> ValidacionCupoIngreso:
-    """Bloquea la fila singleton y valida el cupo antes de crear un ingreso.
-
-    No confirma la transacción. Si rechaza, la excepción lleva en `rechazo` los
-    datos de esta validación (jornada, uso y máximo leídos con el bloqueo):
-    quien llama deshace todo y los guarda con `registrar_rechazo_cupo`. Las
-    aceptadas se insertan junto con el ingreso y la orden para conservar su
-    atomicidad.
-    """
-
-    try:
-        configuracion = db.scalar(
-            _consulta_configuracion_para_actualizacion()
-        )
-        jornada = _jornada_actual()
-        cantidad = _contar_ingresos_jornada(db, jornada)
-        maximo = configuracion.max_ingresos_diarios if configuracion else None
-
-        return evaluar_cupo(
-            vehiculo_id=vehiculo_id, administrador_id=administrador_id,
-            jornada=jornada, cantidad=cantidad, maximo=maximo,
-        )
-    except (CupoDiarioNoConfiguradoError, CupoDiarioExcedidoError):
-        raise
-    except SQLAlchemyError as exc:
-        db.rollback()
-        raise PersistenciaCupoIngresosError(
-            "No fue posible validar el cupo diario de ingresos"
-        ) from exc
-
-
-def registrar_rechazo_cupo(db: Session, rechazo: RechazoCupoIngreso) -> None:
-    """Guarda, en su propia transacción, la auditoría de un rechazo de cupo.
-
-    Se llama después de deshacer la operación rechazada, de modo que no se
-    confirma ningún ingreso, orden ni dato parcial junto con la auditoría.
-    """
-
-    try:
-        db.add(
-            HistorialValidacionCupoIngreso(
-                vehiculo_id=rechazo.vehiculo_id,
-                jornada_local=rechazo.jornada_local,
-                ingresos_registrados=rechazo.ingresos_registrados,
-                max_ingresos_diarios=rechazo.max_ingresos_diarios,
-                administrador_id=rechazo.administrador_id,
-                aceptada=False,
-                resultado=rechazo.resultado,
-            )
-        )
-        db.commit()
-    except SQLAlchemyError as exc:
-        db.rollback()
-        raise PersistenciaCupoIngresosError(
-            "No fue posible registrar la auditoría del cupo diario"
-        ) from exc
-
-
-def registrar_validacion_cupo_aceptada(
-    db: Session,
-    *,
-    validacion: ValidacionCupoIngreso,
-    ingreso_id: int,
-) -> None:
-    """Agrega al commit local la validación aceptada y su ingreso físico."""
-
-    db.add(
-        HistorialValidacionCupoIngreso(
-            vehiculo_id=validacion.vehiculo_id,
-            ingreso_id=ingreso_id,
-            jornada_local=validacion.jornada_local,
-            ingresos_registrados=validacion.ingresos_registrados,
-            max_ingresos_diarios=validacion.max_ingresos_diarios,
-            administrador_id=validacion.administrador_id,
-            aceptada=True,
-            resultado="cupo_disponible",
-        )
+    return validar(
+        LecturaCupoSQL(db, _jornada_actual, _contar_ingresos_jornada),
+        vehiculo_id=vehiculo_id, administrador_id=administrador_id,
     )

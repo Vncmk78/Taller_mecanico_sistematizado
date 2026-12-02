@@ -1,6 +1,7 @@
 """Escritura auditada de los límites operativos del taller."""
 
 from contextlib import AbstractContextManager
+from dataclasses import dataclass
 from datetime import date
 from typing import Protocol
 
@@ -20,3 +21,25 @@ class RegistroCupo[Configuracion](Protocol):
     def jornada_actual(self) -> date: ...
     def confirmar_configuracion(self) -> Configuracion: ...
     def contar_ingresos(self, jornada: date) -> int: ...
+
+
+@dataclass(frozen=True)
+class EvaluacionAsignacion:
+    orden_id: int
+    mecanico_anterior_id: int | None
+    mecanico_id: int
+    administrador_id: int
+    ordenes_activas: int
+    maximo: int | None
+    aceptada: bool
+    resultado: str
+
+
+class CapacidadAsignacion(Protocol):
+    def bloquear_limite(self) -> int | None: ...
+    def contar_activas(self, mecanico_id: int) -> int: ...
+    def registrar(self, validacion: EvaluacionAsignacion) -> None: ...
+
+
+class LecturaCupo(Protocol):
+    def leer_cupo_bloqueado(self) -> tuple[date, int, int | None]: ...

@@ -18,7 +18,8 @@ from services.ms4_evidencias.infrastructure.politica_archivos import politica_de
 from services.ms4_evidencias.domain.rules.clave_objeto import (
     generar_clave_objeto, es_clave_valida, nombre_limpio, PATRON_CLAVE_OBJETO,
 )
-from services.ms4_evidencias.adapters.outbound.persistence.models.evidencia import EstadoEvidencia, Evidencia
+from services.ms4_evidencias.adapters.outbound.persistence.models.evidencia import Evidencia
+from services.ms4_evidencias.application.use_cases.evidencias.consultar import es_visible_para
 from services.ms4_evidencias.adapters.inbound.http.schemas.evidencia import DatosRecepcion
 from services.ms4_evidencias.domain.rules.contexto import normalizar_request_id
 from services.ms4_evidencias.adapters.outbound.integrations.almacenamiento_minio import ArchivosMinio
@@ -79,26 +80,3 @@ def recibir_evidencia(
     assert registro.confirmada is not None
     db.refresh(registro.confirmada)
     return registro.confirmada
-
-
-def es_visible_para(
-    evidencia: Evidencia, *, vista_cliente: bool, es_admin: bool
-) -> bool:
-    """Regla de visibilidad de detalle/descarga, espejo de `listar_por_orden`.
-
-    - Administrador: ve todo, incluidas las eliminadas (auditoría).
-    - Eliminada lógicamente: solo la ve el administrador.
-    - Vista cliente: los tres filtros acumulativos (`visible_cliente = true`,
-      `estado = confirmada`, `eliminada_en IS NULL`).
-    - Resto (personal): todas las no eliminadas, cualquier estado.
-    """
-    if es_admin:
-        return True
-    if evidencia.eliminada_en is not None:
-        return False
-    if vista_cliente:
-        return (
-            evidencia.visible_cliente
-            and evidencia.estado == EstadoEvidencia.CONFIRMADA
-        )
-    return True

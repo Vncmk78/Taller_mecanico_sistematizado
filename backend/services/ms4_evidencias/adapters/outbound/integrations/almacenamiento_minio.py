@@ -10,6 +10,7 @@ from __future__ import annotations
 from services.ms4_evidencias.domain.rules.huella_archivo import (
     calcular_sha256_y_tamano, TamanoMaximoExcedido, TAMANO_BLOQUE,
 )
+from collections.abc import Iterator
 import unicodedata
 import logging
 import uuid
@@ -20,6 +21,7 @@ from services.ms4_evidencias.infrastructure.registro import registrar
 from botocore.config import Config
 from boto3.s3.transfer import TransferConfig
 
+from services.ms4_evidencias.application.ports.conciliacion import ObjetoEnBucket
 from services.ms4_evidencias.infrastructure.config import Settings
 
 # Lectura del archivo en bloques de 1 MiB para no cargarlo entero en memoria.
@@ -242,3 +244,25 @@ def _compensar_subida_fallida(
             orden_id=orden_id,
             pendiente_limpieza=True,
         )
+
+
+PREFIJO_EVIDENCIAS = "ordenes/"
+
+
+class ObjetosConciliablesMinio:
+    def __init__(self, cliente: object, bucket: str):
+        self.cliente = cliente
+        self.bucket = bucket
+
+    def listar(self) -> Iterator[ObjetoEnBucket]:
+        argumentos = {"Bucket": self.bucket, "Prefix": PREFIJO_EVIDENCIAS}
+        while True:
+            pagina = self.cliente.list_objects_v2(**argumentos)
+            for objeto in pagina.get("Contents", []):
+                yield ObjetoEnBucket(objeto["Key"], objeto["LastModified"])
+            if not pagina.get("IsTruncated"):
+                return
+            argumentos["ContinuationToken"] = pagina["NextContinuationToken"]
+
+    def eliminar(self, clave: str) -> None:
+        eliminar_objeto(self.cliente, self.bucket, clave)

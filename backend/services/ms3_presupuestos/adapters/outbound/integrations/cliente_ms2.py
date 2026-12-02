@@ -22,6 +22,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from services.ms3_presupuestos.application.ports.coordinacion_presupuestos import (
     OrdenNoVisible, OrdenVisible, VerificadorOrdenes,
 )
+from services.ms3_presupuestos.application.ports.disponibilidad_repuestos import (
+    AplicacionDisponibilidadPendienteError,
+    ReservaRepuestosNoAplicableError,
+)
 from services.ms3_presupuestos.infrastructure.config import settings
 from shared.auth import NombreRol, PrincipalAutenticado
 from shared.correlacion import cabeceras_correlacion
@@ -32,24 +36,6 @@ from shared.contratos_decisiones import (
     AplicacionEnvioPresupuestoRespuesta,
     DisponibilidadRepuestosSolicitud,
 )
-
-
-class AplicacionDisponibilidadPendienteError(Exception):
-    """MS3 reservó stock, pero no confirmó el cambio de estado en MS2."""
-
-    def __init__(self, orden_id: int, clave_operacion: str, status_code: int | None = None):
-        super().__init__("La aplicación de disponibilidad en MS2 no está confirmada")
-        self.orden_id = orden_id
-        self.clave_operacion = clave_operacion
-        self.status_code = status_code
-
-
-class ReservaRepuestosNoAplicableError(Exception):
-    """MS2 rechazó la transición por incompatibilidad de orden o reserva."""
-
-    def __init__(self, status_code: int):
-        super().__init__(f"MS2 rechazó la aplicación ({status_code})")
-        self.status_code = status_code
 
 
 class ServicioOrdenesNoDisponible(Exception):

@@ -45,6 +45,8 @@ from services.ms3_presupuestos.adapters.outbound.persistence import (
     RecursoNoEncontrado,
     UnidadDeTrabajo,
 )
+from services.ms3_presupuestos.adapters.outbound.persistence.disponibilidad_repuestos_sql import ReservaDisponibilidadSQL
+from services.ms3_presupuestos.application.use_cases.inventario.disponibilidad_repuestos import aplicar_reserva_en_ms2
 from services.ms3_presupuestos.adapters.outbound.persistence.repositorios import LIMITE_MAXIMO
 from services.ms3_presupuestos.adapters.inbound.http.schemas.inventario import (
     CambioUmbral,
@@ -73,7 +75,6 @@ from services.ms3_presupuestos.services import reservas
 from services.ms3_presupuestos.services.disponibilidad_repuestos import (
     RepuestosInsuficientesError,
     reservar_repuestos_aprobados,
-    revertir_reserva_rechazada,
     verificar_reserva_confirmada,
 )
 from shared.auth import NombreRol, PrincipalAutenticado
@@ -403,20 +404,13 @@ def confirmar_disponibilidad(
     except ConflictoDeDatos as exc:
         raise HTTPException(status_code=exc.codigo_http, detail=exc.mensaje) from exc
 
-    uow.liberar_conexion()  # sin transacción abierta mientras responde MS2
     try:
-        coordinador.aplicar(
-            orden_id, str(reserva["clave_operacion"]), token
+        aplicar_reserva_en_ms2(
+            ReservaDisponibilidadSQL(uow), coordinador, orden_id=orden_id,
+            clave_operacion=str(reserva["clave_operacion"]),
+            actor_usuario_id=principal.usuario_id, token=token,
         )
     except ReservaRepuestosNoAplicableError as exc:
-        # Un 4xx de MS2 se produce antes de confirmar su transacción, por lo que
-        # el compromiso local puede liberarse con un movimiento compensatorio.
-        revertir_reserva_rechazada(
-            uow,
-            orden_id=orden_id,
-            clave_operacion=str(reserva["clave_operacion"]),
-            actor_usuario_id=principal.usuario_id,
-        )
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="MS2 rechazó el cambio de estado; la reserva se liberó con un movimiento compensatorio",

@@ -15,8 +15,8 @@ from services.ms2_taller.domain.rules.transiciones_orden import (
     TransicionOrdenNoPermitidaError,
     validar_transicion,
 )
-from shared.estados_orden import CANCELADO
-from shared.identidad import NombreRol
+from shared.domain.estados_orden import CANCELADO
+from shared.domain.identidad import NombreRol
 
 
 # El PATCH solo permite las transiciones cuyo hecho de negocio puede comprobar

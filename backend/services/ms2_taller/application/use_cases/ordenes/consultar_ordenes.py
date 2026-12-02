@@ -6,7 +6,7 @@ from services.ms2_taller.application.use_cases.ordenes.errores import (
     OrdenNoEncontradaError,
     VehiculoNoEncontradoError,
 )
-from shared.identidad import NombreRol, PrincipalAutenticado
+from shared.domain.identidad import NombreRol, PrincipalAutenticado
 
 
 @dataclass(frozen=True)

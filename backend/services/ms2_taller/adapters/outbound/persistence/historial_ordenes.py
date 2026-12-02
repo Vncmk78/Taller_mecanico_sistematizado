@@ -17,7 +17,7 @@ from services.ms2_taller.adapters.outbound.persistence.models.evento_outbox impo
 from services.ms2_taller.adapters.outbound.persistence.models.historial_estado import HistorialEstado
 from services.ms2_taller.adapters.outbound.persistence.models.orden_trabajo import OrdenTrabajo
 from services.ms2_taller.adapters.outbound.persistence.models.vehiculo import Vehiculo
-from shared.estados_orden import CANCELADO
+from shared.domain.estados_orden import CANCELADO
 
 
 def registrar_historial_estado(

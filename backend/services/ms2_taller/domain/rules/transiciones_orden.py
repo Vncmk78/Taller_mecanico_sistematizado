@@ -16,7 +16,7 @@ from enum import StrEnum
 from types import MappingProxyType
 from typing import Final, Mapping
 
-from shared.estados_orden import (
+from shared.domain.estados_orden import (
     CANCELADO,
     EN_REPARACION,
     ENTREGADO,

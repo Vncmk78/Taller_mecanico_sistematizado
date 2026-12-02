@@ -1,5 +1,5 @@
 """Reglas para incorporar una evidencia a una orden y a su presupuesto."""
-from shared.estados_orden import CANCELADO, ENTREGADO
+from shared.domain.estados_orden import CANCELADO, ENTREGADO
 
 ESTADOS_ORDEN_CERRADA = frozenset({ENTREGADO, CANCELADO})
 

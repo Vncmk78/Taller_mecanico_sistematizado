@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
+from services.ms1_auth.application.ports.repositorio_usuarios import ConfiguracionRolesError, CorreoRegistradoError
+from services.ms1_auth.application.use_cases.autenticacion.registrar_usuario import registrar_usuario
+from services.ms1_auth.adapters.outbound.persistence.usuarios_sql import AltaUsuariosSQL, registrar_cambio_de_rol
 from services.ms1_auth.application.ports.intentos_acceso import PersistenciaAutenticacionError
 from services.ms1_auth.adapters.outbound.persistence.intentos_acceso_sql import IntentosAccesoSQL
 from services.ms1_auth.application.use_cases.autenticacion.iniciar_sesion import validar_ingreso
@@ -17,12 +20,11 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session, selectinload
 
 from services.ms1_auth.infrastructure.config import settings
-from services.ms1_auth.adapters.outbound.persistence.models.historial_rol import HistorialRol
 from services.ms1_auth.adapters.outbound.persistence.models.rol import Rol, UsuarioRol
 from services.ms1_auth.adapters.outbound.persistence.models.usuario import Usuario
 from services.ms1_auth.adapters.outbound.security.passwords import hash_contrasena, verificar_contrasena
 from services.ms1_auth.services.notificaciones import encolar_bienvenida_cliente
-from shared.auth import NombreRol
+from shared.domain.identidad import NombreRol
 
 
 # Hash dummy para normalizar el tiempo de verificación y evitar enumeración
@@ -30,74 +32,19 @@ from shared.auth import NombreRol
 _DUMMY_HASH_VERIFICACION = hash_contrasena("TallerMecanico_Dummy_Timing_9f3e8a2b!")
 
 
-class CorreoRegistradoError(Exception):
-    """El correo ya pertenece a una cuenta."""
-
-
 class UsuarioNoEncontradoError(Exception):
     """El usuario objetivo no existe en MS1."""
-
-
-class ConfiguracionRolesError(Exception):
-    """Los roles oficiales todavía no están disponibles en la base de MS1."""
 
 
 class UsuarioSinRolesError(Exception):
     """La cuenta es correcta, pero no tiene ningún rol asignado."""
 
 
-def registrar_cliente(
-    db: Session,
-    *,
-    correo: str,
-    contrasena: str,
-    nombre: str,
-) -> Usuario:
-    """Crea una cuenta pública y le asigna exclusivamente el rol Cliente."""
-
-    correo_normalizado = correo.strip().lower()
-    try:
-        if db.scalar(select(Usuario.usuario_id).where(Usuario.correo == correo_normalizado)):
-            raise CorreoRegistradoError("El correo ya está registrado")
-
-        rol_cliente = db.scalar(
-            select(Rol).where(Rol.nombre == NombreRol.CLIENTE.value)
-        )
-        if rol_cliente is None:
-            raise ConfiguracionRolesError("El rol cliente no está configurado")
-
-        usuario = Usuario(
-            correo=correo_normalizado,
-            nombre=nombre,
-            contrasena_hash=hash_contrasena(contrasena),
-            activo=True,
-        )
-        usuario.roles.append(UsuarioRol(rol=rol_cliente))
-        db.add(usuario)
-        # El alta inicial de `cliente` la hace el sistema: se registra en el
-        # historial sin responsable, pero con su fecha y hora.
-        db.flush()
-        _registrar_cambio_de_rol(
-            db,
-            usuario_id=usuario.usuario_id,
-            rol_id=rol_cliente.rol_id,
-            accion="asignado",
-            responsable_id=None,
-        )
-        encolar_bienvenida_cliente(db, usuario_id=usuario.usuario_id)
-        db.commit()
-        return usuario
-    except (CorreoRegistradoError, ConfiguracionRolesError, ValueError):
-        db.rollback()
-        raise
-    except IntegrityError as exc:
-        db.rollback()
-        raise CorreoRegistradoError("El correo ya está registrado") from exc
-    except SQLAlchemyError as exc:
-        db.rollback()
-        raise PersistenciaAutenticacionError(
-            "No fue posible registrar el usuario"
-        ) from exc
+def registrar_cliente(db: Session, *, correo: str, contrasena: str, nombre: str) -> Usuario:
+    return registrar_usuario(
+        AltaUsuariosSQL(db, encolar_bienvenida_cliente), hash_contrasena,
+        correo=correo, contrasena=contrasena, nombre=nombre,
+    )
 
 
 def autenticar_usuario(db: Session, *, correo: str, contrasena: str) -> Usuario:
@@ -243,7 +190,7 @@ def asignar_rol_restringido(
             usuario.roles.append(
                 UsuarioRol(rol=registro_rol, asignado_por_id=administrador_id)
             )
-            _registrar_cambio_de_rol(
+            registrar_cambio_de_rol(
                 db,
                 usuario_id=usuario_id,
                 rol_id=registro_rol.rol_id,
@@ -287,7 +234,7 @@ def retirar_rol_restringido(
         if asignacion is not None:
             rol_id = asignacion.rol_id
             usuario.roles.remove(asignacion)
-            _registrar_cambio_de_rol(
+            registrar_cambio_de_rol(
                 db,
                 usuario_id=usuario_id,
                 rol_id=rol_id,
@@ -319,30 +266,6 @@ def roles_del_usuario(usuario: Usuario) -> frozenset[NombreRol]:
     if not roles:
         raise UsuarioSinRolesError("El usuario no posee roles")
     return roles
-
-
-def _registrar_cambio_de_rol(
-    db: Session,
-    *,
-    usuario_id: int,
-    rol_id: int,
-    accion: str,
-    responsable_id: int | None,
-) -> None:
-    """Añade una fila al historial de roles.
-
-    No confirma: la fila se persiste junto con el cambio de `usuario_rol` en la
-    misma transacción, de modo que historia y estado vigente nunca divergen.
-    """
-
-    db.add(
-        HistorialRol(
-            usuario_id=usuario_id,
-            rol_id=rol_id,
-            accion=accion,
-            responsable_id=responsable_id,
-        )
-    )
 
 
 def _recargar_usuario(db: Session, usuario_id: int) -> Usuario:

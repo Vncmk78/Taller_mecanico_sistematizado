@@ -26,7 +26,7 @@ from services.ms2_taller.domain.rules.transiciones_orden import (
     TransicionOrdenNoPermitidaError,
     resolver_transicion,
 )
-from shared.identidad import NombreRol
+from shared.domain.identidad import NombreRol
 
 
 def aplicar_decision_presupuesto(

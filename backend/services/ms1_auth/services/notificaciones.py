@@ -12,7 +12,7 @@ from services.ms1_auth.adapters.outbound.persistence.models.rol import Rol, Usua
 from services.ms1_auth.adapters.outbound.persistence.models.usuario import Usuario
 from services.ms1_auth.services.entregas_notificaciones import encolar_canales
 from services.ms1_auth.adapters.inbound.http.schemas.notificacion import EventoEstadoOrden, EventoRevisionNuevaAtencion, EventoSolicitudNuevaAtencion
-from shared.estados_orden import (
+from shared.domain.estados_orden import (
     CANCELADO,
     EN_REPARACION,
     ENTREGADO,

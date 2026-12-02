@@ -29,7 +29,7 @@ from shared.contratos_decisiones import (
     AplicacionDisponibilidadRepuestosRespuesta,
     AplicacionEnvioPresupuestoRespuesta,
 )
-from shared.identidad import PrincipalAutenticado
+from shared.domain.identidad import PrincipalAutenticado
 
 
 def cambiar_estado_orden(

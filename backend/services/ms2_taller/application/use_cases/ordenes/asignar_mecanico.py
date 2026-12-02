@@ -14,8 +14,8 @@ from services.ms2_taller.domain.rules.transiciones_orden import (
     resolver_transicion,
     validar_estado_no_terminal,
 )
-from shared.estados_orden import RECIBIDO
-from shared.identidad import NombreRol, PrincipalAutenticado
+from shared.domain.estados_orden import RECIBIDO
+from shared.domain.identidad import NombreRol, PrincipalAutenticado
 
 
 class VerificadorMecanicos(Protocol):

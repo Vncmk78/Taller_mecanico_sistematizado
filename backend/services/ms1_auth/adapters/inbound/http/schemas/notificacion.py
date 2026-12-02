@@ -7,7 +7,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from shared.estados_orden import ESTADOS_ORDEN
+from shared.domain.estados_orden import ESTADOS_ORDEN
 
 
 class EventoEstadoOrden(BaseModel):

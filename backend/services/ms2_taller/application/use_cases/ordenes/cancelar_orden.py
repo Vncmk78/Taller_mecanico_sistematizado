@@ -16,13 +16,13 @@ from services.ms2_taller.domain.rules.transiciones_orden import (
     TransicionOrdenNoPermitidaError,
     resolver_transicion,
 )
-from shared.estados_orden import (
+from shared.domain.estados_orden import (
     CANCELADO,
     ESPERANDO_APROBACION_PRESUPUESTO,
     ESPERANDO_DIAGNOSTICO,
     RECIBIDO,
 )
-from shared.identidad import NombreRol, PrincipalAutenticado
+from shared.domain.identidad import NombreRol, PrincipalAutenticado
 
 
 ESTADOS_CANCELABLES = (RECIBIDO, ESPERANDO_DIAGNOSTICO, ESPERANDO_APROBACION_PRESUPUESTO)

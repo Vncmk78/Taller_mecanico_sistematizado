@@ -10,7 +10,7 @@ from services.ms2_taller.application.use_cases.ordenes.errores import (
     SalidaVehiculoNoPermitidaError,
 )
 from services.ms2_taller.domain.rules.transiciones_orden import EventoOrden, resolver_transicion
-from shared.estados_orden import CANCELADO, ENTREGADO, LISTO
+from shared.domain.estados_orden import CANCELADO, ENTREGADO, LISTO
 
 
 @dataclass(frozen=True)

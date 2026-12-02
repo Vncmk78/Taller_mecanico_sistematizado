@@ -17,7 +17,7 @@ from services.ms2_taller.services.capacidad_mecanicos import (
     CapacidadMecanicoExcedidaError,
     CapacidadMecanicoNoConfiguradaError,
 )
-from shared.identidad import PrincipalAutenticado
+from shared.domain.identidad import PrincipalAutenticado
 from shared.errores_auth import error_sin_permiso
 from services.ms2_taller.application.use_cases.ordenes.errores import (
     AutoasignacionMecanicoError,

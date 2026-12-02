@@ -54,6 +54,9 @@ from services.ms3_presupuestos.adapters.inbound.http.schemas.presupuesto import 
 )
 from services.ms3_presupuestos.services import disponibilidad, reservas
 from services.ms3_presupuestos.services.cancelaciones import exigir_orden_no_cancelada
+from shared.domain.estados_orden import (
+    CANCELADO, ENTREGADO, ESPERANDO_APROBACION_PRESUPUESTO as ESPERANDO_APROBACION, ESTADOS_ORDEN,
+)
 from shared.contratos_decisiones import (
     DecisionPresupuestoVerificada,
     EnvioPresupuestoVerificado,
@@ -61,15 +64,10 @@ from shared.contratos_decisiones import (
 
 
 # ------------------------------------------------- conexión con la orden --
+ESTADOS_CERRADOS = frozenset({ENTREGADO, CANCELADO})
 # El estado de la orden vive en MS2 (§8). MS3 lo lee al verificar la orden
 # (GET /ordenes/{id}) y aplica estas reglas ANTES de escribir nada.
 
-ESTADOS_ORDEN = {
-    1: "Recibido", 2: "Esperando diagnóstico", 3: "Esperando aprobación de presupuesto",
-    4: "Esperando repuestos", 5: "En reparación", 6: "Listo", 7: "Entregado", 8: "Cancelado",
-}
-ESPERANDO_APROBACION = 3
-ESTADOS_CERRADOS = frozenset({7, 8})  # Entregado, Cancelado
 
 
 def nombre_estado(estado: int | None) -> str:

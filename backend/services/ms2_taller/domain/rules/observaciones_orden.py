@@ -1,5 +1,5 @@
 """Reglas de observaciones compartidas por las transiciones de una orden."""
-from shared.estados_orden import CANCELADO
+from shared.domain.estados_orden import CANCELADO
 
 
 class OrdenObservacionInvalidaError(Exception):

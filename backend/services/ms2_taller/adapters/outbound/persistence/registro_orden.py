@@ -24,7 +24,7 @@ from services.ms2_taller.services.cupo_ingresos import (
     registrar_validacion_cupo_aceptada,
     validar_cupo_para_nuevo_ingreso,
 )
-from shared.estados_orden import CANCELADO, ENTREGADO
+from shared.domain.estados_orden import CANCELADO, ENTREGADO
 
 
 def consulta_vehiculo_para_actualizacion(vehiculo_id: int) -> Select[tuple[Vehiculo]]:

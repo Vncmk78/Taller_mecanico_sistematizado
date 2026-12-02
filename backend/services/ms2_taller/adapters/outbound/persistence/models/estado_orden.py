@@ -16,7 +16,7 @@ from sqlalchemy import CheckConstraint, SmallInteger, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from services.ms2_taller.infrastructure.database import Base
-from shared.estados_orden import (
+from shared.domain.estados_orden import (
     CANCELADO as CANCELADO,
     EN_REPARACION as EN_REPARACION,
     ENTREGADO as ENTREGADO,

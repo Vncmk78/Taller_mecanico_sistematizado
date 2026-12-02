@@ -12,7 +12,7 @@ from datetime import datetime, timedelta, timezone
 
 from jose import JWTError, jwt
 
-from shared.identidad import NombreRol as NombreRol, PrincipalAutenticado as PrincipalAutenticado
+from shared.domain.identidad import NombreRol as NombreRol, PrincipalAutenticado as PrincipalAutenticado
 
 
 class TokenInvalidoError(ValueError):

@@ -29,8 +29,8 @@ from services.ms2_taller.application.use_cases.ordenes.registrar_orden import (
     PersistenciaAltaOrden,
     crear_orden,
 )
-from shared.estados_orden import EN_REPARACION, LISTO, RECIBIDO
-from shared.identidad import NombreRol, PrincipalAutenticado
+from shared.domain.estados_orden import EN_REPARACION, LISTO, RECIBIDO
+from shared.domain.identidad import NombreRol, PrincipalAutenticado
 
 
 def test_nucleo_importa_sin_dependencias_de_terceros():

@@ -12,7 +12,7 @@ from services.ms2_taller.application.use_cases.ordenes.salida_vehiculo import Es
 from services.ms2_taller.adapters.outbound.persistence.models.historial_estado import HistorialEstado
 from services.ms2_taller.adapters.outbound.persistence.models.ingreso_vehiculo import IngresoVehiculo
 from services.ms2_taller.adapters.outbound.persistence.models.orden_trabajo import OrdenTrabajo
-from shared.estados_orden import CANCELADO, ENTREGADO
+from shared.domain.estados_orden import CANCELADO, ENTREGADO
 
 
 class SalidasVehiculoSQL(OrdenBloqueadaSQL):

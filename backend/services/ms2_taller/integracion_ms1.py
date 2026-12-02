@@ -1,12 +1,11 @@
 """Valida el destinatario de una asignación por la API de MS1, sin compartir BD."""
 from __future__ import annotations
 
+from typing import Protocol
+
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
-from services.ms2_taller.application.ordenes.asignar_mecanico import (
-    VerificadorMecanicos as VerificadorMecanicos,
-)
 from services.ms2_taller.config import settings
 from shared.auth import NombreRol
 from shared.correlacion import cabeceras_correlacion
@@ -26,6 +25,10 @@ class _UsuarioParaAsignacion(BaseModel):
     id: int = Field(gt=0)
     is_active: bool
     roles: list[str]
+
+
+class VerificadorMecanicos(Protocol):
+    def verificar(self, mecanico_id: int, token: str) -> None: ...
 
 
 class VerificadorMecanicosHttp:

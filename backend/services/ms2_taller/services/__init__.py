@@ -9,6 +9,16 @@ from services.ms2_taller.services.clientes import (
     crear_cliente,
     preparar_perfil_cliente,
 )
+from services.ms2_taller.services.ordenes import (
+    OrdenNoEncontradaError,
+    OrdenTerminalError,
+    PersistenciaOrdenError,
+    VehiculoNoEncontradoError as VehiculoOrdenNoEncontradoError,
+    asignar_mecanico,
+    crear_orden,
+    listar_ordenes,
+    obtener_orden_visible,
+)
 from services.ms2_taller.services.vehiculos import (
     PatenteDuplicadaError,
     PersistenciaVehiculoError,
@@ -43,24 +53,3 @@ __all__ = [
     "obtener_orden_visible",
     "obtener_vehiculo_propio",
 ]
-
-
-# Conserva los imports públicos sin cargar la composición al importar cupos.
-_EXPORTACIONES_ORDENES = {
-    "OrdenNoEncontradaError": "OrdenNoEncontradaError",
-    "OrdenTerminalError": "OrdenTerminalError",
-    "PersistenciaOrdenError": "PersistenciaOrdenError",
-    "VehiculoOrdenNoEncontradoError": "VehiculoNoEncontradoError",
-    "asignar_mecanico": "asignar_mecanico",
-    "crear_orden": "crear_orden",
-    "listar_ordenes": "listar_ordenes",
-    "obtener_orden_visible": "obtener_orden_visible",
-}
-
-
-def __getattr__(nombre: str):
-    if nombre in _EXPORTACIONES_ORDENES:
-        from services.ms2_taller.services import ordenes
-
-        return getattr(ordenes, _EXPORTACIONES_ORDENES[nombre])
-    raise AttributeError(f"El módulo {__name__!r} no tiene el atributo {nombre!r}")

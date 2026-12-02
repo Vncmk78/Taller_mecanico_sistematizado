@@ -438,21 +438,6 @@ Authorization: Bearer <token>
 El cliente solo ve sus órdenes; el mecánico, las asignadas; el administrador,
 todas.
 
-#### Consultar el historial de órdenes de un vehículo y finalizar la reparación
-
-- `GET /api/ordenes/vehiculo/12/historial?limit=20&offset=0` lista la página de
-  órdenes visibles para el usuario y el total antes de paginar.
-- El mecánico asignado puede enviar `PATCH /api/ordenes/31/estado` desde
-  **En reparación** (5). La respuesta conserva el formato de orden con estado
-  **Listo** (6). MS2 obtiene el actor del JWT y guarda el cambio en el historial.
-
-```json
-{
-  "estado_destino": 6,
-  "observacion": "Trabajo autorizado finalizado"
-}
-```
-
 ### 5.3 Crear una orden (administrador)
 
 ```http

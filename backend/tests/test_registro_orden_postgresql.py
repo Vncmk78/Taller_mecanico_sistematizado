@@ -22,11 +22,11 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import create_engine, func, inspect, select, text, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.engine import Engine, make_url
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
 
-from services.ms2_taller.adapters.persistence import historial_ordenes
+import services.ms2_taller.services.ordenes as servicio_ordenes
 from services.ms2_taller.models import (
     Cliente,
     ConfiguracionCupoIngresos,
@@ -205,15 +205,15 @@ def test_falla_despues_del_ingreso_deshace_todo_y_libera_los_bloqueos(
 ) -> None:
     _fijar_cupo(motor_pg, 1)
     primero, segundo = _vehiculos(motor_pg, 2)
-    registrar_real = historial_ordenes.registrar_historial_estado
+    registrar_real = servicio_ordenes.registrar_historial_estado
 
     def fallar(*_args, **_kwargs):
-        raise SQLAlchemyError("fallo simulado en el historial")
+        raise servicio_ordenes.SQLAlchemyError("fallo simulado en el historial")
 
-    monkeypatch.setattr(historial_ordenes, "registrar_historial_estado", fallar)
+    monkeypatch.setattr(servicio_ordenes, "registrar_historial_estado", fallar)
     with _sesion(motor_pg) as db, pytest.raises(PersistenciaOrdenError):
         crear_orden(db, primero, ADMIN)
-    monkeypatch.setattr(historial_ordenes, "registrar_historial_estado", registrar_real)
+    monkeypatch.setattr(servicio_ordenes, "registrar_historial_estado", registrar_real)
 
     for modelo in (IngresoVehiculo, OrdenTrabajo, HistorialEstado, EventoOutbox,
                    HistorialValidacionCupoIngreso):

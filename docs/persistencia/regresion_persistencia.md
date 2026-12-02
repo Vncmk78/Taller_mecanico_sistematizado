@@ -41,9 +41,9 @@ Transacciones (MS1/MS2):
 
 Migraciones (SCRUM-693):
 
-- `test_cadena_de_migraciones_sin_heads_multiples_ni_revisiones_rotas`: MS1-MS4.
-  Un solo head, una sola base y ningún `down_revision` roto. La evidencia de esta
-  página incluye el caso histórico de `presupuestos-service/`, retirado después.
+- `test_cadena_de_migraciones_sin_heads_multiples_ni_revisiones_rotas`: MS1-MS4
+  y `presupuestos-service`. Un solo head, una sola base y ningún `down_revision`
+  roto.
 - `test_migraciones_bajan_a_base_y_vuelven_a_head`: MS1-MS4. `downgrade base`
   deja solo `alembic_version` y `upgrade head` vuelve al head del código.
 

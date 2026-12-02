@@ -68,18 +68,27 @@ regla, más uno que confirma que el reporte nunca contiene los secretos).
 python -m pytest tests/test_verificar_config_ambiente.py -q
 ```
 
-## Verificaciones
+## Resultado 24-11-2026
 
 ### Repositorio
 
-El comando `python scripts/verificar_config_ambiente.py --repo` revisa el árbol
-versionado. Tras retirar el servicio de presupuestos anterior, la comprobación
-local da **0 fallas y 0 avisos**. Los resultados del despliegue y su
-configuración se documentan por separado.
+```text
+==> Repositorio
+  [ OK  ] Ningún .env versionado (solo plantillas .example)
+  [AVISO] Clave de desarrollo en código legado sin desplegar: presupuestos-service/.env.example (DSN con clave)
+  [AVISO] Clave de desarrollo en código legado sin desplegar: presupuestos-service/docker-compose.yml (DSN con clave)
+  [ OK  ] .gitignore cubre .env, .env.pruebas, .env.despliegue y .env.*.local
 
-La revisión del 24-11-2026 también examinó el historial de las ramas. En ese
-momento quedaron dos avisos de claves de desarrollo del servicio anterior,
-que ahora solo se conserva en el historial de Git.
+Resultado: 0 falla(s), 2 aviso(s).
+```
+
+Además se revisó el historial de **todas las ramas** (`git log --all -p`) buscando
+tokens de GitHub, llaves AWS, llaves privadas y claves de Neon: sin resultados.
+Los únicos `.env` que alguna vez se agregaron son plantillas `.example`.
+
+Los dos avisos son de `presupuestos-service/`, que no se despliega
+([08](08-pendientes-y-deuda.md)); la clave es de un PostgreSQL de desarrollo en
+`localhost` / compose y no existe en Kubero.
 
 ### Plantilla `backend/.env.example`
 

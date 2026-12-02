@@ -41,7 +41,7 @@ Leyenda: ✅ cumple · ⚠️ cumple con observación · ❌ pendiente.
 | 4.2 | CORS solo para la web | ✅ | Preflight desde `tallerconnect.inf.uct.cl` → 200 con `allow-origin`; desde un origen ajeno → 400 sin `allow-origin` |
 | 4.3 | Rutas protegidas exigen JWT | ✅ | 401 del microservicio en cada prefijo sin token (smoke de prefijos) |
 | 4.4 | Límite de subida del ingress | ✅ | Anotación `nginx.ingress.kubernetes.io/proxy-body-size: 13m` en `gateway` y `web`; 1,1–11 MB pasan |
-| 4.5 | Sin secretos en el repositorio público | ✅ | `verificar_config_ambiente.py --repo`: 0 fallas y 0 avisos tras la limpieza del árbol ([verificación](11-verificacion-secretos-configuracion.md#repositorio)) |
+| 4.5 | Sin secretos en el repositorio público | ✅ | `verificar_config_ambiente.py --repo`: 0 fallas, 2 avisos de `presupuestos-service/` (legado, [08 §3.2](08-pendientes-y-deuda.md)) |
 | 4.6 | Consola de MinIO no pública | ✅ | `https://ms4-tallerconnect.inf.uct.cl:36553` rechaza la conexión (`ERR_CONNECTION_REFUSED`) desde una red externa: el puerto no está abierto. [08 §2.6](08-pendientes-y-deuda.md) quedó desactualizado en este punto |
 
 ## 5. Operación

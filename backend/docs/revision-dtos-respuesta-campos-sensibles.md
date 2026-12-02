@@ -39,7 +39,7 @@ La revisión responde dos preguntas:
 
 - La app móvil (no está en este repositorio). Su consumo se conoce solo por
   `gateway/contratos/integracion_iv.py` (operaciones, **no campos**) y por
-  [la guía de la API móvil](../../docs/05-api-app-movil.md).
+  `docs/ejemplos-contrato-movil.md`.
 - El frontend como código a modificar. Solo se leyó para saber qué campos usa.
 - Los cuerpos de **entrada**. La revisión es de DTO de **respuesta**; los
   secretos en entrada solo se consideran cuando una respuesta los refleja.

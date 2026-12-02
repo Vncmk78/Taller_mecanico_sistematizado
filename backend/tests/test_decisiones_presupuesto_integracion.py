@@ -33,7 +33,7 @@ from services.ms2_taller.models.estado_orden import (
     CANCELADO, EN_REPARACION, ESPERANDO_APROBACION_PRESUPUESTO, ESPERANDO_REPUESTOS,
     ESTADOS_ORDEN, LISTO, RECIBIDO,
 )
-from services.ms2_taller.adapters.persistence import historial_ordenes
+from services.ms2_taller.services import ordenes as servicio_ordenes
 from services.ms2_taller.services import publicador_eventos
 from services.ms3_presupuestos.config import settings as settings_ms3
 from services.ms3_presupuestos.db import get_db as get_db_ms3
@@ -339,15 +339,15 @@ def test_fallo_ms2_conserva_decision_y_retry_aplica_una_sola_vez(flujo, fallo, h
 
 
 def test_fallo_de_persistencia_ms2_hace_rollback_y_se_reintenta(flujo, monkeypatch):
-    registrar = historial_ordenes.registrar_historial_estado
+    registrar = servicio_ordenes.registrar_historial_estado
     def fallo(*args, **kwargs):
         raise SQLAlchemyError("Fallo simulado de persistencia")
-    monkeypatch.setattr(historial_ordenes, "registrar_historial_estado", fallo)
+    monkeypatch.setattr(servicio_ordenes, "registrar_historial_estado", fallo)
     respuesta = _decidir(flujo)
     assert respuesta.status_code == 503
     assert _estado_y_historial(flujo) == (ESPERANDO_APROBACION_PRESUPUESTO, [])
     decision_id = respuesta.json()["decision_id"]
-    monkeypatch.setattr(historial_ordenes, "registrar_historial_estado", registrar)
+    monkeypatch.setattr(servicio_ordenes, "registrar_historial_estado", registrar)
     assert _aplicar(flujo, decision_id).status_code == 200
     assert len(_estado_y_historial(flujo)[1]) == 1
 
@@ -761,14 +761,14 @@ def test_cancelacion_fallo_tras_flush_revierte_confirmacion_estado_historial_y_e
 ):
     ruta = f"/ordenes/{flujo.orden_id}/cancelacion"
     assert flujo.ms2.post(ruta, json={"motivo": "No continuar"}, headers=_headers()).status_code == 201
-    registrar = historial_ordenes.registrar_historial_estado
+    registrar = servicio_ordenes.registrar_historial_estado
 
     def fallar_tras_escribir(db, **datos):
         registrar(db, **datos)
         db.flush()
         raise SQLAlchemyError("Fallo simulado después de escribir todos los registros")
 
-    monkeypatch.setattr(historial_ordenes, "registrar_historial_estado", fallar_tras_escribir)
+    monkeypatch.setattr(servicio_ordenes, "registrar_historial_estado", fallar_tras_escribir)
     admin = _headers(99, NombreRol.ADMINISTRADOR)
     respuesta = flujo.ms2.post(f"{ruta}/confirmacion", headers=admin)
     assert respuesta.status_code == 500
@@ -778,7 +778,7 @@ def test_cancelacion_fallo_tras_flush_revierte_confirmacion_estado_historial_y_e
         assert registro.estado == "pendiente"
         assert registro.administrador_id is None and registro.confirmada_en is None
         assert db.scalar(select(func.count()).select_from(EventoOutbox)) == 0
-    monkeypatch.setattr(historial_ordenes, "registrar_historial_estado", registrar)
+    monkeypatch.setattr(servicio_ordenes, "registrar_historial_estado", registrar)
     assert flujo.ms2.post(f"{ruta}/confirmacion", headers=admin).status_code == 200
 
 

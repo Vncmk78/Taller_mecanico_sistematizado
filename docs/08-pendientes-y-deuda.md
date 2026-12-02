@@ -127,16 +127,30 @@ del texto detallado con un cambio real posterior a su publicación.
 
 ## 3. Código y repositorio
 
-### 3.1–3.2 Implementaciones anteriores — Retiradas del árbol activo
+### 3.1 `auth-service/` sin versionar — Prioridad baja
 
-Los microservicios oficiales se encuentran en `backend/services/`. Las
-implementaciones anteriores se pueden consultar en Git.
+- **Situación:** la carpeta `auth-service/` está en el disco pero **no** está
+  versionada en Git.
+- **Riesgo:** se pierde si se limpia el directorio; nadie sabe si es código vivo
+  o un experimento.
+- **Para cerrarlo:** decidir si se elimina o se incorpora al repo con un README
+  que explique su relación con `backend/services/ms1_auth`.
 
-### 3.3 Verificación en GitHub Actions — Incorporada
+### 3.2 `presupuestos-service/` legacy — Prioridad baja
 
-El [workflow de verificación](../.github/workflows/verificacion.yml) ejecuta
-lint, pruebas y compilación del frontend, además de comprobar el contrato
-OpenAPI y probar el backend con PostgreSQL y MinIO de CI.
+- **Situación:** existe una carpeta `presupuestos-service/` que **no se
+  despliega**. El servicio vigente es
+  `backend/services/ms3_presupuestos`.
+- **Riesgo:** confusión sobre cuál es el código real.
+- **Para cerrarlo:** mover a una rama de archivo o eliminar, dejando una nota.
+
+### 3.3 Tests no ejecutados en CI — Prioridad media
+
+- **Situación:** el workflow solo construye y publica imágenes. No corre
+  `backend/tests/` ni el build del frontend como verificación.
+- **Riesgo:** una imagen puede publicarse con tests rojos.
+- **Para cerrarlo:** agregar un job de tests antes del build, o un workflow
+  separado en `pull_request`.
 
 ### 3.4 `README.md` raíz desactualizado — Prioridad baja
 
@@ -248,5 +262,7 @@ Estas no son tareas pendientes: son decisiones conscientes.
 4. Fijar `sha-<commit>` en las seis apps antes del primer merge a `main`.
 5. Verificar el primer run del workflow publicando desde `main` y ajustar la
    copia del workflow en `kubero-deploy` sin borrar la rama.
-6. Completar la tabla de responsables.
-7. Evaluar réplicas y monitoreo antes de una entrega formal.
+6. Agregar tests al CI.
+7. Resolver `auth-service/` y `presupuestos-service/`.
+8. Completar la tabla de responsables.
+9. Evaluar réplicas y monitoreo antes de una entrega formal.

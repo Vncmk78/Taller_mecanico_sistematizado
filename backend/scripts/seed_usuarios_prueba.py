@@ -7,7 +7,7 @@ Cliente (MS1 y MS2 no comparten base: la relación Usuario↔Cliente es lógica,
 §8). El script es idempotente: si una cuenta ya existe, la actualiza sin
 duplicarla.
 
-Cuentas que crea esta semilla:
+Credenciales (para documentar en CONEXIONES.md):
     cliente@pruebas.cl                        / ClientePrueba123!
     mecanico@pruebas.cl                       / MecanicoPrueba123!
     administrador@pruebas.cl                  / AdminPrueba123!

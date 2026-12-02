@@ -7,9 +7,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from services.ms1_auth.models.rol import Rol, UsuarioRol
-from services.ms1_auth.models.usuario import Usuario
-from services.ms1_auth.security.passwords import verificar_contrasena
+from services.ms1_auth.adapters.outbound.persistence.models.rol import Rol, UsuarioRol
+from services.ms1_auth.adapters.outbound.persistence.models.usuario import Usuario
+from services.ms1_auth.adapters.outbound.security.passwords import verificar_contrasena
 from shared.auth import NombreRol
 
 

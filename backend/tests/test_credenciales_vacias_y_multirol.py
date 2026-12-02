@@ -18,9 +18,9 @@ from jose import jwt
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from services.ms1_auth.config import settings
-from services.ms1_auth.models.rol import Rol, UsuarioRol
-from services.ms1_auth.models.usuario import Usuario
+from services.ms1_auth.infrastructure.config import settings
+from services.ms1_auth.adapters.outbound.persistence.models.rol import Rol, UsuarioRol
+from services.ms1_auth.adapters.outbound.persistence.models.usuario import Usuario
 from shared.auth import NombreRol, validar_token_acceso
 
 

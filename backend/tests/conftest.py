@@ -47,9 +47,9 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from services.ms1_auth.db import Base, get_db
+from services.ms1_auth.infrastructure.database import Base, get_db
 from services.ms1_auth.main import app
-from services.ms1_auth.models import Rol
+from services.ms1_auth.adapters.outbound.persistence.models import Rol
 from shared.auth import NombreRol
 
 

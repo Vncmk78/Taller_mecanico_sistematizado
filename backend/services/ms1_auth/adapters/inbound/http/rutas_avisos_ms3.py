@@ -5,9 +5,9 @@ from types import SimpleNamespace
 import httpx
 from fastapi import APIRouter, Depends, Header, HTTPException
 from sqlalchemy.orm import Session
-from services.ms1_auth.config import settings
-from services.ms1_auth.db import get_db
-from services.ms1_auth.schemas.notificacion import EventoPersonalRecibidoRespuesta
+from services.ms1_auth.infrastructure.config import settings
+from services.ms1_auth.infrastructure.database import get_db
+from services.ms1_auth.adapters.inbound.http.schemas.notificacion import EventoPersonalRecibidoRespuesta
 from services.ms1_auth.services.notificaciones import (
     recibir_aviso_personal,
     _recibir_aviso,

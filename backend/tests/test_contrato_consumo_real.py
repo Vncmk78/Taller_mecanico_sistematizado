@@ -31,10 +31,10 @@ from sqlalchemy import select
 
 from gateway.contratos.consumo_web import CONSUMO_WEB, ConsumoWeb
 from gateway.main import app as gateway_app
-from services.ms1_auth.models import Rol
-from services.ms1_auth.models.rol import UsuarioRol
-from services.ms1_auth.models.usuario import Usuario
-from services.ms1_auth.security.passwords import hash_contrasena
+from services.ms1_auth.adapters.outbound.persistence.models import Rol
+from services.ms1_auth.adapters.outbound.persistence.models.rol import UsuarioRol
+from services.ms1_auth.adapters.outbound.persistence.models.usuario import Usuario
+from services.ms1_auth.adapters.outbound.security.passwords import hash_contrasena
 from services.ms2_taller.adapters.outbound.integrations.cliente_ms3 import obtener_verificador_aprobacion_inicial
 from services.ms2_taller.main import app as app_ms2
 from services.ms2_taller.adapters.outbound.persistence.models import OrdenTrabajo

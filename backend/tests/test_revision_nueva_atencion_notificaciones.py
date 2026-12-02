@@ -10,9 +10,9 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
 
-from services.ms1_auth.config import settings as ms1_settings
+from services.ms1_auth.infrastructure.config import settings as ms1_settings
 from services.ms1_auth.main import app as ms1_app
-from services.ms1_auth.models import Notificacion
+from services.ms1_auth.adapters.outbound.persistence.models import Notificacion
 from services.ms2_taller.infrastructure.config import settings as ms2_settings
 from services.ms2_taller.adapters.outbound.persistence.models import EventoOutbox, SolicitudNuevaAtencion
 from services.ms2_taller.services import publicador_eventos as publicador

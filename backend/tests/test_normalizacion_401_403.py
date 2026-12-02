@@ -20,11 +20,11 @@ import pytest
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
-from services.ms1_auth.config import settings as ms1_settings
-from services.ms1_auth.dependencies import (
+from services.ms1_auth.infrastructure.config import settings as ms1_settings
+from services.ms1_auth.infrastructure.dependencies import (
     obtener_principal_actual as principal_ms1,
 )
-from services.ms1_auth.dependencies import requerir_roles as roles_ms1
+from services.ms1_auth.infrastructure.dependencies import requerir_roles as roles_ms1
 from services.ms2_taller.infrastructure.dependencies import (
     obtener_principal_actual as principal_ms2,
 )

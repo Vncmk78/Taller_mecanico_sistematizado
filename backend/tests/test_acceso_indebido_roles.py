@@ -32,10 +32,10 @@ for _servicio in ("MS1", "MS2", "MS3", "MS4"):
     )
 
 from services.ms2_taller.infrastructure.config import settings as settings_ms2  # noqa: E402
-from services.ms1_auth.config import settings as settings_ms1  # noqa: E402
-from services.ms1_auth.db import get_db as get_db_ms1  # noqa: E402
+from services.ms1_auth.infrastructure.config import settings as settings_ms1  # noqa: E402
+from services.ms1_auth.infrastructure.database import get_db as get_db_ms1  # noqa: E402
 from services.ms1_auth.main import app as app_ms1  # noqa: E402
-from services.ms1_auth.models import Rol, Usuario, UsuarioRol  # noqa: E402
+from services.ms1_auth.adapters.outbound.persistence.models import Rol, Usuario, UsuarioRol  # noqa: E402
 from services.ms2_taller.infrastructure.database import get_db as get_db_ms2  # noqa: E402
 from services.ms2_taller.main import app as app_ms2  # noqa: E402
 from services.ms2_taller.adapters.outbound.persistence.models import (  # noqa: E402

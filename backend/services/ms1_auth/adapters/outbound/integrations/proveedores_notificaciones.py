@@ -6,7 +6,7 @@ import ssl
 import certifi
 from email.message import EmailMessage
 import httpx
-from services.ms1_auth.config import settings
+from services.ms1_auth.infrastructure.config import settings
 
 
 class SinConfiguracion(Exception):

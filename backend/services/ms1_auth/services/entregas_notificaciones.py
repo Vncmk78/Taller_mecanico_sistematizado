@@ -6,14 +6,14 @@ from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
-from services.ms1_auth.db import SessionLocal
-from services.ms1_auth.models.entrega_notificacion import (
+from services.ms1_auth.infrastructure.database import SessionLocal
+from services.ms1_auth.adapters.outbound.persistence.models.entrega_notificacion import (
     DispositivoPush,
     EntregaNotificacion,
     IntentoEntrega,
 )
-from services.ms1_auth.models.notificacion import Notificacion
-from services.ms1_auth.models.usuario import Usuario
+from services.ms1_auth.adapters.outbound.persistence.models.notificacion import Notificacion
+from services.ms1_auth.adapters.outbound.persistence.models.usuario import Usuario
 
 
 def encolar_canales(db: Session, aviso: Notificacion, *, solo_correo: bool = False) -> None:
@@ -84,7 +84,7 @@ def registrar_dispositivo(
 
 def procesar_siguiente() -> bool:
     """Reclama un trabajo y su intento antes de tocar la red; no retiene locks SMTP/FCM."""
-    from services.ms1_auth.services.proveedores_notificaciones import (
+    from services.ms1_auth.adapters.outbound.integrations.proveedores_notificaciones import (
         enviar_correo,
         enviar_push,
         SinConfiguracion,

@@ -30,7 +30,7 @@ import pytest
 from fastapi.testclient import TestClient
 from jose import jwt
 
-from services.ms1_auth.config import settings as ms1_settings
+from services.ms1_auth.infrastructure.config import settings as ms1_settings
 from shared.auth import NombreRol, crear_token_acceso
 from shared.errores_auth import NO_AUTENTICADO
 

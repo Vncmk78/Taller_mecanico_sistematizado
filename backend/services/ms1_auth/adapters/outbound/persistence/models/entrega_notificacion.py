@@ -16,7 +16,7 @@ from sqlalchemy import (
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from services.ms1_auth.db import Base
+from services.ms1_auth.infrastructure.database import Base
 
 
 class DispositivoPush(Base):

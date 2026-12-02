@@ -301,7 +301,7 @@ def _verificar_valores_efectivos(entorno: dict[str, str]) -> list[str]:
     codigo = r"""
 import json
 from gateway.config import GatewaySettings
-from services.ms1_auth.config import Settings as S1
+from services.ms1_auth.infrastructure.config import Settings as S1
 from services.ms2_taller.infrastructure.config import Settings as S2
 from services.ms3_presupuestos.config import Settings as S3
 from services.ms4_evidencias.config import Settings as S4
@@ -585,8 +585,8 @@ def _ids_usuarios(entorno: dict[str, str], correos: tuple[str, ...]) -> list[int
     codigo = (
         "import sys\n"
         "from sqlalchemy import select\n"
-        "from services.ms1_auth.db import SessionLocal\n"
-        "from services.ms1_auth.models.usuario import Usuario\n"
+        "from services.ms1_auth.infrastructure.database import SessionLocal\n"
+        "from services.ms1_auth.adapters.outbound.persistence.models.usuario import Usuario\n"
         "with SessionLocal() as db:\n"
         "    for correo in sys.argv[1:]:\n"
         "        print(db.scalar(select(Usuario.usuario_id).where(Usuario.correo == correo)))\n"

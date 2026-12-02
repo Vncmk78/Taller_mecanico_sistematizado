@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from services.ms1_auth.services.entregas_notificaciones import procesar_siguiente
-from services.ms1_auth.services.worker_notificaciones import ejecutar_worker
+from services.ms1_auth.infrastructure.worker_notificaciones import ejecutar_worker
 
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--una-vez", action="store_true")

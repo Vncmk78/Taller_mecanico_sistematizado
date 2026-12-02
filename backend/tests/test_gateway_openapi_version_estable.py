@@ -25,7 +25,7 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from gateway.main import app as gateway_app
-from services.ms1_auth.models.rol import UsuarioRol
+from services.ms1_auth.adapters.outbound.persistence.models.rol import UsuarioRol
 from services.ms2_taller.infrastructure.config import settings as ms2_settings
 from services.ms2_taller.main import app as app_ms2
 from shared.auth import crear_token_acceso

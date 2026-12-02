@@ -53,9 +53,9 @@ permisos granulares ni roles custom: la matriz de autorización es el catálogo
 |---|---|
 | Los tres roles y su enumeración | `backend/shared/auth.py` → `NombreRol` |
 | Emisión y validación del JWT | `backend/shared/auth.py` → `crear_token_acceso`, `validar_token_acceso` |
-| Persistencia de la asignación | `services/ms1_auth/models/usuario.py` → relación `roles` (M:N) |
+| Persistencia de la asignación | `services/ms1_auth/adapters/outbound/persistence/models/usuario.py` → relación `roles` (M:N) |
 | Lectura y validación de roles desde BD | `services/ms1_auth/services/autenticacion.py:229` → `roles_del_usuario` |
-| Guard de rol por endpoint | `services/ms1_auth/dependencies.py:63` y `services/ms3_presupuestos/dependencies.py:56` → `requerir_roles` |
+| Guard de rol por endpoint | `services/ms1_auth/infrastructure/dependencies.py:63` y `services/ms3_presupuestos/dependencies.py:56` → `requerir_roles` |
 | Guard de recurso local | `services/ms2_taller/infrastructure/dependencies.py:43` → `resolver_cliente_actual` |
 | Visibilidad de órdenes por rol | `services/ms2_taller/services/ordenes.py:295` → `_filtro_visibilidad` |
 | Qué puede hacer cada rol | `docs/matriz-autorizacion-roles.md` |

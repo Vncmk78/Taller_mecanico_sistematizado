@@ -8,10 +8,10 @@ from uuid import UUID
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from services.ms1_auth.db import Base
+from services.ms1_auth.infrastructure.database import Base
 
 if TYPE_CHECKING:
-    from services.ms1_auth.models.usuario import Usuario
+    from services.ms1_auth.adapters.outbound.persistence.models.usuario import Usuario
 
 
 class Notificacion(Base):

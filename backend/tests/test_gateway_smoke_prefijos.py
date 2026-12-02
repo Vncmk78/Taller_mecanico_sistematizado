@@ -29,18 +29,18 @@ from sqlalchemy.pool import StaticPool
 
 import gateway.routers.health as routers_health
 import gateway.routers.proxy as routers_proxy
-import services.ms1_auth.models  # noqa: F401
+import services.ms1_auth.adapters.outbound.persistence.models  # noqa: F401
 import services.ms2_taller.adapters.outbound.persistence.models  # noqa: F401
 import services.ms3_presupuestos.models  # noqa: F401
 import services.ms4_evidencias.main as ms4_main
 import services.ms4_evidencias.models  # noqa: F401
 from gateway.main import app as gateway_app
 from gateway.rutas import MICROSERVICIOS
-from services.ms1_auth.config import settings as ms1_settings
-from services.ms1_auth.db import Base as BaseMS1
-from services.ms1_auth.db import get_db as get_db_ms1
+from services.ms1_auth.infrastructure.config import settings as ms1_settings
+from services.ms1_auth.infrastructure.database import Base as BaseMS1
+from services.ms1_auth.infrastructure.database import get_db as get_db_ms1
 from services.ms1_auth.main import app as app_ms1
-from services.ms1_auth.models import Rol
+from services.ms1_auth.adapters.outbound.persistence.models import Rol
 from services.ms2_taller.infrastructure.config import settings as ms2_settings
 from services.ms2_taller.infrastructure.database import Base as BaseMS2
 from services.ms2_taller.infrastructure.database import get_db as get_db_ms2

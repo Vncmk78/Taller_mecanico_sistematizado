@@ -28,10 +28,10 @@ from sqlalchemy import select
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from services.ms1_auth.db import SessionLocal as SessionLocalMS1
-from services.ms1_auth.models.rol import Rol, UsuarioRol
-from services.ms1_auth.models.usuario import Usuario
-from services.ms1_auth.security.passwords import hash_contrasena
+from services.ms1_auth.infrastructure.database import SessionLocal as SessionLocalMS1
+from services.ms1_auth.adapters.outbound.persistence.models.rol import Rol, UsuarioRol
+from services.ms1_auth.adapters.outbound.persistence.models.usuario import Usuario
+from services.ms1_auth.adapters.outbound.security.passwords import hash_contrasena
 from services.ms2_taller.infrastructure.database import SessionLocal as SessionLocalMS2
 from services.ms2_taller.adapters.outbound.persistence.models.cliente import Cliente
 from shared.auth import NombreRol

@@ -23,14 +23,14 @@ from gateway.main import app
 from gateway.contratos import catalogo as contratos_catalogo
 from gateway.contratos import inventario as contratos_inventario
 from gateway.contratos import presupuestos as contratos_presupuestos
-from services.ms1_auth.schemas.auth import (
+from services.ms1_auth.adapters.inbound.http.schemas.auth import (
     LoginSolicitud as Ms1LoginSolicitud,
     RolAsignarSolicitud as Ms1RolAsignarSolicitud,
     RegistroClienteSolicitud as Ms1RegistroClienteSolicitud,
     TokenRespuesta as Ms1TokenRespuesta,
     UsuarioRespuesta as Ms1UsuarioRespuesta,
 )
-from services.ms1_auth.schemas.notificacion import (
+from services.ms1_auth.adapters.inbound.http.schemas.notificacion import (
     NotificacionRespuesta as Ms1NotificacionRespuesta,
 )
 from services.ms2_taller.infrastructure.config import settings as ms2_settings
@@ -82,7 +82,7 @@ from services.ms2_taller.adapters.inbound.http.schemas import nueva_atencion as 
 from shared.auth import NombreRol, crear_token_acceso
 from shared.openapi_ordenes import ESTADOS_DOCUMENTADOS
 from gateway.contratos import entregas_notificaciones as contratos_entregas
-from services.ms1_auth.schemas import entrega_notificacion as ms1_entregas
+from services.ms1_auth.adapters.inbound.http.schemas import entrega_notificacion as ms1_entregas
 
 import services.ms3_presupuestos.schemas.catalogo as ms3_catalogo  # noqa: E402
 import services.ms3_presupuestos.schemas.inventario as ms3_inventario  # noqa: E402

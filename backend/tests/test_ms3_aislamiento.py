@@ -12,9 +12,9 @@ from pathlib import Path
 import pytest
 from sqlalchemy import Column, ForeignKey, Integer, MetaData, Table
 
-from services.ms1_auth import models as _modelos_ms1  # noqa: F401
-from services.ms1_auth.config import settings as settings_ms1
-from services.ms1_auth.db import Base as BaseMS1
+from services.ms1_auth.adapters.outbound.persistence import models as _modelos_ms1
+from services.ms1_auth.infrastructure.config import settings as settings_ms1
+from services.ms1_auth.infrastructure.database import Base as BaseMS1
 from services.ms2_taller.adapters.outbound.persistence import models as _modelos_ms2
 from services.ms2_taller.infrastructure.config import settings as settings_ms2
 from services.ms2_taller.infrastructure.database import Base as BaseMS2

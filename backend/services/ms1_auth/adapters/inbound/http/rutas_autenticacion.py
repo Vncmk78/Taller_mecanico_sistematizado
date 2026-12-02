@@ -7,11 +7,11 @@ from collections.abc import Iterable
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
-from services.ms1_auth.config import settings
-from services.ms1_auth.db import get_db
-from services.ms1_auth.dependencies import obtener_usuario_actual, requerir_roles
-from services.ms1_auth.models.usuario import Usuario
-from services.ms1_auth.schemas.auth import (
+from services.ms1_auth.infrastructure.config import settings
+from services.ms1_auth.infrastructure.database import get_db
+from services.ms1_auth.infrastructure.dependencies import obtener_usuario_actual, requerir_roles
+from services.ms1_auth.adapters.outbound.persistence.models.usuario import Usuario
+from services.ms1_auth.adapters.inbound.http.schemas.auth import (
     LoginSolicitud,
     RegistroClienteSolicitud,
     RolAsignarSolicitud,

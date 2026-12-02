@@ -28,20 +28,20 @@ from sqlalchemy.pool import StaticPool
 
 import gateway.routers.health as routers_health
 import gateway.routers.proxy as routers_proxy
-import services.ms1_auth.models  # noqa: F401  (registra las tablas en BaseMS1)
+import services.ms1_auth.adapters.outbound.persistence.models  # noqa: F401  (registra las tablas en BaseMS1)
 import services.ms2_taller.adapters.outbound.persistence.models  # noqa: F401  (registra las tablas en BaseMS2)
 import services.ms3_presupuestos.models  # noqa: F401  (registra las tablas en BaseMS3)
 import services.ms4_evidencias.models  # noqa: F401  (registra las tablas en BaseMS4)
 from gateway.config import settings as gateway_settings
 from gateway.main import app as gateway_app
-from services.ms1_auth.config import settings as ms1_settings
-from services.ms1_auth.db import Base as BaseMS1
-from services.ms1_auth.db import get_db as get_db_ms1
+from services.ms1_auth.infrastructure.config import settings as ms1_settings
+from services.ms1_auth.infrastructure.database import Base as BaseMS1
+from services.ms1_auth.infrastructure.database import get_db as get_db_ms1
 from services.ms1_auth.main import app as app_ms1
-from services.ms1_auth.models import Rol
-from services.ms1_auth.models.rol import UsuarioRol
-from services.ms1_auth.models.usuario import Usuario
-from services.ms1_auth.security.passwords import hash_contrasena
+from services.ms1_auth.adapters.outbound.persistence.models import Rol
+from services.ms1_auth.adapters.outbound.persistence.models.rol import UsuarioRol
+from services.ms1_auth.adapters.outbound.persistence.models.usuario import Usuario
+from services.ms1_auth.adapters.outbound.security.passwords import hash_contrasena
 from services.ms2_taller.infrastructure.config import settings as ms2_settings
 from services.ms2_taller.infrastructure.database import Base as BaseMS2
 from services.ms2_taller.infrastructure.database import get_db as get_db_ms2

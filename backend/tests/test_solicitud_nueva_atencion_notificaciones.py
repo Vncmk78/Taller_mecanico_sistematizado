@@ -8,10 +8,10 @@ from pydantic import SecretStr
 from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
-from services.ms1_auth.config import settings as s1
+from services.ms1_auth.infrastructure.config import settings as s1
 from services.ms1_auth.main import app as app_ms1
-from services.ms1_auth.models import Notificacion, Rol
-from services.ms1_auth.models.rol import UsuarioRol
+from services.ms1_auth.adapters.outbound.persistence.models import Notificacion, Rol
+from services.ms1_auth.adapters.outbound.persistence.models.rol import UsuarioRol
 from services.ms2_taller.infrastructure.config import settings as s2
 from services.ms2_taller.adapters.outbound.persistence.models import EventoOutbox
 from services.ms2_taller.services import publicador_eventos as pub

@@ -7,8 +7,8 @@ from pydantic import SecretStr
 from sqlalchemy import select, func
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
-from services.ms1_auth.config import settings
-from services.ms1_auth.models import (
+from services.ms1_auth.infrastructure.config import settings
+from services.ms1_auth.adapters.outbound.persistence.models import (
     DispositivoPush,
     EntregaNotificacion,
     IntentoEntrega,
@@ -17,7 +17,7 @@ from services.ms1_auth.models import (
 )
 from services.ms1_auth.services import autenticacion
 from services.ms1_auth.services import entregas_notificaciones as cola
-from services.ms1_auth.services import proveedores_notificaciones as proveedores
+from services.ms1_auth.adapters.outbound.integrations import proveedores_notificaciones as proveedores
 from test_notificaciones_api import _crear_cliente, _evento, _jwt
 
 SECRETO = "secreto-exclusivo-de-pruebas-canales-123456"

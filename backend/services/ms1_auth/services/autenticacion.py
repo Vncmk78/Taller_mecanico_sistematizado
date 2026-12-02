@@ -2,18 +2,25 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
-from math import ceil
+from datetime import datetime, timezone
+
+from services.ms1_auth.application.ports.intentos_acceso import PersistenciaAutenticacionError
+from services.ms1_auth.adapters.outbound.persistence.intentos_acceso_sql import IntentosAccesoSQL
+from services.ms1_auth.application.use_cases.autenticacion.iniciar_sesion import validar_ingreso
+from services.ms1_auth.domain.entities.cuenta import CredencialesCuenta
+from services.ms1_auth.domain.rules.autenticacion import (
+    CredencialesInvalidasError, CuentaBloqueadaError,
+)
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session, selectinload
 
-from services.ms1_auth.config import settings
-from services.ms1_auth.models.historial_rol import HistorialRol
-from services.ms1_auth.models.rol import Rol, UsuarioRol
-from services.ms1_auth.models.usuario import Usuario
-from services.ms1_auth.security.passwords import hash_contrasena, verificar_contrasena
+from services.ms1_auth.infrastructure.config import settings
+from services.ms1_auth.adapters.outbound.persistence.models.historial_rol import HistorialRol
+from services.ms1_auth.adapters.outbound.persistence.models.rol import Rol, UsuarioRol
+from services.ms1_auth.adapters.outbound.persistence.models.usuario import Usuario
+from services.ms1_auth.adapters.outbound.security.passwords import hash_contrasena, verificar_contrasena
 from services.ms1_auth.services.notificaciones import encolar_bienvenida_cliente
 from shared.auth import NombreRol
 
@@ -31,34 +38,12 @@ class UsuarioNoEncontradoError(Exception):
     """El usuario objetivo no existe en MS1."""
 
 
-class CredencialesInvalidasError(Exception):
-    """El correo, la contraseña o el estado de la cuenta no permiten ingresar."""
-
-
-class CuentaBloqueadaError(Exception):
-    """La cuenta está bloqueada temporalmente por intentos fallidos repetidos.
-
-    Lleva los segundos que faltan para que el bloqueo expire, de modo que el
-    router pueda anunciarlos en la cabecera `Retry-After`.
-    """
-
-    def __init__(self, segundos_restantes: int) -> None:
-        super().__init__(
-            "Demasiados intentos fallidos. Inténtalo de nuevo más tarde"
-        )
-        self.segundos_restantes = segundos_restantes
-
-
 class ConfiguracionRolesError(Exception):
     """Los roles oficiales todavía no están disponibles en la base de MS1."""
 
 
 class UsuarioSinRolesError(Exception):
     """La cuenta es correcta, pero no tiene ningún rol asignado."""
-
-
-class PersistenciaAutenticacionError(Exception):
-    """La operación no pudo persistirse o consultarse de manera segura."""
 
 
 def registrar_cliente(
@@ -139,109 +124,22 @@ def autenticar_usuario(db: Session, *, correo: str, contrasena: str) -> Usuario:
             "No fue posible consultar el usuario"
         ) from exc
 
-    if usuario is not None:
-        segundos_restantes = _segundos_bloqueo_restantes(usuario)
-        if segundos_restantes > 0:
-            raise CuentaBloqueadaError(segundos_restantes)
-
-    if usuario is not None and usuario.activo and verificar_contrasena(
-        contrasena, usuario.contrasena_hash
-    ):
-        _reiniciar_intentos(db, usuario)
-        return usuario
-
-    if usuario is None:
-        # Normalizar tiempo para no distinguir entre usuario inexistente
-        # y credenciales incorrectas (enumeración por tiempo).
-        verificar_contrasena(contrasena, _DUMMY_HASH_VERIFICACION)
-    elif not usuario.activo:
-        # Cuenta inactiva: mismo error genérico para evitar enumeración.
-        pass
-
-    _registrar_intento_fallido(db, usuario)
-    raise CredencialesInvalidasError("Correo o contraseña incorrectos")
+    cuenta = (
+        CredencialesCuenta(usuario.activo, usuario.contrasena_hash, usuario.bloqueado_hasta)
+        if usuario is not None else None
+    )
+    validar_ingreso(
+        cuenta, contrasena, ahora=_ahora(), verificar=verificar_contrasena,
+        hash_alternativo=_DUMMY_HASH_VERIFICACION, intentos=IntentosAccesoSQL(db, usuario),
+    )
+    assert usuario is not None
+    return usuario
 
 
 def _ahora() -> datetime:
     """Instante actual en UTC, consciente de zona horaria."""
 
     return datetime.now(timezone.utc)
-
-
-def _como_utc(momento: datetime) -> datetime:
-    """Normaliza a UTC un `datetime` que puede llegar sin zona (SQLite)."""
-
-    if momento.tzinfo is None:
-        return momento.replace(tzinfo=timezone.utc)
-    return momento.astimezone(timezone.utc)
-
-
-def _segundos_bloqueo_restantes(usuario: Usuario) -> int:
-    """Segundos que faltan para que expire el bloqueo; 0 si no hay o ya venció."""
-
-    if usuario.bloqueado_hasta is None:
-        return 0
-    restante = _como_utc(usuario.bloqueado_hasta) - _ahora()
-    if restante.total_seconds() <= 0:
-        return 0
-    return max(1, ceil(restante.total_seconds()))
-
-
-def _registrar_intento_fallido(db: Session, usuario: Usuario | None) -> None:
-    """Suma un fallo a la cuenta y la bloquea al superar el umbral.
-
-    Se persiste de inmediato: el router responde 401 y la sesión se cierra, así
-    que el contador debe quedar guardado antes de propagar el error. Cuando un
-    bloqueo anterior ya venció, el contador arranca de nuevo para que el usuario
-    vuelva a disponer de todos sus intentos.
-
-    Si el correo no existe, no se crea ni modifica ninguna cuenta, pero la
-    operación persiste para mantener el comportamiento del camino de error.
-    """
-
-    if usuario is None:
-        # El correo no existe: no hay cuenta a la que contar el fallo.
-        # Asegurar transacción limpia sin escrituras.
-        try:
-            db.rollback()
-        except SQLAlchemyError:
-            pass
-        return
-
-    if usuario.bloqueado_hasta is not None and _segundos_bloqueo_restantes(usuario) == 0:
-        usuario.bloqueado_hasta = None
-        usuario.intentos_fallidos = 0
-
-    usuario.intentos_fallidos += 1
-    if usuario.intentos_fallidos >= settings.LOGIN_MAX_INTENTOS:
-        usuario.bloqueado_hasta = _ahora() + timedelta(
-            minutes=settings.LOGIN_BLOQUEO_MINUTOS
-        )
-
-    try:
-        db.commit()
-    except SQLAlchemyError as exc:
-        db.rollback()
-        raise PersistenciaAutenticacionError(
-            "No fue posible registrar el intento fallido"
-        ) from exc
-
-
-def _reiniciar_intentos(db: Session, usuario: Usuario) -> None:
-    """Limpia el contador y el bloqueo tras un ingreso correcto."""
-
-    if usuario.intentos_fallidos == 0 and usuario.bloqueado_hasta is None:
-        return
-
-    usuario.intentos_fallidos = 0
-    usuario.bloqueado_hasta = None
-    try:
-        db.commit()
-    except SQLAlchemyError as exc:
-        db.rollback()
-        raise PersistenciaAutenticacionError(
-            "No fue posible reiniciar los intentos fallidos"
-        ) from exc
 
 
 def buscar_usuario_activo_por_id(db: Session, usuario_id: int) -> Usuario | None:

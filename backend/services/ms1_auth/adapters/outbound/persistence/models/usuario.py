@@ -20,10 +20,10 @@ from typing import TYPE_CHECKING
 from sqlalchemy import Boolean, DateTime, Integer, String, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from services.ms1_auth.db import Base
+from services.ms1_auth.infrastructure.database import Base
 
 if TYPE_CHECKING:
-    from services.ms1_auth.models.rol import UsuarioRol
+    from services.ms1_auth.adapters.outbound.persistence.models.rol import UsuarioRol
 
 
 class Usuario(Base):

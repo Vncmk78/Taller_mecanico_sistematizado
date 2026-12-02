@@ -2,7 +2,7 @@
 
 import asyncio
 import logging
-from services.ms1_auth.config import settings
+from services.ms1_auth.infrastructure.config import settings
 from services.ms1_auth.services.entregas_notificaciones import procesar_siguiente
 
 logger = logging.getLogger(__name__)

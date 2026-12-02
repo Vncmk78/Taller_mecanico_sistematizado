@@ -8,9 +8,9 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from services.ms1_auth.config import settings
-from services.ms1_auth.db import get_db
-from services.ms1_auth.models.usuario import Usuario
+from services.ms1_auth.infrastructure.config import settings
+from services.ms1_auth.infrastructure.database import get_db
+from services.ms1_auth.adapters.outbound.persistence.models.usuario import Usuario
 from services.ms1_auth.services.autenticacion import (
     PersistenciaAutenticacionError,
     buscar_usuario_activo_por_id,

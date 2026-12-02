@@ -3,8 +3,8 @@
 from uuid import uuid4
 import httpx
 import pytest
-from services.ms1_auth.config import settings
-from services.ms1_auth.services import proveedores_notificaciones as p
+from services.ms1_auth.infrastructure.config import settings
+from services.ms1_auth.adapters.outbound.integrations import proveedores_notificaciones as p
 
 
 def test_smtp_externo_no_permite_modo_sin_tls(monkeypatch):

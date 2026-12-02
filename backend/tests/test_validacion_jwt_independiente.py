@@ -38,7 +38,7 @@ from pydantic import SecretStr
 import gateway.cliente_http as cliente_http
 from gateway.config import GatewaySettings, settings as gateway_settings
 from gateway.main import app as gateway_app
-from services.ms1_auth.config import settings as ms1_settings
+from services.ms1_auth.infrastructure.config import settings as ms1_settings
 from services.ms1_auth.main import app as ms1_app
 from services.ms2_taller.infrastructure.config import settings as ms2_settings
 from services.ms2_taller.main import app as ms2_app

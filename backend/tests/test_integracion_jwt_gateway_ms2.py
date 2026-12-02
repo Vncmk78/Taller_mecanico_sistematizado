@@ -19,8 +19,8 @@ from sqlalchemy.pool import StaticPool
 
 from gateway.main import app as gateway_app
 from gateway.rutas import RUTAS
-from services.ms1_auth.config import settings as ms1_settings
-from services.ms1_auth.db import get_db as get_db_ms1
+from services.ms1_auth.infrastructure.config import settings as ms1_settings
+from services.ms1_auth.infrastructure.database import get_db as get_db_ms1
 from services.ms1_auth.main import app as ms1_app
 from services.ms2_taller.infrastructure.config import settings as ms2_settings
 from services.ms2_taller.infrastructure.database import get_db as get_db_ms2

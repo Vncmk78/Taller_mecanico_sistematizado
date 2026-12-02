@@ -12,11 +12,11 @@ from sqlalchemy import create_engine, event, select
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from services.ms1_auth.config import settings as settings_ms1
-from services.ms1_auth.db import get_db as get_db_ms1
+from services.ms1_auth.infrastructure.config import settings as settings_ms1
+from services.ms1_auth.infrastructure.database import get_db as get_db_ms1
 from services.ms1_auth.main import app as app_ms1
-from services.ms1_auth.models import Base as BaseMS1, Notificacion, Rol, Usuario, UsuarioRol
-from services.ms1_auth.schemas.notificacion import EventoEstadoOrden
+from services.ms1_auth.adapters.outbound.persistence.models import Base as BaseMS1, Notificacion, Rol, Usuario, UsuarioRol
+from services.ms1_auth.adapters.inbound.http.schemas.notificacion import EventoEstadoOrden
 from services.ms2_taller.infrastructure.config import settings as settings_ms2
 from services.ms2_taller.adapters.outbound.persistence.models import (
     Base as BaseMS2,

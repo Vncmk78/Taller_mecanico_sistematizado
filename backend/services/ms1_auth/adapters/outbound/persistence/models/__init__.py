@@ -10,16 +10,16 @@ Referencia: lámina 04-mer-erd, recuadro "BD MS1 | Identidad, acceso y notificac
 
 from __future__ import annotations
 
-from services.ms1_auth.db import Base
-from services.ms1_auth.models.historial_rol import HistorialRol
-from services.ms1_auth.models.notificacion import Notificacion
-from services.ms1_auth.models.entrega_notificacion import (
+from services.ms1_auth.infrastructure.database import Base
+from services.ms1_auth.adapters.outbound.persistence.models.historial_rol import HistorialRol
+from services.ms1_auth.adapters.outbound.persistence.models.notificacion import Notificacion
+from services.ms1_auth.adapters.outbound.persistence.models.entrega_notificacion import (
     DispositivoPush,
     EntregaNotificacion,
     IntentoEntrega,
 )
-from services.ms1_auth.models.rol import Rol, UsuarioRol
-from services.ms1_auth.models.usuario import Usuario
+from services.ms1_auth.adapters.outbound.persistence.models.rol import Rol, UsuarioRol
+from services.ms1_auth.adapters.outbound.persistence.models.usuario import Usuario
 
 __all__ = [
     "Base",

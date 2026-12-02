@@ -7,11 +7,11 @@ from uuid import uuid4, uuid5
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from services.ms1_auth.models.notificacion import Notificacion
-from services.ms1_auth.models.rol import Rol, UsuarioRol
-from services.ms1_auth.models.usuario import Usuario
+from services.ms1_auth.adapters.outbound.persistence.models.notificacion import Notificacion
+from services.ms1_auth.adapters.outbound.persistence.models.rol import Rol, UsuarioRol
+from services.ms1_auth.adapters.outbound.persistence.models.usuario import Usuario
 from services.ms1_auth.services.entregas_notificaciones import encolar_canales
-from services.ms1_auth.schemas.notificacion import EventoEstadoOrden, EventoRevisionNuevaAtencion, EventoSolicitudNuevaAtencion
+from services.ms1_auth.adapters.inbound.http.schemas.notificacion import EventoEstadoOrden, EventoRevisionNuevaAtencion, EventoSolicitudNuevaAtencion
 from shared.estados_orden import (
     CANCELADO,
     EN_REPARACION,

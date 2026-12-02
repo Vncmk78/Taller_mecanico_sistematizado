@@ -5,15 +5,15 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, Path
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
-from services.ms1_auth.db import get_db
-from services.ms1_auth.dependencies import obtener_principal_actual
-from services.ms1_auth.models import (
+from services.ms1_auth.infrastructure.database import get_db
+from services.ms1_auth.infrastructure.dependencies import obtener_principal_actual
+from services.ms1_auth.adapters.outbound.persistence.models import (
     DispositivoPush,
     EntregaNotificacion,
     IntentoEntrega,
     Notificacion,
 )
-from services.ms1_auth.schemas.entrega_notificacion import (
+from services.ms1_auth.adapters.inbound.http.schemas.entrega_notificacion import (
     DispositivoRegistrar,
     DispositivoRespuesta,
     EntregaRespuesta,

@@ -9,9 +9,9 @@ from pydantic import SecretStr
 from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 
-from services.ms1_auth.config import settings
-from services.ms1_auth.models import EntregaNotificacion, Notificacion
-from services.ms1_auth.routers import avisos_ms3 as receptor
+from services.ms1_auth.infrastructure.config import settings
+from services.ms1_auth.adapters.outbound.persistence.models import EntregaNotificacion, Notificacion
+from services.ms1_auth.adapters.inbound.http import rutas_avisos_ms3 as receptor
 from shared.contratos_avisos import DestinatarioOrden
 from test_notificaciones_api import _crear_cliente
 from test_solicitud_nueva_atencion_notificaciones import admin

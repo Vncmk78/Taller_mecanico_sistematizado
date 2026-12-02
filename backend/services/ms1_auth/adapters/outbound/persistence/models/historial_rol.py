@@ -29,7 +29,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from services.ms1_auth.db import Base
+from services.ms1_auth.infrastructure.database import Base
 
 
 class HistorialRol(Base):

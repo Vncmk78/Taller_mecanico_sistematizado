@@ -15,7 +15,7 @@ from shared.db import (
     crear_session_factory,
 )
 
-from services.ms1_auth.config import settings
+from services.ms1_auth.infrastructure.config import settings
 
 # Base declarativa propia: todos los modelos de MS1 heredan de aquí y solo
 # estos entran en las migraciones de MS1.

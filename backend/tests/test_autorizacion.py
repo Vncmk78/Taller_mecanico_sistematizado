@@ -5,8 +5,8 @@ from __future__ import annotations
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
-from services.ms1_auth.config import settings
-from services.ms1_auth.dependencies import requerir_roles
+from services.ms1_auth.infrastructure.config import settings
+from services.ms1_auth.infrastructure.dependencies import requerir_roles
 from shared.auth import NombreRol, PrincipalAutenticado, crear_token_acceso
 
 app_guard = FastAPI()

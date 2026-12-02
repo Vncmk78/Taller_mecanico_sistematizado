@@ -13,12 +13,12 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from services.ms1_auth.config import settings
-from services.ms1_auth.db import get_db
-from services.ms1_auth.routers import router_auth, router_notificaciones
+from services.ms1_auth.infrastructure.config import settings
+from services.ms1_auth.infrastructure.database import get_db
+from services.ms1_auth.adapters.inbound.http.rutas import router_auth, router_notificaciones
 
-from services.ms1_auth.routers.entregas_notificaciones import router as router_entregas
-from services.ms1_auth.services.worker_notificaciones import ejecutar_worker
+from services.ms1_auth.adapters.inbound.http.rutas_entregas_notificaciones import router as router_entregas
+from services.ms1_auth.infrastructure.worker_notificaciones import ejecutar_worker
 from shared.correlacion import MiddlewareCorrelacion
 from shared.correlacion import configurar_logs as configurar_logs_correlacion
 
@@ -46,7 +46,7 @@ app.add_middleware(MiddlewareCorrelacion, servicio="ms1_auth")
 app.include_router(router_auth)
 app.include_router(router_notificaciones)
 app.include_router(router_entregas)
-from services.ms1_auth.routers.avisos_ms3 import router as router_avisos_ms3
+from services.ms1_auth.adapters.inbound.http.rutas_avisos_ms3 import router as router_avisos_ms3
 app.include_router(router_avisos_ms3)
 
 

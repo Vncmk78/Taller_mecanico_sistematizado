@@ -137,8 +137,8 @@ def _correr(*argumentos: str) -> None:
 def _ids(correos: tuple[str, ...]) -> list[int]:
     from sqlalchemy import select
 
-    from services.ms1_auth.db import SessionLocal
-    from services.ms1_auth.models.usuario import Usuario
+    from services.ms1_auth.infrastructure.database import SessionLocal
+    from services.ms1_auth.adapters.outbound.persistence.models.usuario import Usuario
 
     with SessionLocal() as db:
         ids = [db.scalar(select(Usuario.usuario_id).where(Usuario.correo == c)) for c in correos]

@@ -12,8 +12,8 @@ from alembic import context
 
 # El engine y la Base propios de MS1. Importar el paquete de modelos registra
 # todas las tablas del servicio en Base.metadata para que Alembic las vea.
-from services.ms1_auth.db import Base, engine
-from services.ms1_auth import models  # noqa: F401  (registra los modelos)
+from services.ms1_auth.infrastructure.database import Base, engine
+from services.ms1_auth.adapters.outbound.persistence import models
 
 config = context.config
 

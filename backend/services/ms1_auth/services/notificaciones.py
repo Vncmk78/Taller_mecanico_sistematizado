@@ -14,12 +14,12 @@ from services.ms1_auth.application.ports.repositorio_notificaciones import (
 from services.ms1_auth.application.use_cases.notificaciones.crear_notificacion import recibir_aviso
 from services.ms1_auth.domain.entities.notificacion import AvisoOrden
 from services.ms1_auth.adapters.outbound.persistence.notificaciones_sql import (
-    AvisosAdministrativosSQL, RegistroAvisosSQL, contar_notificaciones, listar_notificaciones, marcar_leida,
+    AvisosAdministrativosSQL, RegistroAvisosSQL, contar_notificaciones, encolar_bienvenida, listar_notificaciones, marcar_leida,
 )
 from services.ms1_auth.application.use_cases.notificaciones.avisar_administradores import (
     AvisoPersonal, recibir as recibir_para_administradores,
 )
-from services.ms1_auth.domain.rules.notificaciones import texto_estado_orden
+from services.ms1_auth.domain.rules.notificaciones import texto_bienvenida_cliente, texto_estado_orden
 
 
 def recibir_evento_estado_orden(
@@ -67,21 +67,11 @@ def _recibir_aviso(
 
 def encolar_bienvenida_cliente(db: Session, *, usuario_id: int) -> None:
     """Registra el correo de bienvenida en la transacción del alta del cliente."""
-    aviso = Notificacion(
-        evento_id=uuid4(),
-        destinatario_id=usuario_id,
-        tipo="cliente.registrado",
-        titulo="Te damos la bienvenida a TallerConnect",
-        mensaje=(
-            "Tu cuenta de cliente se creó correctamente. "
-            "Para comenzar, abre TallerConnect y elige Iniciar sesión con el correo "
-            "que usaste al registrarte. Desde tu cuenta puedes registrar tu vehículo "
-            "y consultar el avance de tus órdenes."
-        ),
-        ocurrido_en=datetime.now(timezone.utc),
+    titulo, mensaje = texto_bienvenida_cliente()
+    encolar_bienvenida(
+        db, encolar_canales, usuario_id=usuario_id, evento_id=uuid4(),
+        ocurrido_en=datetime.now(timezone.utc), titulo=titulo, mensaje=mensaje,
     )
-    db.add(aviso)
-    encolar_canales(db, aviso, solo_correo=True)
 
 
 def recibir_solicitud_nueva_atencion(db: Session, evento: EventoSolicitudNuevaAtencion) -> tuple[int,int]:

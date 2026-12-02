@@ -48,3 +48,13 @@ def texto_estado_orden(orden_id: int, estado_nuevo: int) -> tuple[str, str]:
 
 def canal_reintentable(estado: str) -> bool:
     return estado in {"fallida", "sin_configuracion"}
+
+
+def texto_bienvenida_cliente() -> tuple[str, str]:
+    return (
+        "Te damos la bienvenida a TallerConnect",
+        "Tu cuenta de cliente se creó correctamente. "
+        "Para comenzar, abre TallerConnect y elige Iniciar sesión con el correo "
+        "que usaste al registrarte. Desde tu cuenta puedes registrar tu vehículo "
+        "y consultar el avance de tus órdenes.",
+    )

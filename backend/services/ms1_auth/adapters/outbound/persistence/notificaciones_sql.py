@@ -1,6 +1,7 @@
 """Persistencia de un evento del taller junto con su cola de entregas."""
 from collections.abc import Callable
 from contextlib import contextmanager
+from datetime import datetime
 from uuid import UUID
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -169,3 +170,15 @@ class AvisosAdministrativosSQL:
         )
         self.db.add(notificacion)
         self.encolar_canales(self.db, notificacion)
+
+
+def encolar_bienvenida(
+    db: Session, encolar_canales: Callable, *, usuario_id: int, evento_id: UUID,
+    ocurrido_en: datetime, titulo: str, mensaje: str,
+) -> None:
+    aviso = Notificacion(
+        evento_id=evento_id, destinatario_id=usuario_id, tipo="cliente.registrado",
+        titulo=titulo, mensaje=mensaje, ocurrido_en=ocurrido_en,
+    )
+    db.add(aviso)
+    encolar_canales(db, aviso, solo_correo=True)

@@ -37,13 +37,15 @@ export function RepuestoFormDialog({ open, initial, proveedores, isSubmitting, e
     const {
         register,
         handleSubmit,
+        getValues,
         reset,
+        setValue,
         formState: { errors },
     } = useForm<FormValues>({
         resolver: zodResolver(schema),
         defaultValues: {
             nombre: initial?.nombre ?? '',
-            proveedorId: initial?.proveedorId ?? (proveedores[0]?.proveedorId ?? 0),
+            proveedorId: initial?.proveedorId ?? 0,
             stockInicial: 0,
             umbralParticular: initial?.umbralParticular != null ? String(initial.umbralParticular) : '',
         },
@@ -53,11 +55,18 @@ export function RepuestoFormDialog({ open, initial, proveedores, isSubmitting, e
         if (!open) return;
         reset({
             nombre: initial?.nombre ?? '',
-            proveedorId: initial?.proveedorId ?? (proveedores[0]?.proveedorId ?? 0),
+            proveedorId: initial?.proveedorId ?? 0,
             stockInicial: 0,
             umbralParticular: initial?.umbralParticular != null ? String(initial.umbralParticular) : '',
         });
-    }, [open, initial, proveedores, reset]);
+    }, [open, initial, reset]);
+
+    const proveedorInicial = proveedores[0]?.proveedorId;
+    useEffect(() => {
+        if (open && !initial && proveedorInicial && !Number(getValues('proveedorId'))) {
+            setValue('proveedorId', proveedorInicial);
+        }
+    }, [open, initial, proveedorInicial, getValues, setValue]);
 
     if (!open) return null;
 

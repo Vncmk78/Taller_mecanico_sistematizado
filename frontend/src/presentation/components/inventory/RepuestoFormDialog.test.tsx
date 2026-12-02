@@ -292,3 +292,25 @@ describe('RepuestoFormDialog: edición, estado de envío y error del servidor', 
         expect(onClose).toHaveBeenCalledTimes(1);
     });
 });
+
+describe('RepuestoFormDialog', () => {
+    it('conserva la edición si el catálogo de proveedores llega después de abrir el formulario', async () => {
+        const onSubmit = vi.fn();
+        const onClose = vi.fn();
+        const { rerender } = render(
+            <RepuestoFormDialog open proveedores={[]} onSubmit={onSubmit} onClose={onClose} />,
+        );
+        fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Balata nueva' } });
+        fireEvent.change(screen.getByLabelText('Stock inicial'), { target: { value: '4' } });
+
+        rerender(<RepuestoFormDialog open proveedores={PROVEEDORES} onSubmit={onSubmit} onClose={onClose} />);
+
+        expect(screen.getByLabelText('Nombre')).toHaveValue('Balata nueva');
+        expect(screen.getByLabelText('Stock inicial')).toHaveValue(4);
+        expect(screen.getByLabelText('Proveedor')).toHaveValue('1');
+        fireEvent.click(screen.getByRole('button', { name: 'Crear' }));
+        await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({
+            proveedorId: 1, nombre: 'Balata nueva', stockInicial: 4, umbralParticular: null,
+        }));
+    });
+});

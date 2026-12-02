@@ -61,20 +61,12 @@ def test_compartido_puro_no_importa_capas_tecnicas():
                 ), f"{modulo(ruta)}:{nodo.lineno} depende de {destino}"
 
 
-FACHADAS_SIN_PERSISTENCIA = {
-    "ms1_auth": ("autenticacion", "notificaciones"),
-    "ms2_taller": ("bitacora", "capacidad_mecanicos", "clientes", "cupo_ingresos", "nuevas_atenciones"),
-    "ms3_presupuestos": ("catalogo", "disponibilidad", "disponibilidad_repuestos", "inventario", "presupuestos", "reservas"),
-    "ms4_evidencias": ("huerfanos",),
-}
-
-
 @pytest.mark.parametrize(
     "ruta",
-    [
-        BACKEND / "services" / servicio / "services" / f"{nombre}.py"
-        for servicio, nombres in FACHADAS_SIN_PERSISTENCIA.items() for nombre in nombres
-    ],
+    sorted(
+        ruta for servicio in SERVICIOS for ruta in (servicio / "services").rglob("*.py")
+        if ruta.name != "__init__.py"
+    ),
     ids=modulo,
 )
 def test_fachada_delega_la_persistencia(ruta):

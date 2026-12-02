@@ -11,7 +11,7 @@ frontend web y la app móvil de Integración IV. Desde **1.0.0** se considera
 | Versión de este checkout | **3.1.0** |
 | Copia congelada | [`docs/openapi/sgtm-gateway-3.1.0.json`](openapi/sgtm-gateway-3.1.0.json) |
 | Interactivo | `http://localhost:8000/docs` (Swagger) y `/openapi.json` |
-| Dónde se define | `gateway/openapi.py` (`_VERSION`), `gateway/openapi_ms3.py`, `gateway/openapi_ejemplos.py`, `shared/openapi_ordenes.py` |
+| Dónde se define | `gateway/documentation/openapi.py` (`_VERSION`), `gateway/documentation/openapi_ms3.py`, `gateway/documentation/openapi_ejemplos.py`, `shared/openapi_ordenes.py` |
 
 ---
 
@@ -41,7 +41,7 @@ los equipos web e Integración IV.
 Desde `backend/`:
 
 1. Cambia el contrato (`gateway/openapi*.py`, `gateway/contratos/*`).
-2. Sube `_VERSION` en `gateway/openapi.py` y `version=` en `gateway/main.py`
+2. Sube `_VERSION` en `gateway/documentation/openapi.py` y `version=` en `gateway/main.py`
    según la tabla anterior.
 3. Exporta: `python scripts/exportar_openapi.py` (crea
    `docs/openapi/sgtm-gateway-<version>.json`; el anterior queda como historial).
@@ -227,7 +227,7 @@ diferencia D-02 de `diferencias-contrato-consumo-real.md`.
 Los modelos de respuesta declaran `json_schema_serialization_defaults_required=True`
 en MS1, MS2, MS3 y en sus copias de `gateway/contratos/`. La Gateway publica como
 obligatorios los campos con valor por defecto de esos modelos
-(`_exigir_campos_siempre_serializados` en `gateway/openapi.py`), y el OpenAPI de
+(`_exigir_campos_siempre_serializados` en `gateway/documentation/openapi.py`), y el OpenAPI de
 cada microservicio también.
 
 `backend/requirements.txt` fija `pydantic>=2.12,<2.14`: el JSON Schema de los

@@ -15,10 +15,10 @@ import pytest
 import respx
 from fastapi.testclient import TestClient
 
-import gateway.cliente_http as cliente_http
+import gateway.proxy.cliente_http as cliente_http
 from gateway.config import settings
 from gateway.main import app
-from gateway.rutas import MICROSERVICIOS, MICROSERVICIOS_POR_NOMBRE
+from gateway.proxy.rutas import MICROSERVICIOS, MICROSERVICIOS_POR_NOMBRE
 
 _NOMBRES = [s.nombre for s in MICROSERVICIOS]
 

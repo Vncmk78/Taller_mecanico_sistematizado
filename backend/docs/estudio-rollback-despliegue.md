@@ -131,7 +131,7 @@ A, para que nadie publique en `main` mientras tanto.
 | --- | --- | --- |
 | Las imágenes anteriores existen | Manifiestos de GHCR para 4 commits × 2 imágenes | 8/8 → 200 |
 | Mismo esquema entre versiones | Migraciones en el árbol de cada commit | 38 en las cuatro |
-| Mismo contrato | `_VERSION` de `gateway/openapi.py` en cada commit | 3.1.0 en las cuatro |
+| Mismo contrato | `_VERSION` de `gateway/documentation/openapi.py` en cada commit | 3.1.0 en las cuatro |
 | Reversibilidad de migraciones | Lectura de cada `downgrade()` | Tabla de la sección 4 |
 | El deploy automático conserva la configuración | Lectura de `actualizar-kubero.sh` | Solo cambia `image.repository` e `image.tag` |
 | Duración de un deploy | Run `46110688775` | ≈ 80 s |

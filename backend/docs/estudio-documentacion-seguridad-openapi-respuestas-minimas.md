@@ -28,8 +28,8 @@ Este estudio responde dos preguntas:
 
 ### 1.1 Qué se revisó
 
-- El OpenAPI que la Gateway construye en `gateway/openapi.py` (75 *paths* /
-  94 operaciones), incluida la parte de MS3 en `gateway/openapi_ms3.py`.
+- El OpenAPI que la Gateway construye en `gateway/documentation/openapi.py` (75 *paths* /
+  94 operaciones), incluida la parte de MS3 en `gateway/documentation/openapi_ms3.py`.
 - Los esquemas de error de la Gateway (`gateway/esquemas.py`) y las respuestas
   reutilizables de `components.responses`.
 - Los DTO de respuesta de MS1-MS4 que la Gateway copia en
@@ -110,7 +110,7 @@ $env:PYTHONPATH = (Get-Location).Path
 ### 4.1 Esquema de seguridad
 
 `construir_openapi()` declara un único esquema en
-`components.securitySchemes` (`gateway/openapi.py:2026-2032`):
+`components.securitySchemes` (`gateway/documentation/openapi.py:2026-2032`):
 
 ```json
 "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" }
@@ -149,14 +149,14 @@ contra omisiones.
 
 - **`401`:** está documentado en las 89 operaciones que pueden devolverlo (88
   protegidas + login). Las 88 protegidas documentan además la cabecera
-  `WWW-Authenticate: Bearer` (`gateway/openapi.py:443-451`), que es lo que exige
+  `WWW-Authenticate: Bearer` (`gateway/documentation/openapi.py:443-451`), que es lo que exige
   RFC 9110.
 - **`403`:** está documentado en **68 de 94** operaciones. De las 88 protegidas,
   **21 no lo declaran**. La mayoría no puede devolverlo porque no exigen un rol
   concreto (solo JWT válido y visibilidad por recurso, que responde `404`), pero
   hay un caso que sí puede y no está documentado (ver `DOC-01`).
 - **`429`:** solo el login lo declara, con `Retry-After`
-  (`gateway/openapi.py:1987-1996`). Coincide con el único bloqueo por cuenta que
+  (`gateway/documentation/openapi.py:1987-1996`). Coincide con el único bloqueo por cuenta que
   existe hoy (`H-04`).
 
 Los cuerpos de `401` y `403` son uniformes: `{"detail": "..."}` con
@@ -180,7 +180,7 @@ Además hay **36 ejemplos nombrados** en `components.examples` (`error_*`,
 `tests/test_gateway_openapi_ejemplos.py` validan que el documento sea OpenAPI
 válido y que los ejemplos no contengan URLs internas ni tokens reales. El token
 de ejemplo es visiblemente ficticio
-(`eyJhbGciOiJIUzI1NiJ9.ejemplo.firma`, `gateway/openapi_ejemplos.py:53`) y está
+(`eyJhbGciOiJIUzI1NiJ9.ejemplo.firma`, `gateway/documentation/openapi_ejemplos.py:53`) y está
 anotado como tal en la descripción (`openapi_ejemplos.py:560-564`).
 
 **Observación:** 181 cuerpos de respuesta usan `oneOf` para admitir el formato
@@ -330,7 +330,7 @@ el mensaje genérico. No es un fallo de autorización (el guard funciona), es un
 fallo de contrato.
 
 **Recomendación.** Añadir `"403": "Se requiere rol Administrador"` a
-`errores_ms` de esa operación en `gateway/openapi.py` y una aserción en
+`errores_ms` de esa operación en `gateway/documentation/openapi.py` y una aserción en
 `tests/test_gateway_openapi.py`. Es un cambio de documentación, no de
 comportamiento.
 
@@ -360,7 +360,7 @@ prueba que hoy exige que la clave no exista en tres de ellas
 (`ms1_auth/routers/auth.py:123` usa `error_no_autenticado`, que añade la
 cabecera en `shared/errores_auth.py:28-34`), pero el OpenAPI no la declara
 porque `_operacion` solo agrega la cabecera cuando `requiere_auth=True`
-(`gateway/openapi.py:443-451`).
+(`gateway/documentation/openapi.py:443-451`).
 
 **Impacto.** El contrato es más pobre que la implementación. Un cliente que
 genere su manejo de `401` desde el documento no sabrá que debe esperar esa
@@ -374,7 +374,7 @@ hacer con un parámetro explícito en `_operacion` (por ejemplo
 
 ### DOC-04 - El `422` publica `detail` como `string` o `array<object>` genérico - **Media**
 
-**Qué pasa.** `ErrorDetalle` (`gateway/openapi.py:1944-1957`) define:
+**Qué pasa.** `ErrorDetalle` (`gateway/documentation/openapi.py:1944-1957`) define:
 
 ```json
 "detail": {
@@ -580,8 +580,8 @@ fuera del repositorio (carpeta temporal) y no se agregaron al proyecto.
   - `docs/estudio-owasp-autenticacion-control-acceso.md` - hallazgos
     `OWASP-H1` a `OWASP-H6`.
 - Código citado:
-  - `gateway/openapi.py`, `gateway/openapi_ms3.py`,
-    `gateway/openapi_ejemplos.py`, `gateway/esquemas.py`,
+  - `gateway/documentation/openapi.py`, `gateway/documentation/openapi_ms3.py`,
+    `gateway/documentation/openapi_ejemplos.py`, `gateway/esquemas.py`,
     `gateway/contratos/`.
   - `shared/errores_auth.py`.
   - `services/ms1_auth/schemas/{auth,entrega_notificacion}.py`,

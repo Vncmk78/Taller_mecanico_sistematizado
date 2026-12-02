@@ -105,7 +105,7 @@ def test_contrato_publica_rechazos_por_validacion_externa():
     from services.ms2_taller.main import app as ms2
     from services.ms3_presupuestos.main import app as ms3
 
-    publicadas = gateway.openapi()["paths"]
+    publicadas = gateway.documentation.openapi()["paths"]
     asignacion = publicadas["/api/ordenes/{orden_id}/mecanico"]["put"]
     creacion = publicadas["/api/presupuestos"]["post"]
     assert {"422", "503"} <= asignacion["responses"].keys()

@@ -5,7 +5,7 @@ defecto solo mostraría `/`, `/api/health` y un `/api/{ruta}` genérico. Aquí s
 reescribe el `openapi.json` que expone la app (`app.openapi`) para documentar
 los endpoints reales que enruta la Gateway hacia los cuatro microservicios:
 MS1 (Autenticación y Usuarios), MS2 (Vehículos y Órdenes), MS3 (Presupuestos,
-Repuestos, Proveedores e Inventario, en `gateway/openapi_ms3.py`) y MS4
+Repuestos, Proveedores e Inventario, en `gateway/documentation/openapi_ms3.py`) y MS4
 (Evidencias), con sus esquemas (`gateway/contratos`), la seguridad `bearerAuth`
 y el formato común de errores de la Gateway (`gateway.esquemas`).
 
@@ -27,7 +27,7 @@ from gateway.contratos import ordenes as contratos_ordenes
 from gateway.contratos import nuevas_atenciones as contratos_nuevas_atenciones
 from gateway.contratos import vehiculos as contratos_vehiculos
 from gateway.esquemas import DetalleError, ErrorRespuesta
-from gateway.openapi_ejemplos import agregar_ejemplos_gateway
+from gateway.documentation.openapi_ejemplos import agregar_ejemplos_gateway
 from shared.openapi_ordenes import agregar_ejemplos_ordenes
 from shared.contratos_decisiones import (
     AplicacionDecisionRespuesta, DecisionAplicacionPendiente,
@@ -2086,7 +2086,7 @@ def construir_openapi(app: FastAPI) -> dict[str, object]:
     `gateway/esquemas`.
     """
     # Import diferido: `openapi_ms3` reutiliza los ayudantes de este módulo.
-    from gateway.openapi_ms3 import CONTRATOS_MS3, caminos_ms3, esquemas_ms3
+    from gateway.documentation.openapi_ms3 import CONTRATOS_MS3, caminos_ms3, esquemas_ms3
 
     if getattr(app, "openapi_schema", None) is not None:
         return app.openapi_schema

@@ -2,8 +2,8 @@
 
 Captura cualquier petición bajo `/api/` que la Gateway no responda por sí
 misma (índice y healthcheck) y la reenvía al microservicio que indica la tabla
-de enrutamiento (`gateway.rutas`), usando el cliente HTTPX compartido
-(`gateway.cliente_http`), timeouts por fase y el mapeo de errores de la Semana
+de enrutamiento (`gateway.proxy.rutas`), usando el cliente HTTPX compartido
+(`gateway.proxy.cliente_http`), timeouts por fase y el mapeo de errores de la Semana
 4 (decisiones 1 a 6 de `docs/estudio-httpx-proxy.md`).
 """
 from __future__ import annotations
@@ -15,7 +15,7 @@ from fastapi import APIRouter, Request, status
 from fastapi.responses import Response
 from starlette.requests import ClientDisconnect
 
-from gateway.cliente_http import obtener_cliente, timeout_para
+from gateway.proxy.cliente_http import obtener_cliente, timeout_para
 from gateway.config import settings
 from gateway.errores import (
     CUERPO_DEMASIADO_GRANDE,
@@ -35,9 +35,9 @@ from gateway.errores import (
     mapear_error_httpx,
     respuesta_error,
 )
-from gateway.rutas import nombre_servicio
-from gateway.rutas import primer_segmento as _primer_segmento
-from gateway.rutas import resolver_microservicio
+from gateway.proxy.rutas import nombre_servicio
+from gateway.proxy.rutas import primer_segmento as _primer_segmento
+from gateway.proxy.rutas import resolver_microservicio
 
 logger = logging.getLogger("gateway")
 

@@ -68,7 +68,7 @@ todas las versiones del backend sean idénticas.
 - Agrega `X-Request-ID` a las respuestas para trazabilidad.
 - Expone `/api/health` y `/api/health/servicios`.
 
-Prefijos y destinos (definidos en `backend/gateway/rutas.py`):
+Prefijos y destinos (definidos en `backend/gateway/proxy/rutas.py`):
 
 | Prefijo | Microservicio |
 | --- | --- |

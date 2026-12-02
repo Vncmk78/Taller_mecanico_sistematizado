@@ -19,7 +19,7 @@ correcciones quedan fuera de este alcance.
 ### 1.1 Qué se revisó
 
 - Las **94 operaciones** publicadas por la Gateway (OpenAPI en
-  `backend/gateway/openapi.py`), agrupadas por microservicio.
+  `backend/gateway/documentation/openapi.py`), agrupadas por microservicio.
 - Los *guards* reales de cada operación: dependencias de FastAPI resueltas en
   MS1–MS4 (autenticación, roles) y comprobaciones de propiedad/visibilidad
   dentro de `services/`.
@@ -98,7 +98,7 @@ $env:PYTHONPATH = (Get-Location).Path
 | Contrato único del JWT | ✅ | `backend/shared/auth.py:18-138` | Claims `sub`, `roles`, `exp`; emisión y validación en un solo módulo. |
 | Respuestas 401/403 uniformes | ✅ | `backend/shared/errores_auth.py:17-26` | Mismo cuerpo y `WWW-Authenticate: Bearer`; no revelan la causa. |
 | Autenticación en los cuatro MS | ✅ | `ms1_auth/dependencies.py:29`, `ms2_taller/dependencies.py:27`, `ms3_presupuestos/dependencies.py:40`, `ms4_evidencias/dependencies.py:27` | `HTTPBearer(auto_error=False)` + validación del token y del usuario. |
-| La Gateway **no** valida el JWT | ✅ (por diseño) | `backend/gateway/routers/proxy.py:132-229`, `backend/gateway/rutas.py:1-20` | Solo enruta y reenvía `Authorization`; la autorización vive en cada microservicio. |
+| La Gateway **no** valida el JWT | ✅ (por diseño) | `backend/gateway/routers/proxy.py:132-229`, `backend/gateway/proxy/rutas.py:1-20` | Solo enruta y reenvía `Authorization`; la autorización vive en cada microservicio. |
 | Autorización por rol | ✅ | `requerir_roles(...)` en MS1–MS4 | Ver el detalle por operación en la sección 3. |
 | Autorización por recurso | ⚠️ | `services/ms2_taller/services/ordenes.py:1247` (`_filtro_visibilidad`), `ms3_presupuestos/routers/presupuestos.py:93` (`_exigir_orden_del_cliente`), `ms4_evidencias/routers/evidencias.py:202` (`_accesible`) | Correcta en general; ver **H-01** en inventario. |
 | No enumeración de recursos | ⚠️ | 404 uniforme en MS2/MS3/MS4; 401 genérico en login | El registro y el login sí permiten inferir si una cuenta existe (**H-03**). |
@@ -319,7 +319,7 @@ Guards: rol al subir (`_personal_que_subira`,
 ### 4.1 Rutas internas `/interno/*`
 
 No aparecen en el OpenAPI de la Gateway ni pueden alcanzarse por ella: el
-catálogo de prefijos no incluye `interno` (`backend/gateway/rutas.py:56-95`), así
+catálogo de prefijos no incluye `interno` (`backend/gateway/proxy/rutas.py:56-95`), así
 que `/api/interno/...` no resuelve a ningún servicio. Su protección es un
 secreto compartido por cabecera `X-Service-Token`, comparado con
 `hmac.compare_digest`; si el secreto no está configurado responden 503
@@ -548,7 +548,7 @@ valorar limitar el detalle a un healthcheck agregado. No implementado.
 - `docs/estudio-owasp-autenticacion-control-acceso.md` — hallazgos OWASP
   heredados (H1–H6).
 - `docs/checklist-seguridad-evidencias.md` — checklist específico de MS4.
-- `gateway/openapi.py`, `gateway/rutas.py`, `gateway/routers/proxy.py` — fuente
+- `gateway/documentation/openapi.py`, `gateway/proxy/rutas.py`, `gateway/routers/proxy.py` — fuente
   del inventario y del enrutamiento.
 - `shared/auth.py`, `shared/errores_auth.py` — contrato único del JWT y de las
   respuestas 401/403.

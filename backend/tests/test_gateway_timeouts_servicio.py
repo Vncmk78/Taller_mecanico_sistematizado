@@ -19,8 +19,8 @@ import respx
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-import gateway.cliente_http as cliente_http
-from gateway.cliente_http import timeout_para, timeout_servicio
+import gateway.proxy.cliente_http as cliente_http
+from gateway.proxy.cliente_http import timeout_para, timeout_servicio
 from gateway.config import GatewaySettings, settings
 from gateway.errores import (
     GATEWAY_SATURADA,
@@ -28,7 +28,7 @@ from gateway.errores import (
     TIEMPO_AGOTADO,
 )
 from gateway.main import app
-from gateway.rutas import MICROSERVICIOS
+from gateway.proxy.rutas import MICROSERVICIOS
 
 _VARIABLES = {
     "ms1_auth": "MS1_TIMEOUT_SECONDS",

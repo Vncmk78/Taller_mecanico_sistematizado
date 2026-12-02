@@ -15,11 +15,11 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from gateway.cliente_http import cerrar_cliente
+from gateway.proxy.cliente_http import cerrar_cliente
 from gateway.config import settings
 from gateway.errores import ManejoErroresMiddleware, registrar_manejadores
 from gateway.middleware import RequestIdMiddleware
-from gateway.openapi import construir_openapi
+from gateway.documentation.openapi import construir_openapi
 from gateway.routers import health, proxy
 
 
@@ -27,7 +27,7 @@ from gateway.routers import health, proxy
 async def _lifespan(_: FastAPI):
     """Ciclo de vida de la app.
 
-    El cliente HTTPX se crea de forma perezosa (gateway/cliente_http.py);
+    El cliente HTTPX se crea de forma perezosa (gateway/proxy/cliente_http.py);
     aquí solo se cierra al apagar.
     """
     yield
@@ -37,7 +37,7 @@ async def _lifespan(_: FastAPI):
 app = FastAPI(title="SGTM — API Gateway", version="3.1.0", lifespan=_lifespan)
 
 # El Swagger por defecto solo mostraría /api/{ruta}; se reescribe para
-# documentar los contratos reales de MS1 y MS2 (ver gateway/openapi.py).
+# documentar los contratos reales de MS1 y MS2 (ver gateway/documentation/openapi.py).
 app.openapi = lambda: construir_openapi(app)
 
 # Orden de los middlewares (el último agregado es el más externo):

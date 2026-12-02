@@ -11,7 +11,7 @@ from pydantic import SecretStr
 from sqlalchemy import func, select
 
 from gateway.main import app as gateway_app
-from gateway.rutas import RUTAS
+from gateway.proxy.rutas import RUTAS
 from services.ms2_taller.infrastructure.config import settings as settings_ms2
 from services.ms3_presupuestos.infrastructure.config import settings as settings_ms3
 from services.ms2_taller.main import app as ms2_app

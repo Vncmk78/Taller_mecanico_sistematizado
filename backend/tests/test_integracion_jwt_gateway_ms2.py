@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from gateway.main import app as gateway_app
-from gateway.rutas import RUTAS
+from gateway.proxy.rutas import RUTAS
 from services.ms1_auth.infrastructure.config import settings as ms1_settings
 from services.ms1_auth.infrastructure.database import get_db as get_db_ms1
 from services.ms1_auth.main import app as ms1_app

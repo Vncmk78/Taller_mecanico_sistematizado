@@ -305,7 +305,7 @@ def test_cada_endpoint_de_los_cuatro_microservicios_esta_documentado(
     """El Swagger de la Gateway cubre exactamente lo que publican MS1..MS4.
 
     Si un microservicio agrega, renombra o elimina un endpoint, esta prueba
-    falla hasta que se actualice `gateway/openapi.py` u `openapi_ms3.py`.
+    falla hasta que se actualice `gateway/documentation/openapi.py` u `openapi_ms3.py`.
     """
     documentadas = set(_operaciones_documentadas(esquema))
     reales = _operaciones_reales_via_gateway()

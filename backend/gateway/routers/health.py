@@ -26,10 +26,10 @@ import httpx
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
-from gateway.cliente_http import obtener_cliente, timeout_para
+from gateway.proxy.cliente_http import obtener_cliente, timeout_para
 from gateway.config import settings
 from gateway.errores import RUTA_NO_ENCONTRADA, respuesta_error
-from gateway.rutas import (
+from gateway.proxy.rutas import (
     MICROSERVICIOS,
     MICROSERVICIOS_POR_NOMBRE,
     Microservicio,
@@ -41,7 +41,7 @@ logger = logging.getLogger("gateway")
 router = APIRouter()
 
 # Nombre público de cada microservicio -> URL base. Sale del catálogo de
-# `gateway.rutas`, el mismo que usa el proxy: no hay dos listas que mantener.
+# `gateway.proxy.rutas`, el mismo que usa el proxy: no hay dos listas que mantener.
 SERVICIOS: dict[str, str] = {servicio.nombre: servicio.url for servicio in MICROSERVICIOS}
 
 

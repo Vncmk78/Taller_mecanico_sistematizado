@@ -89,7 +89,7 @@ está en `_CABECERAS_PROHIBIDAS`— y añade trazabilidad:
 
 ### 4.2 Gateway → microservicio
 
-El primer segmento de la ruta elige el servicio (`gateway/rutas.py`:
+El primer segmento de la ruta elige el servicio (`gateway/proxy/rutas.py`:
 `auth`→MS1, `vehiculos`/`ordenes`/…→MS2, `presupuestos`/…→MS3,
 `evidencias`→MS4). Cada microservicio valida el Bearer con
 `shared/auth.validar_token_acceso` **y su propia copia de la clave** (la

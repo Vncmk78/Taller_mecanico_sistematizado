@@ -99,7 +99,7 @@ automáticos que cubren la comunicación Gateway ↔ microservicios:
 El nivel in-process (`tests/test_integracion_prefijos.py`) es el gemelo
 automático del `prueba_comunicacion.py`: como los transports se cuelgan de las
 mismas URLs (`GATEWAY_MS1_URL`... `GATEWAY_MS4_URL`) que usan los servicios
-reales, el enrutamiento de `gateway.rutas` hace lo mismo que en producción. La
+reales, el enrutamiento de `gateway.proxy.rutas` hace lo mismo que en producción. La
 Gateway y los 4 microservicios ejecutan su código real (mismas rutas, schemas,
 auth y motor SQLAlchemy); lo único simulado es la capa de red (se cambia el
 transporte HTTPX por ASGI) y la base de datos (SQLite en memoria en vez de

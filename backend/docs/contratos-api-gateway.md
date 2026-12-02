@@ -197,7 +197,7 @@ python -m pytest tests/test_gateway_openapi.py tests/test_gateway_openapi_ejempl
 `tests/test_gateway_openapi_ejemplos.py` valida el documento con
 `openapi-spec-validator`, comprueba que **todos** los ejemplos (incluidos los de
 órdenes) cumplen el esquema que los acompaña, que no hay URLs internas ni tokens
-reales y que `gateway/openapi_ejemplos.py` es idempotente. La dependencia de
+reales y que `gateway/documentation/openapi_ejemplos.py` es idempotente. La dependencia de
 desarrollo se instala con `pip install -r requirements-dev.txt`.
 
 ## Health checks (`/api/health`)
@@ -1678,7 +1678,7 @@ transacción distribuida ni bloquea una reasignación posterior en MS2.
 Todas exigen `Authorization: Bearer <jwt>`. Los esquemas completos, ejemplos y
 errores de cada operación están en `/docs` (tags **Presupuestos**,
 **Repuestos**, **Proveedores** e **Inventario**); la documentación vive en
-`gateway/openapi_ms3.py`. Dinero y cantidades de ítems viajan como texto
+`gateway/documentation/openapi_ms3.py`. Dinero y cantidades de ítems viajan como texto
 (`"38990.00"`) para no perder precisión.
 
 | Método | Ruta | Quién | Qué hace |

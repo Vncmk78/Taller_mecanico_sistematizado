@@ -87,7 +87,7 @@ def test_archivo_congelado_coincide_con_el_publicado(exportador, esquema: dict) 
     )
     assert archivo.read_text(encoding="utf-8") == exportador.serializar(esquema), (
         "El contrato publicado cambió y el archivo congelado no. Sube la versión "
-        "en gateway/openapi.py y vuelve a exportar."
+        "en gateway/documentation/openapi.py y vuelve a exportar."
     )
 
 

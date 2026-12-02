@@ -3,7 +3,7 @@
 Verifican que `/openapi.json` sigue siendo un OpenAPI válido, que todos los
 ejemplos son reales (cumplen el esquema que los acompaña, no traen URLs internas
 ni tokens reales, y los errores de la Gateway usan los mensajes del catálogo) y
-que `gateway/openapi_ejemplos.py` es idempotente y no pisa los ejemplos de órdenes
+que `gateway/documentation/openapi_ejemplos.py` es idempotente y no pisa los ejemplos de órdenes
 que ya documenta `shared/openapi_ordenes.py`.
 """
 from __future__ import annotations
@@ -27,8 +27,8 @@ from gateway.errores import (
 )
 from gateway.errores import _MENSAJE_ERROR_INTERNO as MENSAJE_ERROR_INTERNO
 from gateway.main import app
-from gateway.openapi_ejemplos import agregar_ejemplos_gateway
-from gateway.rutas import RUTAS
+from gateway.documentation.openapi_ejemplos import agregar_ejemplos_gateway
+from gateway.proxy.rutas import RUTAS
 
 _METODOS = ("get", "post", "put", "patch", "delete")
 _JSON = "application/json"

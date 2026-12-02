@@ -5,7 +5,7 @@ Levantamiento de TODAS las llamadas HTTP que hace la aplicación web `frontend/`
 fuentes de verdad del backend:
 
 - `backend/docs/contratos-api-gateway.md`
-- Swagger del API Gateway (`backend/gateway/openapi.py`)
+- Swagger del API Gateway (`backend/gateway/documentation/openapi.py`)
 - Rutas reales de `backend/services/ms1_auth`, `backend/services/ms2_taller` y
   `backend/services/ms3_presupuestos`
 

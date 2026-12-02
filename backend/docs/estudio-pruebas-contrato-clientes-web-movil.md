@@ -64,7 +64,7 @@ tiene exactamente esas 25 entradas).
 
 ### 2.3 Enrutado pero no publicado
 
-`gateway/rutas.py` define **14 prefijos**. Solo 5 de negocio están en el
+`gateway/proxy/rutas.py` define **14 prefijos**. Solo 5 de negocio están en el
 contrato publicado; los otros **9 se reenvían igualmente** a su microservicio
 pero **no aparecen en `/openapi.json`**:
 
@@ -255,7 +255,7 @@ el contrato antes (sobre todo el alcance de MS3).
    representativos de cada grupo (vehículos, órdenes, evidencias) en vez de
    solo `auth`. Cierra el 4.2.
 3. **Fijar el conjunto publicado.** Un test que compare
-   `set(gateway.rutas.RUTAS)` con los prefijos publicados y exija que la
+   `set(gateway.proxy.rutas.RUTAS)` con los prefijos publicados y exija que la
    diferencia sea exactamente la lista de pendientes documentados. Cierra el 4.3.
 4. **Automatizar `revisar_openapi.py`.** Ya existe el patrón in-process de
    `test_integracion_prefijos.py`; llevar ese chequeo a `pytest` eliminaría la
@@ -285,8 +285,8 @@ el contrato antes (sobre todo el alcance de MS3).
 - `docs/contratos-api-gateway.md` — contrato único que consumen ambos clientes.
 - `docs/pruebas-comunicacion-gateway.md` — verificación manual con servicios levantados.
 - `docs/matriz-autorizacion-roles.md` — qué rol puede hacer qué.
-- `gateway/openapi.py` — construcción del OpenAPI publicado.
-- `gateway/rutas.py` — tabla de enrutamiento por prefijo.
+- `gateway/documentation/openapi.py` — construcción del OpenAPI publicado.
+- `gateway/proxy/rutas.py` — tabla de enrutamiento por prefijo.
 - `gateway/contratos/` — copias de los contratos de MS1, MS2 y MS4.
 - `tests/test_gateway_openapi.py`, `tests/test_gateway_openapi_ejemplos.py`,
   `tests/test_gateway_openapi_evidencias.py` — contrato publicado.

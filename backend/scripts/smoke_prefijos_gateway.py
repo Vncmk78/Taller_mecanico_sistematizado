@@ -1,7 +1,7 @@
 """Smoke tests de todos los prefijos de la API Gateway (Semana 7).
 
 Recorre, contra una Gateway LEVANTADA (local o desplegada), cada prefijo que
-enruta el catálogo `gateway.rutas.MICROSERVICIOS` y comprueba que la petición
+enruta el catálogo `gateway.proxy.rutas.MICROSERVICIOS` y comprueba que la petición
 llega al microservicio correcto y vuelve con el formato esperado. No crea ni
 modifica datos: solo hace `GET` (y, si se le pasan credenciales, un login).
 
@@ -41,7 +41,7 @@ import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from gateway.rutas import MICROSERVICIOS  # noqa: E402  (requiere backend/ en el path)
+from gateway.proxy.rutas import MICROSERVICIOS  # noqa: E402  (requiere backend/ en el path)
 
 PASA = "PASA"
 FALLA = "FALLA"

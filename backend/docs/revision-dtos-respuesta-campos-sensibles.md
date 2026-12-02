@@ -4,7 +4,7 @@
 **Fecha:** 2026-11-17
 **Rama revisada:** `DerisA` (base `06ead4c`)
 **Ámbito:** DTO de respuesta publicados por la Gateway (`gateway/contratos/`,
-`gateway/openapi.py`, `gateway/esquemas.py`) y por los cuatro microservicios
+`gateway/documentation/openapi.py`, `gateway/esquemas.py`) y por los cuatro microservicios
 (`services/ms1_auth`, `ms2_taller`, `ms3_presupuestos`, `ms4_evidencias`).
 
 **Estado:** revisión con **un cambio de comportamiento** (`RES-01`, corregido en

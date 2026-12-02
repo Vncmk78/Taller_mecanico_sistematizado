@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 from gateway.config import settings
 from gateway.errores import MENSAJE_SERVICIO_CAIDO, MICROSERVICIO_INALCANZABLE
 from gateway.main import app
-from gateway.rutas import resolver_microservicio
+from gateway.proxy.rutas import resolver_microservicio
 
 
 @pytest.fixture

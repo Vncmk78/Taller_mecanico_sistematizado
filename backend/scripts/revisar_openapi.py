@@ -23,7 +23,7 @@ import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from gateway.rutas import RUTAS  # noqa: E402  (requiere backend/ en el path)
+from gateway.proxy.rutas import RUTAS  # noqa: E402  (requiere backend/ en el path)
 
 # URL base local de cada microservicio (misma tabla que el README).
 BASES_LOCALES = {

@@ -324,8 +324,8 @@ def test_respuesta_perdida_llega_por_la_gateway_como_503_de_ms4(
     """El 503 JSON de MS4 pasa tal cual por la Gateway, con el mismo ID."""
     import httpx
 
-    import gateway.cliente_http as cliente_http
-    import gateway.rutas as rutas
+    import gateway.proxy.cliente_http as cliente_http
+    import gateway.proxy.rutas as rutas
     from gateway.main import app as app_gateway
 
     roto = FakeS3RespuestaPerdida()

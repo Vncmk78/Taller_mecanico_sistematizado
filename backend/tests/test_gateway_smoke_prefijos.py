@@ -35,7 +35,7 @@ import services.ms3_presupuestos.adapters.outbound.persistence.models  # noqa: F
 import services.ms4_evidencias.main as ms4_main
 import services.ms4_evidencias.adapters.outbound.persistence.models  # noqa: F401
 from gateway.main import app as gateway_app
-from gateway.rutas import MICROSERVICIOS
+from gateway.proxy.rutas import MICROSERVICIOS
 from services.ms1_auth.infrastructure.config import settings as ms1_settings
 from services.ms1_auth.infrastructure.database import Base as BaseMS1
 from services.ms1_auth.infrastructure.database import get_db as get_db_ms1

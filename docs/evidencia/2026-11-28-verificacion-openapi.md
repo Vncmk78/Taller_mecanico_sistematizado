@@ -19,7 +19,7 @@ Rama: `main` en `fa8f980` (merge: publicar informe de UAT en main).
 $ python scripts/exportar_openapi.py --verificar
 ```
 
-Resultado: al día (exit 0). `_VERSION` en `gateway/openapi.py` y `version` de
+Resultado: al día (exit 0). `_VERSION` en `gateway/documentation/openapi.py` y `version` de
 `FastAPI(...)` en `gateway/main.py` son `3.1.0`.
 
 ## 2. Contrato congelado ↔ producción

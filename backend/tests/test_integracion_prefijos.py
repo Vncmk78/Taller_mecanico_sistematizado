@@ -150,7 +150,7 @@ def ecosistema(monkeypatch: pytest.MonkeyPatch):
     Arma las cuatro bases, iguala las claves JWT (MS2/MS4 copian la de MS1:
     la leen en tiempo de llamada desde `dependencies.py`) y le da a la Gateway
     un cliente HTTPX con `ASGITransport` por URL base, para que el enrutamiento
-    (`gateway.rutas`) lleve cada prefijo a la app real que corresponde.
+    (`gateway.proxy.rutas`) lleve cada prefijo a la app real que corresponde.
     """
     LLAMADAS.clear()
     motor_ms1, sesion_ms1 = _crear_sqlite(BaseMS1)
@@ -222,7 +222,7 @@ def ecosistema(monkeypatch: pytest.MonkeyPatch):
         return cliente
 
     # Están importados por nombre en los routers; parchear solo
-    # gateway.cliente_http no tendría efecto.
+    # gateway.proxy.cliente_http no tendría efecto.
     monkeypatch.setattr(routers_proxy, "obtener_cliente", _obtener_cliente)
     monkeypatch.setattr(routers_health, "obtener_cliente", _obtener_cliente)
 

@@ -127,7 +127,7 @@ Contrato único de solicitudes, respuestas y errores de la Gateway.
   acotado por el límite): los videos van por el flujo C (POST prefirmado,
   Semana 6+).
 
-El reenvío usa un único cliente HTTPX compartido (`gateway/cliente_http.py`),
+El reenvío usa un único cliente HTTPX compartido (`gateway/proxy/cliente_http.py`),
 creado de forma perezosa y cerrado en el lifespan de la app, con timeouts por
 fase (conectar 3 s, leer/escribir 15 s, pool 5 s). El prefijo `evidencias` usa
 read/write de 60 s porque sube archivos. Desde la Semana 7 cada servicio puede

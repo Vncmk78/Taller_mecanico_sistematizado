@@ -1,6 +1,6 @@
 """Ejemplos y respuestas reutilizables del OpenAPI de la Gateway.
 
-`gateway/openapi.py` arma el esquema con los contratos y llama a este módulo al
+`gateway/documentation/openapi.py` arma el esquema con los contratos y llama a este módulo al
 final, después de `shared.openapi_ordenes`, para agregar lo que se repite en casi
 todas las operaciones:
 
@@ -1115,7 +1115,7 @@ def _aplicar_ejemplos_errores_comunes(esquema: dict[str, Any]) -> None:
     """Ejemplos de 401, 404, 500 y 502 en cada operación de negocio.
 
     El 503 y el 504 se referencian con `$ref` a `GatewaySaturada` y
-    `TiempoAgotado` desde `gateway/openapi.py`, así que aquí solo se completan
+    `TiempoAgotado` desde `gateway/documentation/openapi.py`, así que aquí solo se completan
     las respuestas que siguen escritas en línea.
     """
     for ruta, item in esquema.get("paths", {}).items():
@@ -1251,7 +1251,7 @@ def _documentar_x_request_id(esquema: dict[str, Any]) -> None:
 def agregar_ejemplos_gateway(esquema: dict[str, Any]) -> None:
     """Agrega ejemplos, respuestas reutilizables y cabeceras al esquema dado.
 
-    Se llama desde `gateway/openapi.py` al final de `construir_openapi`, después
+    Se llama desde `gateway/documentation/openapi.py` al final de `construir_openapi`, después
     de `shared.openapi_ordenes.agregar_ejemplos_ordenes`, y se puede aplicar dos
     veces sin cambiar el resultado.
     """

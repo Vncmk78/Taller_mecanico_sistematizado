@@ -18,8 +18,8 @@ import respx
 from fastapi.testclient import TestClient
 from httpx._decoders import SUPPORTED_DECODERS
 
-import gateway.cliente_http as cliente_http
-from gateway.cliente_http import obtener_cliente, timeout_para
+import gateway.proxy.cliente_http as cliente_http
+from gateway.proxy.cliente_http import obtener_cliente, timeout_para
 from gateway.config import settings
 from gateway.errores import (
     ERROR_MICROSERVICIO,
@@ -483,7 +483,7 @@ def test_limites_del_pool_se_aplican_en_el_transporte() -> None:
     """Con un transporte propio, HTTPX ignora el `limits=` del cliente."""
     import asyncio
 
-    from gateway.cliente_http import obtener_cliente
+    from gateway.proxy.cliente_http import obtener_cliente
 
     async def _pool():
         return obtener_cliente()._transport._pool

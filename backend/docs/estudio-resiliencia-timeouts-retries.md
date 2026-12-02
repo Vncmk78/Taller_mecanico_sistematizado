@@ -38,7 +38,7 @@ idempotentes o que la petición nunca llegó a enviar.
 
 ## 2. Cómo está hoy el sistema
 
-### 2.1 Gateway → microservicios (`gateway/cliente_http.py`)
+### 2.1 Gateway → microservicios (`gateway/proxy/cliente_http.py`)
 
 - Un `httpx.AsyncClient` compartido con timeouts por fase: conectar 3 s,
   leer/escribir 15 s, pool 5 s; el prefijo `evidencias` usa 60 s de

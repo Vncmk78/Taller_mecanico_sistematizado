@@ -16,7 +16,7 @@ El mismo código sirve para los dos modos:
 | En proceso (CI) | `tests/test_gateway_smoke_prefijos.py` | En cada `pytest`: Gateway real + MS1..MS4 reales en memoria (SQLite), sin red ni Docker |
 | Contra un entorno levantado | `scripts/smoke_prefijos_gateway.py --gateway <url>` | Después de levantar todo en local o de desplegar en Vercel |
 
-Los prefijos salen del catálogo `gateway/rutas.py` (`MICROSERVICIOS`), así que
+Los prefijos salen del catálogo `gateway/proxy/rutas.py` (`MICROSERVICIOS`), así que
 un prefijo nuevo entra al smoke sin tocar el script (la prueba
 `test_representativos_cubren_todos_los_prefijos_publicados` obliga a definir su
 endpoint representativo).

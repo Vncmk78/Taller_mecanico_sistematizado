@@ -16,7 +16,7 @@ import pytest
 import respx
 from fastapi.testclient import TestClient
 
-import gateway.cliente_http as cliente_http
+import gateway.proxy.cliente_http as cliente_http
 from gateway.config import settings
 from gateway.main import app
 

@@ -9,7 +9,7 @@ para que `main.py` lo registre sin tocar nada más:
     inventario.py    →  /inventario     (movimientos y umbral general)
 
 Las rutas coinciden con los prefijos que la Gateway ya envía a MS3
-(gateway/rutas.py). Implementados (Semana 5): presupuestos.py, repuestos.py,
+(gateway/proxy/rutas.py). Implementados (Semana 5): presupuestos.py, repuestos.py,
 proveedores.py e inventario.py (movimientos, stock, alertas y umbral general).
 
 Capas: router (HTTP) → services (reglas y transacción) → models (ORM).

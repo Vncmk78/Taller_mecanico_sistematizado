@@ -35,7 +35,7 @@ from fastapi.testclient import TestClient
 from jose import jwt
 from pydantic import SecretStr
 
-import gateway.cliente_http as cliente_http
+import gateway.proxy.cliente_http as cliente_http
 from gateway.config import GatewaySettings, settings as gateway_settings
 from gateway.main import app as gateway_app
 from services.ms1_auth.infrastructure.config import settings as ms1_settings

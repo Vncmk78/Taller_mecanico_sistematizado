@@ -18,7 +18,7 @@ import asyncio
 import httpx
 
 from gateway.config import settings
-from gateway.rutas import servicio_de
+from gateway.proxy.rutas import servicio_de
 
 # Referencias del cliente compartido y del event loop en que se creó.
 _cliente: httpx.AsyncClient | None = None

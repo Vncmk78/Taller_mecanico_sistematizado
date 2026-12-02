@@ -1,6 +1,6 @@
 """Documentación OpenAPI de MS3 (Presupuestos, Repuestos, Proveedores e Inventario).
 
-Complementa `gateway/openapi.py` con los endpoints que la Gateway enruta hacia
+Complementa `gateway/documentation/openapi.py` con los endpoints que la Gateway enruta hacia
 MS3 por los prefijos `presupuestos`, `repuestos`, `proveedores` e `inventario`.
 Usa las mismas piezas que el resto del Swagger de la Gateway (`_operacion`,
 `ErrorRespuesta`/`ErrorDetalle`, respuestas reutilizables) y las copias de los
@@ -25,7 +25,7 @@ from pydantic.json_schema import models_json_schema
 from gateway.contratos import catalogo as contratos_catalogo
 from gateway.contratos import inventario as contratos_inventario
 from gateway.contratos import presupuestos as contratos_presupuestos
-from gateway.openapi import (
+from gateway.documentation.openapi import (
     _PARAMETRO_ORDEN_ID,
     _operacion,
     _ref,

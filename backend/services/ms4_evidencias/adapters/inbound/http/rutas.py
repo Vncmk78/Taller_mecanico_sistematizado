@@ -6,7 +6,7 @@ para que `main.py` lo registre sin tocar nada más:
     evidencias.py  →  /evidencias   (subida, listado, detalle y descarga)
 
 Las rutas coinciden con los prefijos que la Gateway ya envía a MS4
-(gateway/rutas.py). Implementado: evidencias.py (Semana 5).
+(gateway/proxy/rutas.py). Implementado: evidencias.py (Semana 5).
 
 Capas: router (HTTP) → services (reglas y transacción) → models (ORM).
 Un router nunca abre sesiones ni escribe SQL: recibe `db` por `get_db` y

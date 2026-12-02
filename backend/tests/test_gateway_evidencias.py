@@ -26,9 +26,9 @@ import respx
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-import gateway.cliente_http as cliente_http
+import gateway.proxy.cliente_http as cliente_http
 import gateway.routers.proxy as routers_proxy
-from gateway.cliente_http import timeout_para
+from gateway.proxy.cliente_http import timeout_para
 from gateway.config import settings
 from gateway.errores import (
     CUERPO_DEMASIADO_GRANDE,
@@ -307,7 +307,7 @@ def ecosistema_evidencias(monkeypatch: pytest.MonkeyPatch):
         return cliente
 
     # El router del proxy usa el nombre importado; parchear solo
-    # gateway.cliente_http no tendría efecto.
+    # gateway.proxy.cliente_http no tendría efecto.
     monkeypatch.setattr(routers_proxy, "obtener_cliente", _obtener_cliente)
 
     try:

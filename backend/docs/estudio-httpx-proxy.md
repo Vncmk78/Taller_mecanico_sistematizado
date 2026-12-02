@@ -3,7 +3,7 @@
 Semana 4 · Bastián Liempi · Taller de Integración II (Grupo 10)
 
 La Gateway del SGTM es un **proxy inverso**: recibe `/api/*`, elige el
-microservicio por el primer segmento (`gateway/rutas.py`) y reenvía la petición
+microservicio por el primer segmento (`gateway/proxy/rutas.py`) y reenvía la petición
 con **HTTPX** (`gateway/routers/proxy.py`). Este estudio revisa cómo funciona
 HTTPX, qué pasa hoy en el proxy y fija las decisiones que aplican las tareas
 siguientes de la Semana 4: *Estandarizar mapeo de errores*, *Agregar health
@@ -142,7 +142,7 @@ Crear el cliente por petición (H1) desperdicia el pool. Hay dos patrones:
 | **Perezoso (lazy)** | Una función `obtener_cliente()` crea el cliente la primera vez y lo reutiliza; el lifespan solo lo **cierra**. | Funciona igual en local, en tests y en serverless. | Un poco más de código. |
 
 > **Decisión 4 — Un `AsyncClient` compartido creado de forma perezosa**
-> (`gateway/cliente_http.py`), con los timeouts de la Decisión 1,
+> (`gateway/proxy/cliente_http.py`), con los timeouts de la Decisión 1,
 > `Limits(max_connections=100, max_keepalive_connections=20)` y
 > `AsyncHTTPTransport(retries=1)`. El lifespan de la app lo cierra al
 > apagar. Los tests con respx siguen funcionando: respx intercepta cualquier

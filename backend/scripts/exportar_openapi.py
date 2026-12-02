@@ -1,6 +1,6 @@
 """Exporta el contrato OpenAPI de la Gateway a un archivo versionado.
 
-La Gateway construye su `/openapi.json` en memoria (`gateway/openapi.py`). Este
+La Gateway construye su `/openapi.json` en memoria (`gateway/documentation/openapi.py`). Este
 script lo congela en `docs/openapi/sgtm-gateway-<version>.json`, que es la copia
 estable que consumen el frontend web y la app móvil (Integración IV) sin tener
 que levantar la Gateway: sirve para generar clientes, tipos y mocks.
@@ -11,7 +11,7 @@ Uso, desde backend/:
     python scripts/exportar_openapi.py              # escribe el archivo
     python scripts/exportar_openapi.py --verificar  # 0 si está al día, 1 si no
 
-Si cambias el contrato publicado, sube `_VERSION` en `gateway/openapi.py`
+Si cambias el contrato publicado, sube `_VERSION` en `gateway/documentation/openapi.py`
 según `docs/versionado-contrato-openapi.md` y vuelve a exportar: el archivo de
 la versión anterior se conserva como historial.
 """

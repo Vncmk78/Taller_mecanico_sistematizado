@@ -35,8 +35,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 from fastapi.testclient import TestClient
 
-import gateway.cliente_http as cliente_http
-import gateway.rutas as rutas
+import gateway.proxy.cliente_http as cliente_http
+import gateway.proxy.rutas as rutas
 from gateway.config import settings
 from gateway.errores import (
     ERROR_MICROSERVICIO,

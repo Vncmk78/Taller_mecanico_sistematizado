@@ -5,7 +5,7 @@ por FastAPI, sin levantarlos ni tocar bases), que:
 
 * cada endpoint publicado por un microservicio es alcanzable vía
   `/api/{ruta}` y la Gateway lo dirige a ESE microservicio y no a otro;
-* el catálogo `gateway.rutas.MICROSERVICIOS` declara exactamente los prefijos
+* el catálogo `gateway.proxy.rutas.MICROSERVICIOS` declara exactamente los prefijos
   que publica cada servicio (ni sobran ni faltan);
 * ningún prefijo queda asignado a dos servicios;
 * el proxy reenvía a la URL interna correcta con método, ruta y query intactos
@@ -22,7 +22,7 @@ from fastapi.testclient import TestClient
 
 from gateway.config import settings
 from gateway.main import app as gateway_app
-from gateway.rutas import (
+from gateway.proxy.rutas import (
     MICROSERVICIOS,
     MICROSERVICIOS_POR_NOMBRE,
     RUTAS,

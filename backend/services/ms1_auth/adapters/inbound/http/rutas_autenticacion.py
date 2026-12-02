@@ -333,4 +333,3 @@ def _respuesta_usuario(usuario: Usuario, roles: Iterable[NombreRol]) -> UsuarioR
         roles=sorted(roles, key=lambda rol: rol.value),
         is_active=usuario.activo,
     )
-

@@ -1,7 +1,11 @@
 import type { User, UserRole } from '@/domain/entities/User';
 import type { Servicios } from '@/application/servicios';
 
-type ConsultaOrdenes = Pick<Servicios, 'orderService' | 'vehicleService' | 'perfilClienteService'>;
+interface ConsultaOrdenes {
+    orderService: Pick<Servicios['orderService'], 'getOrders'>;
+    vehicleService: Pick<Servicios['vehicleService'], 'getAllVehicles'>;
+    perfilClienteService: Pick<Servicios['perfilClienteService'], 'consultar'>;
+}
 
 export async function consultarOrdenes(
     { orderService, vehicleService, perfilClienteService }: ConsultaOrdenes,

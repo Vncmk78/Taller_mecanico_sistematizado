@@ -422,7 +422,7 @@ Auditoría realizada sobre `DerisA` contrastando esta matriz con `Requerimientos
 1. **Matriz incompleta para recursos existentes (corregido en la matriz).** No incluía notificaciones/dispositivos/entregas de MS1, nuevas atenciones de MS2, ni varios endpoints de inventario/envío inicial de MS3. Se agregaron §4.1.1, §4.3.1 y filas de inventario/envío inicial en §4.4.
 2. **Divergencia con `contratos-api-gateway.md` (corregido).** La sección "Roles y visibilidad actuales" solo cubría vehículos/órdenes. Se actualizó a un resumen alineado con la matriz y se agregó referencia explícita a esta matriz.
 3. **Endpoints internos/servicio no son de rol de usuario (sin cambio de comportamiento).** `/interno/*` (MS1/MS2) y endpoints `include_in_schema=False` de verificación interna usan `X-Service-Token` o son internos; se documentó que quedan fuera de la matriz de roles de usuario.
-4. **Brecha funcional vs RF-06 (pendiente, no es bug de permisos).** Requerimientos menciona eliminar vehículos; no hay endpoint `DELETE /api/vehiculos/{id}` ni fila en matriz. No se implementa aquí por estar fuera del alcance de auditoría.
+4. **Brecha funcional vs RF-06 (pendiente, no es bug de permisos).** RF-06 exige permitir la eliminación de vehículos. Esta capacidad sigue pendiente en MS2 y actualmente no está disponible a través de la API.
 
 ### Verificación de esta auditoría
 

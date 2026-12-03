@@ -463,17 +463,17 @@ y los ocho estados oficiales.
 
 ### Roles y visibilidad actuales
 
-| Rol efectivo | Vehículos | Órdenes |
-|---|---|---|
-| Administrador | Lista y consulta todos los vehículos | Crea, lista, consulta, asigna y reasigna órdenes. Registra entrega o devolución y confirma cancelaciones. |
-| Cliente | Registra, lista, consulta y modifica sus vehículos con perfil local en MS2 | Lee sus órdenes e historial, decide sobre su presupuesto y solicita cancelación antes de la primera aprobación. |
-| Mecánico | Lista vehículos asignados en `/api/vehiculos/asignados` y consulta su detalle | Lee las órdenes a su cargo y su historial. Registra bitácora, prepara presupuesto y marca `Listo` en las órdenes que tiene asignadas. |
-| Multirol | En GET de listado general y detalle, MS2 aplica prioridad Administrador y luego Cliente. El listado `asignados` exige Mecánico y filtra por su ID. | En lecturas de órdenes, MS2 une los alcances Cliente y Mecánico. Administrador tiene visibilidad global. Las escrituras conservan los requisitos de cada operación. |
+Resumen rápido. La referencia completa y auditada por recurso/endpoint está en
+[`matriz-autorizacion-roles.md`](matriz-autorizacion-roles.md).
 
-Una orden inexistente y una orden fuera del alcance del Cliente o Mecánico
-responden el mismo `404`, para no revelar la existencia de recursos ajenos.
-Lo mismo aplica al detalle de vehículos: el Cliente solo ve los propios y el
-Mecánico solo los que tiene asignados.
+| Rol efectivo | Vehículos | Órdenes | Presupuestos/inventario | Evidencias | Notificaciones |
+|---|---|---|---|---|---|
+| Administrador | Consulta y administra el parque completo; la escritura de vehículo exige rol Cliente | Crea, ve todas, asigna/reasigna, cambia estado, entrega y confirma cancelaciones | Gestiona catálogo/stock/umbrales, envía presupuestos, confirma disponibilidad; no decide como Cliente | Sube y ve todo, incluidas eliminadas (auditoría) | Ve y gestiona su propia bandeja/dispositivos |
+| Cliente | Registra, lista, consulta y modifica únicamente sus vehículos | Ve solo órdenes de sus vehículos; solicita cancelación y decide presupuestos propios | Ve sus presupuestos (sin borradores) y decide versiones enviadas; no ve catálogo | Ve solo evidencias visibles/confirmadas/no eliminadas de sus órdenes | Ve y gestiona su propia bandeja/dispositivos |
+| Mecánico | Lista/consulta solo vehículos con órdenes asignadas a él; no escribe vehículos | Ve y atiende solo órdenes asignadas; registra bitácora/cambio de estado permitido | Crea/versiona/edita borradores y opera movimientos de órdenes asignadas; consulta catálogo/stock | Sube y consulta evidencias no eliminadas de órdenes que atiende | Ve y gestiona su propia bandeja/dispositivos |
+| Multirol | Acumula permisos por rol; la escritura de vehículo sigue exigiendo rol Cliente | Unión de alcances; si incluye Administrador, visibilidad global | Unión de permisos permitidos por cada rol, con las restricciones de propiedad/asignación vigentes | Unión de alcances; Admin conserva auditoría global | Propia bandeja/dispositivos |
+
+Reglas transversales: recurso inexistente o fuera de alcance puede responder `404` para no enumerar (órdenes, evidencias, nuevas atenciones). Un `403` de rol se decide antes de exponer existencia cuando corresponde. Los endpoints internos `/interno/*` no son de rol de usuario final: usan credenciales de servicio.
 
 ## Autenticación (MS1)
 

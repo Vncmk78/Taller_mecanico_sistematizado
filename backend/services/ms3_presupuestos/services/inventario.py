@@ -40,6 +40,7 @@ from services.ms3_presupuestos.persistencia import (
 )
 from services.ms3_presupuestos.persistencia.repositorios import FiltroRepuestos
 from services.ms3_presupuestos.services.avisos import registrar_alerta
+from services.ms3_presupuestos.services.cancelaciones import exigir_orden_no_cancelada
 from services.ms3_presupuestos.schemas.inventario import (
     AlertaRepuesto,
     AlertaStock,
@@ -123,6 +124,9 @@ def registrar_movimiento(
     uow: UnidadDeTrabajo, datos: MovimientoCrear, *, usuario_id: int
 ) -> ResultadoMovimiento:
     with uow.transaccion():
+        orden_compromiso = datos.orden_id if datos.tipo == "compromiso" else None
+        if orden_compromiso is not None:
+            uow.bloquear_inventario_de_orden(orden_compromiso)
         # 1) Bloquear el repuesto: todas las operaciones de stock de ESTE
         #    repuesto quedan en fila (incluida la consulta de la clave).
         repuesto = uow.repuestos.obtener_para_actualizar(datos.repuesto_id)
@@ -145,6 +149,8 @@ def registrar_movimiento(
                 repetido=True,
             )
 
+        if orden_compromiso is not None:
+            exigir_orden_no_cancelada(uow, orden_compromiso)
         general = umbral_general(uow)
         efectivo = umbral_efectivo(repuesto, general)
         estaba_bajo = esta_bajo_umbral(repuesto.stock, efectivo)

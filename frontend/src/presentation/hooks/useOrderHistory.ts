@@ -20,6 +20,7 @@ export function useOrderHistory(
 ): UseOrderHistoryResult {
     const allEntries = useOrderHistoryStore((s) => s.entries);
     const fetchOrderHistory = useOrderHistoryStore((s) => s.fetchOrderHistory);
+    const revision = useOrderHistoryStore((s) => ordenId ? s.revisions[ordenId] ?? 0 : 0);
     const [loading, setLoading] = useState(true);
     const [reloadKey, setReloadKey] = useState(0);
 
@@ -31,7 +32,7 @@ export function useOrderHistory(
         let active = true;
         setLoading(true);
 
-        fetchOrderHistory(ordenId, loader).finally(() => {
+        fetchOrderHistory(ordenId, loader, true).finally(() => {
             if (active) setLoading(false);
         });
 
@@ -39,7 +40,7 @@ export function useOrderHistory(
             active = false;
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [ordenId, reloadKey]);
+    }, [ordenId, reloadKey, revision]);
 
     const entries = useMemo(() => {
         const list = ordenId ? allEntries.filter((e) => e.ordenId === ordenId) : [];

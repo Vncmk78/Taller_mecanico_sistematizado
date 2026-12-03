@@ -69,11 +69,14 @@ export function RoleLayout({
 
             <nav
               aria-label="Navegación principal"
-              className="flex items-center gap-1 sm:gap-2 min-w-0 flex-1 justify-start xl:justify-center overflow-x-auto no-scrollbar py-1"
+              tabIndex={0}
+              className="nav-scrollbar min-w-0 flex-1 overflow-x-auto overscroll-x-contain py-1"
             >
-              {sections.flatMap((section) => section.items).map((item) => (
-                <AppNavLink key={item.to} variant="topnav" {...item} />
-              ))}
+              <div className="mx-auto flex w-max items-center gap-1 sm:gap-2">
+                {sections.flatMap((section) => section.items).map((item) => (
+                  <AppNavLink key={item.to} variant="topnav" {...item} />
+                ))}
+              </div>
             </nav>
 
             <div className="flex items-center gap-2 shrink-0">

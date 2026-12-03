@@ -1,18 +1,21 @@
 # Correcciones de problemas responsive y de compatibilidad detectados
 
-**Tarea (Semana 11):** Corregir problemas responsive y de compatibilidad detectados
-**Alcance:** Frontend Web (React). Sin backend, sin móvil, sin cambios de paleta ni rediseño.
-**Entregable:** código + pruebas + este documento. **No se crea commit.**
-**Base:** rama `Gustavo`, commit `a42c370` (sincronizada con `origin/Gustavo`; `origin/main` y
-`origin/Develop` tenían avances de otros integrantes, ninguno del frontend web).
+Reúne las revisiones de las semanas 9 a 11 sobre los portales Cliente,
+Mecánico y Administrador.
 
-## 1. Origen de los hallazgos
+## 1. Layout y tamaños revisados
 
-1. **Lighthouse sobre `/login`** en el estudio previo de herramientas del navegador:
-   `target-size` (botón «Mostrar contraseña» de 20×20 px), accesibilidad 0.95.
-2. **Revisión de patrones** de `frontend/src` (áreas táctiles, viewport, anchos fijos,
-   APIs de navegador y configuración de build), siguiendo los lineamientos de
-   `diseno-responsive-accesibilidad-admin.md` y `revision-responsividad.md`.
+La navegación lateral usa un panel móvil hasta el breakpoint `lg`. La navegación
+del cliente permite desplazamiento horizontal en pantallas pequeñas. Las páginas
+adaptan grillas, formularios y encabezados al ancho. Las tablas densas disponen de
+desplazamiento horizontal dentro de su contenedor.
+
+La matriz manual de la semana 9 cubrió 320×568, 375×812, 430×932, 768×1024,
+1024×768, 1280×800 y 1440×900. Incluyó login, menús por rol, paneles, filtros,
+paginación, formularios, avisos, inventario y navegación por teclado. A 768 px
+algunas tablas densas requirieron desplazamiento dentro del contenedor. Para
+repetir la revisión, usar el modo adaptable del navegador y comprobar lectura,
+foco, apertura y cierre de diálogos y los estados de carga, error y vacío.
 
 Se corrigieron los defectos con impacto claro y solución acotada. Los de menor severidad
 o que requieren una decisión de soporte de navegadores quedan registrados en §5.

@@ -14,6 +14,7 @@ from services.ms1_auth.models.historial_rol import HistorialRol
 from services.ms1_auth.models.rol import Rol, UsuarioRol
 from services.ms1_auth.models.usuario import Usuario
 from services.ms1_auth.security.passwords import hash_contrasena, verificar_contrasena
+from services.ms1_auth.services.notificaciones import encolar_bienvenida_cliente
 from shared.auth import NombreRol
 
 
@@ -98,6 +99,7 @@ def registrar_cliente(
             accion="asignado",
             responsable_id=None,
         )
+        encolar_bienvenida_cliente(db, usuario_id=usuario.usuario_id)
         db.commit()
         return usuario
     except (CorreoRegistradoError, ConfiguracionRolesError, ValueError):

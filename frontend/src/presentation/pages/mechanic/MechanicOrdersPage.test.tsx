@@ -4,6 +4,8 @@ import { MemoryRouter } from 'react-router-dom';
 import type { Order } from '@/domain/entities/Order';
 import { orderService } from '@/infrastructure/api/OrderService';
 import { vehicleService } from '@/infrastructure/api/VehicleService';
+import { seedOrderList } from '@/test/seedOrderList';
+import { orderListScope } from '@/presentation/hooks/useOrderList';
 import { useOrderStore } from '@/infrastructure/stores/useOrderStore';
 import { useVehicleStore } from '@/infrastructure/stores/useVehicleStore';
 import { useAuthStore } from '@/infrastructure/stores/useAuthStore';
@@ -69,7 +71,7 @@ describe('MechanicOrdersPage: mis órdenes del mecánico', () => {
                 is_active: true,
             },
         });
-        useOrderStore.setState({ orders: [], status: 'idle', error: null, isOffline: false });
+        useOrderStore.getState().reset();
         useVehicleStore.setState({ vehicles: [], status: 'idle', error: null, isOffline: false });
         vi.clearAllMocks();
         // Sin vehículos asignados la lista cae al identificador interno del vehicleId.
@@ -102,7 +104,7 @@ describe('MechanicOrdersPage: mis órdenes del mecánico', () => {
     });
 
     it('descarta las órdenes de otros mecánicos aunque estén en la caché', async () => {
-        useOrderStore.setState({ orders: [ordA, ordB, ordC], isOffline: true });
+        seedOrderList(orderListScope(useAuthStore.getState().user, 'mecanico'), [ordA, ordB, ordC]);
         vi.mocked(orderService.getOrders).mockRejectedValue(axiosNetworkError);
 
         renderPage();
@@ -119,8 +121,7 @@ describe('MechanicOrdersPage: mis órdenes del mecánico', () => {
     });
 
     it('busca también por el nombre del estado', async () => {
-        useOrderStore.setState({ orders: [orden('101', 5, MECANICO_ID), orden('102', 1, MECANICO_ID)] });
-        vi.mocked(orderService.getOrders).mockResolvedValue([]);
+        vi.mocked(orderService.getOrders).mockResolvedValue([ordA, orden('102', 1, MECANICO_ID)]);
 
         renderPage();
 
@@ -138,10 +139,23 @@ describe('MechanicOrdersPage: mis órdenes del mecánico', () => {
         expect(screen.getByText('Orden n° 102')).toBeInTheDocument();
     });
 
+    it('retira la orden reasignada al recibir una lista vacía del servidor', async () => {
+        vi.mocked(orderService.getOrders).mockResolvedValueOnce([ordA]).mockResolvedValueOnce([]);
+        const page = renderPage();
+        expect(await screen.findByText('Orden n° 101')).toBeInTheDocument();
+        page.unmount();
+
+        renderPage();
+
+        expect(await screen.findByText('No tiene órdenes asignadas por el momento.')).toBeInTheDocument();
+        expect(screen.queryByText('Orden n° 101')).not.toBeInTheDocument();
+        expect(useOrderStore.getState().orders).toContainEqual(ordA);
+    });
+
     it('muestra el estado vacío cuando no tiene órdenes asignadas', async () => {
         // La Gateway devuelve solo las órdenes del mecánico: una caché vacía
         // significa que no tiene ninguna asignada.
-        useOrderStore.setState({ orders: [], isOffline: true });
+        seedOrderList(orderListScope(useAuthStore.getState().user, 'mecanico'), []);
         vi.mocked(orderService.getOrders).mockRejectedValue(axiosNetworkError);
 
         renderPage();
@@ -169,12 +183,7 @@ describe('MechanicOrdersPage: mis órdenes del mecánico', () => {
     });
 
     it('con error del servidor y caché previa avisa pero conserva las órdenes', async () => {
-        useOrderStore.setState({
-            orders: [ordA],
-            status: 'error',
-            error: 'El servidor tuvo un problema. Intente más tarde.',
-            isOffline: false,
-        });
+        seedOrderList(orderListScope(useAuthStore.getState().user, 'mecanico'), [ordA]);
         vi.mocked(orderService.getOrders).mockRejectedValue(axiosServerError);
 
         renderPage();

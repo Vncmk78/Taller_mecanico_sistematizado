@@ -8,6 +8,7 @@ import { useEvidenceStore } from '@/infrastructure/stores/useEvidenceStore';
 import { useOrderBitacoraStore } from '@/infrastructure/stores/useOrderBitacoraStore';
 import { useOrderHistoryStore } from '@/infrastructure/stores/useOrderHistoryStore';
 import { useOrderStore } from '@/infrastructure/stores/useOrderStore';
+import type { Order } from '@/domain/entities/Order';
 import { useVehicleStore } from '@/infrastructure/stores/useVehicleStore';
 import { tokenQueVenceEn, tokenVencido } from '@/test/jwt';
 
@@ -315,7 +316,32 @@ describe('useAuthStore: flujo funcional de autenticación', () => {
       expectCachesVacias();
     });
 
-    it('clearSession también vacía todas las cachés compartidas', () => {
+    it('logout descarta lecturas de órdenes e historial de la sesión anterior', async () => {
+      const store = useOrderStore.getState();
+      const orden = store.orders[0];
+      let resolveList!: (orders: Order[]) => void;
+      let resolveDetail!: (order: Order) => void;
+      let resolveHistory!: (entries: []) => void;
+      const list = store.fetchOrders('cliente-2', () => new Promise((done) => { resolveList = done; }));
+      const detail = store.fetchOrderById(orden.id, () => new Promise((done) => { resolveDetail = done; }));
+      const history = useOrderHistoryStore.getState().fetchOrderHistory(
+        orden.id, () => new Promise((done) => { resolveHistory = done; })
+      );
+      await Promise.resolve();
+
+      useAuthStore.getState().logout();
+      await useOrderStore.getState().fetchOrders('cliente-3', async () => []);
+      resolveList([orden]);
+      resolveDetail(orden);
+      resolveHistory([]);
+      await Promise.all([list, detail, history]);
+
+      expect(useOrderStore.getState().orders).toEqual([]);
+      expect(Object.keys(useOrderStore.getState().lists)).toEqual(['cliente-3']);
+      expect(useOrderHistoryStore.getState().status).toBe('idle');
+    });
+
+    it('clearSession también vacía las cachés compartidas', () => {
       useAuthStore.getState().clearSession();
 
       expectCachesVacias();

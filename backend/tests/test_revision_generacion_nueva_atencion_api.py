@@ -240,13 +240,13 @@ def test_fallo_revision_revierte_auditoria_y_outbox(api_ordenes, db_ordenes, mon
 @pytest.mark.parametrize("devuelta", [False, True])
 @pytest.mark.parametrize("punto", ["historial", "outbox", "vinculo", "commit"])
 def test_fallo_generacion_revierte_orden_ingreso_historial_outbox_y_vinculo(api_ordenes, db_ordenes, monkeypatch, devuelta, punto):
-    import services.ms2_taller.services.ordenes as ordenes
+    from services.ms2_taller.adapters.persistence import historial_ordenes
     anterior, sid = _nueva(api_ordenes, db_ordenes)
     _revisar(api_ordenes, sid)
     if devuelta:
         registrar_devolucion_fisica(db_ordenes, orden_id=anterior.orden_id, administrador_id=99)
     flush_original = db_ordenes.flush
-    historial_original = ordenes.registrar_historial_estado
+    historial_original = historial_ordenes.registrar_historial_estado
     def fallar_historial(*args, **kwargs):
         historial_original(*args, **kwargs)
         raise SQLAlchemyError("fallo tras agregar historial")
@@ -258,7 +258,7 @@ def test_fallo_generacion_revierte_orden_ingreso_historial_outbox_y_vinculo(api_
         return flush_original(*args, **kwargs)
     with monkeypatch.context() as p:
         if punto == "historial":
-            p.setattr(ordenes, "registrar_historial_estado", fallar_historial)
+            p.setattr(historial_ordenes, "registrar_historial_estado", fallar_historial)
         elif punto == "commit":
             p.setattr(db_ordenes, "commit", lambda: (_ for _ in ()).throw(SQLAlchemyError("fallo de commit")))
         else:

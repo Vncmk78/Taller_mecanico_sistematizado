@@ -198,8 +198,8 @@ Canales de entrega:
 - **En la app/web:** siempre disponible (bandeja `GET /api/notificaciones`).
 - **Push (FCM):** requiere que el dispositivo esté registrado. Sin proyecto FCM
   configurado, la entrega queda como `sin_dispositivo` o `pendiente`.
-- **Correo (SMTP):** **desactivado** en este despliegue porque no hay cuenta
-  SMTP disponible. Las notificaciones dentro de la aplicación funcionan igual.
+- **Correo (SMTP):** habilitado en Kubero desde el 27-11-2026. El worker
+  registra cada intento y el resultado del proveedor en la cola de entregas.
 
 ## 7. Decisiones de diseño del despliegue
 

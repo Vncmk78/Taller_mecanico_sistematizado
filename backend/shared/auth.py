@@ -8,27 +8,11 @@ Gateway y los microservicios.
 from __future__ import annotations
 
 from collections.abc import Collection
-from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from enum import Enum
 
 from jose import JWTError, jwt
 
-
-class NombreRol(str, Enum):
-    """Roles oficiales definidos por la sistematización."""
-
-    CLIENTE = "cliente"
-    MECANICO = "mecanico"
-    ADMINISTRADOR = "administrador"
-
-
-@dataclass(frozen=True)
-class PrincipalAutenticado:
-    """Identidad confiable obtenida después de validar un JWT."""
-
-    usuario_id: int
-    roles: frozenset[NombreRol]
+from shared.identidad import NombreRol as NombreRol, PrincipalAutenticado as PrincipalAutenticado
 
 
 class TokenInvalidoError(ValueError):

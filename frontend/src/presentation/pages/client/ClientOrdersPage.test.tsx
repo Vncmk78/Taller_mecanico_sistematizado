@@ -3,7 +3,12 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { Order } from '@/domain/entities/Order';
 import { orderService } from '@/infrastructure/api/OrderService';
+import { seedOrderList } from '@/test/seedOrderList';
+import { orderListScope } from '@/presentation/hooks/useOrderList';
 import { useOrderStore } from '@/infrastructure/stores/useOrderStore';
+import { useAuthStore } from '@/infrastructure/stores/useAuthStore';
+import { perfilClienteService } from '@/infrastructure/api/PerfilClienteService';
+import { vehicleService } from '@/infrastructure/api/VehicleService';
 import { ClientOrdersPage } from './ClientOrdersPage';
 
 vi.mock('@/infrastructure/api/OrderService', () => ({
@@ -51,7 +56,8 @@ function renderPage() {
 
 describe('ClientOrdersPage: mis órdenes del cliente', () => {
     beforeEach(() => {
-        useOrderStore.setState({ orders: [], status: 'idle', error: null, isOffline: false });
+        useOrderStore.getState().reset();
+        useAuthStore.setState({ user: null });
         vi.clearAllMocks();
     });
 
@@ -66,8 +72,32 @@ describe('ClientOrdersPage: mis órdenes del cliente', () => {
         expect(screen.getByText('Orden n° 106')).toBeInTheDocument();
     });
 
+    it.each(['administrador', 'mecanico'] as const)('con Cliente y %s filtra por el perfil de MS2', async (role) => {
+        useAuthStore.setState({
+            user: { id: '42', email: 'test@example.test', full_name: 'Prueba', role, roles: [role, 'cliente'], is_active: true },
+        });
+        vi.mocked(orderService.getOrders).mockResolvedValue([ordVeh1, ordVeh2]);
+        const perfil = vi.spyOn(perfilClienteService, 'consultar').mockResolvedValue({
+            clienteId: '7', usuarioId: '42', telefono: null,
+        });
+        const vehiculos = vi.spyOn(vehicleService, 'getAllVehicles').mockResolvedValue([
+            { id: '1', clientId: '7', patent: 'TEST-01', brand: 'Ford', model: 'Fiesta', year: 2020, mileage: 0 },
+            { id: '2', clientId: '42', patent: 'TEST-02', brand: 'Ford', model: 'Fiesta', year: 2020, mileage: 0 },
+        ]);
+
+        renderPage();
+
+        expect(await screen.findByText('Orden n° 101')).toBeInTheDocument();
+        expect(screen.queryByText('Orden n° 102')).not.toBeInTheDocument();
+        expect(perfil).toHaveBeenCalledTimes(1);
+        expect(vehiculos).toHaveBeenCalledTimes(1);
+        expect(orderService.getOrderById).not.toHaveBeenCalled();
+        perfil.mockRestore();
+        vehiculos.mockRestore();
+    });
+
   it('offline conserva la caché con las órdenes del cliente', async () => {
-    useOrderStore.setState({ orders: [ordVeh1, ordVeh2, ordVeh6], isOffline: true });
+    seedOrderList(orderListScope(null, 'cliente'), [ordVeh1, ordVeh2, ordVeh6]);
     vi.mocked(orderService.getOrders).mockRejectedValue(axiosNetworkError);
 
     renderPage();
@@ -83,7 +113,7 @@ describe('ClientOrdersPage: mis órdenes del cliente', () => {
   });
 
   it('muestra el estado vacío cuando el cliente no tiene órdenes', async () => {
-    useOrderStore.setState({ orders: [], isOffline: true });
+    seedOrderList(orderListScope(null, 'cliente'), []);
     vi.mocked(orderService.getOrders).mockRejectedValue(axiosNetworkError);
 
     renderPage();

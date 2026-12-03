@@ -2,6 +2,9 @@
 
 SCRUM-693. Revisado el 2026-11-29 sobre `MartinL`, al día con `main` (`4de9c03`).
 
+La sección de `presupuestos-service/` documenta una comprobación histórica.
+La prueba actual de cadenas de Alembic cubre los cuatro servicios activos.
+
 ## 1. Cadenas de Alembic (`alembic history` / `heads` / `branches`)
 
 ```powershell
@@ -113,7 +116,7 @@ pasarlos al modelo pertenece a otro integrante y está bloqueada.
 En `backend/tests/test_regresion_persistencia.py`:
 
 - `test_cadena_de_migraciones_sin_heads_multiples_ni_revisiones_rotas`
-  (MS1-MS4 y presupuestos-service).
+  (MS1-MS4).
 - `test_migraciones_bajan_a_base_y_vuelven_a_head` (MS1-MS4).
 
 Las dos fallan con los archivos anteriores y pasan con la corrección. Corren en

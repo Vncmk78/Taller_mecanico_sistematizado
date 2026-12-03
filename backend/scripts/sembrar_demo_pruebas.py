@@ -53,8 +53,12 @@ ESCENARIOS = [
     ("DEMO09", "Ford", "Fiesta", 2015, None),    # Sin orden: para registrar un ingreso
 ]
 
+ESCENARIOS_COMPACTOS = tuple(
+    escenario for escenario in ESCENARIOS if escenario[0] in {"DEMO03", "DEMO05", "DEMO06", "DEMO09"}
+)
 
-def _configurar(r: Recorrido, admin: str) -> None:
+
+def _configurar(r: Recorrido, admin: str, *, compacta: bool) -> None:
     for ruta, campo, valor in (
         ("/api/ordenes/configuracion/capacidad/ingresos-diarios", "max_ingresos_diarios",
          MAX_INGRESOS_DIARIOS),
@@ -62,6 +66,12 @@ def _configurar(r: Recorrido, admin: str) -> None:
          MAX_ORDENES_POR_MECANICO),
     ):
         actual = r.llamar(f"Consulta {campo}", "get", ruta, ruta, 200, admin)
+        if compacta:
+            valor = 4
+            if actual.get(campo) not in (None, valor):
+                raise ValueError(f"La demo compacta requiere {campo}=4; use un ambiente desechable nuevo.")
+            if actual.get("ingresos_registrados", 0):
+                raise ValueError("La demo compacta requiere una jornada sin ingresos previos.")
         if actual.get(campo) is None:
             r.llamar(f"Fija {campo}={valor}", "put", ruta, ruta, 200, admin, json={campo: valor})
 
@@ -125,6 +135,7 @@ def _escenario(r: Recorrido, tokens: dict[str, str], patente: str, marca: str, m
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--gateway", required=True)
+    parser.add_argument("--compacta", action="store_true", help="Tres ingresos de demo y un cupo libre (4 y 4)")
     args = parser.parse_args()
 
     indice = httpx.get(f"{args.gateway}/openapi.json", timeout=30).json()
@@ -139,7 +150,11 @@ def main() -> int:
         existentes = {v["patente"] for v in r.llamar(
             "Cliente lista sus vehículos", "get", "/api/vehiculos", "/api/vehiculos", 200,
             tokens["cliente"])}
-        demo = {e[0] for e in ESCENARIOS}
+        escenarios = ESCENARIOS_COMPACTOS if args.compacta else ESCENARIOS
+        demo = {e[0] for e in escenarios}
+        otros = ({e[0] for e in ESCENARIOS} | {"DEMO10", "DEMO11"}) - demo
+        if args.compacta and otros & existentes:
+            raise ValueError("Ya hay escenarios de la demo completa; use un ambiente desechable nuevo.")
         if demo <= existentes:
             print("Los escenarios de demostración ya existen; no se crea nada.")
             return 0
@@ -147,9 +162,12 @@ def main() -> int:
             print("Solo existen algunos escenarios (" + ", ".join(sorted(demo & existentes))
                   + "). Reconstruir el ambiente de pruebas para dejarlo reproducible.")
             return 1
-        _configurar(r, tokens["administrador"])
-        for escenario in ESCENARIOS:
+        _configurar(r, tokens["administrador"], compacta=args.compacta)
+        for escenario in escenarios:
             _escenario(r, tokens, *escenario)
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
+        return 1
     except FalloDePaso:
         pass
 
@@ -157,7 +175,7 @@ def main() -> int:
         if not paso.ok:
             print(f"FALLA {paso.nombre}: {'; '.join(paso.errores)}")
     if r.pasos and all(p.ok for p in r.pasos):
-        print(f"Escenarios de demostración creados ({len(ESCENARIOS)} vehículos, "
+        print(f"Escenarios de demostración creados ({len(escenarios)} vehículos, "
               f"{len(r.pasos)} llamadas validadas contra el contrato {version}).")
         return 0
     return 1

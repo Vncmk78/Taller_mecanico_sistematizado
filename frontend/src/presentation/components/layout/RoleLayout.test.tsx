@@ -137,6 +137,22 @@ describe('RoleLayout: layout y navegación reutilizable', () => {
     ).toBeInTheDocument();
   });
 
+  it('variante topnav: permite recorrer horizontalmente la navegación', () => {
+    renderRoleLayout({
+      variant: 'topnav',
+      sections: seccionesCliente,
+      badge: 'Portal Cliente',
+      userName: 'cliente@taller.cl',
+      userSubtitle: 'Cliente',
+    }, '/client');
+
+    const navegacion = screen.getByRole('navigation', {
+      name: 'Navegación principal',
+    });
+    expect(navegacion).toHaveClass('overflow-x-auto', 'nav-scrollbar');
+    expect(navegacion).toHaveAttribute('tabindex', '0');
+  });
+
   it('en móvil abre y cierra el menú lateral con el botón del encabezado', () => {
     renderRoleLayout();
 

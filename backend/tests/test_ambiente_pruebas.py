@@ -274,6 +274,26 @@ def test_los_servicios_leen_el_archivo_de_sgtm_env_file(tmp_path: Path, archivo,
     assert salida.endswith(f"/{esperado}")
 
 
+@pytest.mark.parametrize("compacta", [False, True])
+def test_sembrar_propaga_el_perfil_a_la_gateway_local(monkeypatch, compacta):
+    comandos: list[list[str]] = []
+    monkeypatch.setattr(amb, "exigir", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(amb, "_ids_usuarios", lambda *_args: [3, 2])
+
+    def simular_comando(comando, **_kwargs):
+        comandos.append(comando)
+        return subprocess.CompletedProcess(comando, 0)
+
+    monkeypatch.setattr(amb.subprocess, "run", simular_comando)
+    assert amb.sembrar({}, compacta=compacta) == 0
+
+    gateway = f"http://127.0.0.1:{amb.PUERTOS_PROCESOS['gateway']}"
+    esperado = [sys.executable, "scripts/sembrar_demo_pruebas.py", "--gateway", gateway]
+    if compacta:
+        esperado.append("--compacta")
+    assert comandos[-1] == esperado
+
+
 # ── eliminación de volúmenes ───────────────────────────────────────────────
 
 

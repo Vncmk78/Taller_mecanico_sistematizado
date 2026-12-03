@@ -13,16 +13,13 @@ Prioridad sugerida:
 
 ## 1. Funcionalidad incompleta
 
-### 1.1 Correo electrónico desactivado — Prioridad alta
+### 1.1 Correo SMTP habilitado y verificado
 
-- **Qué falta:** no hay cuenta SMTP, así que
-  `MS1_NOTIFICATION_WORKER_ENABLED=false`.
-- **Efecto:** las notificaciones existen en la bandeja interna, pero **no se
-  envían por correo**. Las entregas quedan `pendiente`.
-- **Para cerrarlo:** contratar/configurar un SMTP y definir
-  `MS1_SMTP_HOST`, `MS1_SMTP_PORT`, `MS1_SMTP_USUARIO`, `MS1_SMTP_CLAVE`,
-  `MS1_SMTP_REMITENTE`, `MS1_SMTP_MODO`, y poner
-  `MS1_NOTIFICATION_WORKER_ENABLED=true`.
+El 27-11-2026 se habilitó el envío en MS1 de Kubero. Un cambio de estado
+generó un correo que se comprobó en la bandeja del cliente. El 28-11-2026,
+la API registró seis entregas de correo aceptadas por Gmail para los cambios
+de estado de la orden de prueba de la UAT. Se mantiene pendiente la prueba
+del texto detallado con un cambio real posterior a su publicación.
 
 ### 1.2 Push FCM sin proyecto — Prioridad alta (para la app móvil)
 
@@ -30,8 +27,8 @@ Prioridad sugerida:
 - **Efecto:** la app puede registrar el token (`POST
   /api/notificaciones/dispositivos`) y la bandeja funciona, pero las entregas
   push quedan `sin_dispositivo` o `pendiente`.
-- **Para cerrarlo:** crear el proyecto FCM, cargar las credenciales en MS1 y
-  completar el envío en el worker de notificaciones.
+- **Para cerrarlo:** configurar el proyecto FCM y sus credenciales en MS1,
+  registrar un dispositivo de prueba desde la app y verificar la recepción.
 
 ### 1.3 Videos grandes — Prioridad media
 
@@ -130,30 +127,16 @@ Prioridad sugerida:
 
 ## 3. Código y repositorio
 
-### 3.1 `auth-service/` sin versionar — Prioridad baja
+### 3.1–3.2 Implementaciones anteriores — Retiradas del árbol activo
 
-- **Situación:** la carpeta `auth-service/` está en el disco pero **no** está
-  versionada en Git.
-- **Riesgo:** se pierde si se limpia el directorio; nadie sabe si es código vivo
-  o un experimento.
-- **Para cerrarlo:** decidir si se elimina o se incorpora al repo con un README
-  que explique su relación con `backend/services/ms1_auth`.
+Los microservicios oficiales se encuentran en `backend/services/`. Las
+implementaciones anteriores se pueden consultar en Git.
 
-### 3.2 `presupuestos-service/` legacy — Prioridad baja
+### 3.3 Verificación en GitHub Actions — Incorporada
 
-- **Situación:** existe una carpeta `presupuestos-service/` que **no se
-  despliega**. El servicio vigente es
-  `backend/services/ms3_presupuestos`.
-- **Riesgo:** confusión sobre cuál es el código real.
-- **Para cerrarlo:** mover a una rama de archivo o eliminar, dejando una nota.
-
-### 3.3 Tests no ejecutados en CI — Prioridad media
-
-- **Situación:** el workflow solo construye y publica imágenes. No corre
-  `backend/tests/` ni el build del frontend como verificación.
-- **Riesgo:** una imagen puede publicarse con tests rojos.
-- **Para cerrarlo:** agregar un job de tests antes del build, o un workflow
-  separado en `pull_request`.
+El [workflow de verificación](../.github/workflows/verificacion.yml) ejecuta
+lint, pruebas y compilación del frontend, además de comprobar el contrato
+OpenAPI y probar el backend con PostgreSQL y MinIO de CI.
 
 ### 3.4 `README.md` raíz desactualizado — Prioridad baja
 
@@ -240,7 +223,6 @@ Estas no son tareas pendientes: son decisiones conscientes.
 | **Una sola imagen backend** | Menos mantenimiento y versiones consistentes entre las 5 apps. |
 | **Una base por microservicio** | Aislamiento de datos, igual que el diseño original. |
 | **Cuatro addons PostgreSQL separados** | Cada servicio es dueño de su esquema. |
-| **MS1 no envía correo** | No hay SMTP disponible; la bandeja interna cubre la demo. |
 | **Usuario MinIO limitado** | MS4 no necesita root; reduce el impacto de una filtración. |
 | **Secretos fuera del repositorio** | El repositorio de GitHub es público. |
 
@@ -260,13 +242,11 @@ Estas no son tareas pendientes: son decisiones conscientes.
 
 ## 6. Próximos pasos sugeridos (orden)
 
-1. Configurar SMTP y habilitar el worker de correo.
+1. Verificar el texto detallado del correo en un cambio de estado de prueba.
 2. Configurar FCM y completar el push (coordinar con app móvil).
 3. Programar respaldos automáticos y ensayar una restauración.
 4. Fijar `sha-<commit>` en las seis apps antes del primer merge a `main`.
 5. Verificar el primer run del workflow publicando desde `main` y ajustar la
    copia del workflow en `kubero-deploy` sin borrar la rama.
-6. Agregar tests al CI.
-7. Resolver `auth-service/` y `presupuestos-service/`.
-8. Completar la tabla de responsables.
-9. Evaluar réplicas y monitoreo antes de una entrega formal.
+6. Completar la tabla de responsables.
+7. Evaluar réplicas y monitoreo antes de una entrega formal.

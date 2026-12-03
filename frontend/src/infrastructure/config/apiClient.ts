@@ -48,9 +48,12 @@ apiClient.interceptors.response.use(
     const status = error.response?.status;
     const url = error.config?.url ?? '';
     const isLoginRequest = url.includes('/auth/login');
-    if (status === 401 && unauthorizedHandler && !isLoginRequest) {
+    const authorization = error.config?.headers?.get('Authorization');
+    const token = getToken();
+    const currentSession = token ? authorization === `Bearer ${token}` : !authorization;
+    if (status === 401 && currentSession && unauthorizedHandler && !isLoginRequest) {
       unauthorizedHandler(error);
-    } else if (status === 403 && forbiddenHandler) {
+    } else if (status === 403 && currentSession && forbiddenHandler) {
       forbiddenHandler(error);
     }
     return Promise.reject(error);

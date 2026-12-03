@@ -554,7 +554,7 @@ def migrar(entorno: dict[str, str]) -> int:
     return ejecutar(entorno, [sys.executable, "scripts/migrar.py"])
 
 
-def sembrar(entorno: dict[str, str]) -> int:
+def sembrar(entorno: dict[str, str], *, compacta: bool = False) -> int:
     """Usuarios (MS1/MS2), catálogo base de MS3 y escenarios de demostración (API).
 
     No usa `seed_datos_ms3.py --integracion`: esa carga escribe en MS3 consumos y
@@ -575,7 +575,10 @@ def sembrar(entorno: dict[str, str]) -> int:
     if codigo := correr([sys.executable, "scripts/seed_datos_ms3.py",
                          "--admin-id", str(ids[0]), "--mecanico-id", str(ids[1])]):
         return codigo
-    return correr([sys.executable, "scripts/sembrar_demo_pruebas.py", "--gateway", gateway])
+    comando = [sys.executable, "scripts/sembrar_demo_pruebas.py", "--gateway", gateway]
+    if compacta:
+        comando.append("--compacta")
+    return correr(comando)
 
 
 def _ids_usuarios(entorno: dict[str, str], correos: tuple[str, ...]) -> list[int]:
@@ -655,7 +658,8 @@ def main() -> int:
     sub.add_parser("migrar")
     p_ini = sub.add_parser("iniciar")
     p_ini.add_argument("--sin-frontend", action="store_true")
-    sub.add_parser("sembrar")
+    p_sem = sub.add_parser("sembrar")
+    p_sem.add_argument("--compacta", action="store_true")
     p_rec = sub.add_parser("recorridos")
     p_rec.add_argument("--salida", type=Path)
     sub.add_parser("estado")
@@ -685,7 +689,7 @@ def main() -> int:
         if args.accion == "iniciar":
             return iniciar(entorno, sin_frontend=args.sin_frontend)
         if args.accion == "sembrar":
-            return sembrar(entorno)
+            return sembrar(entorno, compacta=args.compacta)
         if args.accion == "pruebas-ms4":
             return pruebas_ms4(entorno, adicionales)
         if args.accion == "recorridos":

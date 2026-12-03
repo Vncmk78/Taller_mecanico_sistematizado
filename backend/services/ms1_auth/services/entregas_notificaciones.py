@@ -16,7 +16,7 @@ from services.ms1_auth.models.notificacion import Notificacion
 from services.ms1_auth.models.usuario import Usuario
 
 
-def encolar_canales(db: Session, aviso: Notificacion) -> None:
+def encolar_canales(db: Session, aviso: Notificacion, *, solo_correo: bool = False) -> None:
     """Sin commit: se confirma o revierte junto con el aviso en MS1."""
     db.flush()
     claves = {
@@ -42,7 +42,7 @@ def encolar_canales(db: Session, aviso: Notificacion) -> None:
             )
 
     agregar("correo")
-    if aviso.tipo == "stock.alerta":
+    if solo_correo or aviso.tipo == "stock.alerta":
         return  # Las alertas de stock se dirigen por web y correo (§4.5).
     dispositivos = list(
         db.scalars(

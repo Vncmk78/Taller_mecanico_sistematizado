@@ -140,7 +140,7 @@ export function RegisterPage() {
             <Settings className="absolute left-0 top-0 w-6 h-6" />
             <Wrench className="absolute left-3 top-3 w-4 h-4 text-primary-orange -rotate-15" />
           </span>
-          TallerConect
+          TallerConnect
         </Link>
         <Link
           to="/login"

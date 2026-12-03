@@ -31,7 +31,7 @@ import { EvidenceList } from '@/presentation/components/evidence/EvidenceList';
 
 export function MechanicOrderDetailPage() {
     const { id } = useParams<{ id: string }>();
-    const { order, loading, notFound, failed, refetch } = useOrderDetail(id, (oid) =>
+    const { order, loading, notFound, failed, refetch } = useOrderDetail(id, 'mecanico', (oid) =>
         orderService.getOrderById(oid)
     );
     const { presupuesto: presupuestoOrden } = useBudgetDetail(id);

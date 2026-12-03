@@ -24,6 +24,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from contextlib import contextmanager
 
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -71,6 +72,11 @@ class UnidadDeTrabajo:
                     raise
         finally:
             self._activa = False
+
+    def bloquear_inventario_de_orden(self, orden_id: int) -> None:
+        """Serializa el cierre y nuevas reservas, incluso sin movimientos previos."""
+        if self.sesion.get_bind().dialect.name == "postgresql":
+            self.sesion.execute(select(func.pg_advisory_xact_lock(3, orden_id)))
 
     @staticmethod
     @contextmanager

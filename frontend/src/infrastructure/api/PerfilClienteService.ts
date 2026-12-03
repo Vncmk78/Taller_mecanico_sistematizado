@@ -1,4 +1,4 @@
-import type { PreparacionPerfilCliente } from '@/domain/entities/PerfilCliente';
+import type { PerfilCliente, PreparacionPerfilCliente } from '@/domain/entities/PerfilCliente';
 import type { PerfilClientePort } from '@/domain/ports/PerfilClientePort';
 import apiClient from '../config/apiClient';
 
@@ -11,6 +11,15 @@ interface PerfilClienteApi {
 }
 
 class PerfilClienteService implements PerfilClientePort {
+  async consultar(): Promise<PerfilCliente> {
+    const { data } = await apiClient.get<PerfilClienteApi>('/clientes/perfil');
+    return {
+      clienteId: String(data.cliente_id),
+      usuarioId: String(data.usuario_id),
+      telefono: data.telefono,
+    };
+  }
+
   async preparar(telefono?: string): Promise<PreparacionPerfilCliente> {
     // Sin teléfono se envía {}: no significa "borrar", solo "no lo informo".
     const body = telefono ? { telefono } : {};

@@ -73,7 +73,7 @@ export function LoginPage() {
             <Settings className="absolute left-0 top-0 w-6 h-6" />
             <Wrench className="absolute left-3 top-3 w-4 h-4 text-primary-orange -rotate-15" />
           </span>
-          TallerConect
+          TallerConnect
         </Link>
         <Link
           to="/"
@@ -95,7 +95,7 @@ export function LoginPage() {
               <Wrench className="absolute left-[25px] top-[25px] w-10 h-10 text-primary-orange -rotate-15" />
             </span>
             <h1 className="text-3xl font-bold tracking-tight text-text-main">
-              TallerConect
+              TallerConnect
             </h1>
           </div>
 

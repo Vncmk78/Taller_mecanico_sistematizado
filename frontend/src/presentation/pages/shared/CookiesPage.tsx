@@ -58,7 +58,7 @@ export function CookiesPage() {
               aria-hidden
             />
           </span>
-          TallerConect
+          TallerConnect
         </Link>
         <Link
           to="/"
@@ -92,7 +92,7 @@ export function CookiesPage() {
               Resumen
             </h2>
             <p className="mt-2 text-text-muted">
-              TallerConect usa <strong>una sola cookie técnica</strong> para
+              TallerConnect usa <strong>una sola cookie técnica</strong> para
               recordar que viste y aceptaste el aviso de cookies. No utilizamos
               cookies de análisis, publicidad ni seguimiento de terceros. El
               resto de la información se guarda en el almacenamiento local de tu
@@ -110,7 +110,7 @@ export function CookiesPage() {
             <div className="mt-3 overflow-x-auto">
               <table className="w-full min-w-[640px] border-collapse text-left text-sm">
                 <caption className="sr-only">
-                  Detalle de la cookie utilizada por TallerConect
+                  Detalle de la cookie utilizada por TallerConnect
                 </caption>
                 <thead>
                   <tr className="border-b border-border-custom">
@@ -193,7 +193,7 @@ export function CookiesPage() {
       </main>
 
       <footer className="flex flex-col sm:flex-row gap-2 sm:justify-between sm:items-center px-4 sm:px-6 lg:px-12 py-8 bg-primary-blue text-white text-sm text-center sm:text-left">
-        <span>TallerConect</span>
+        <span>TallerConnect</span>
         <div className="leading-relaxed text-white/80">
           <Phone className="w-4 inline text-white/60 mr-1" aria-hidden /> +443 379
           771

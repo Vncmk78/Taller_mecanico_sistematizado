@@ -67,6 +67,26 @@ body {
   display: none;
 }
 
+/* Barra horizontal visible para la navegación superior del portal. */
+.nav-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-primary-orange) rgba(255, 255, 255, 0.12);
+}
+.nav-scrollbar::-webkit-scrollbar {
+  height: 6px;
+}
+.nav-scrollbar::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+}
+.nav-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--color-primary-orange);
+  border-radius: 999px;
+}
+.nav-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--color-status-red);
+}
+
 :focus-visible {
   outline: 2px solid var(--color-primary-orange);
   outline-offset: 2px;

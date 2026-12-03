@@ -5,6 +5,7 @@ from uuid import uuid4
 import pytest
 from pydantic import SecretStr
 from sqlalchemy import select, func
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
 from services.ms1_auth.config import settings
 from services.ms1_auth.models import (
@@ -12,7 +13,9 @@ from services.ms1_auth.models import (
     EntregaNotificacion,
     IntentoEntrega,
     Notificacion,
+    Usuario,
 )
+from services.ms1_auth.services import autenticacion
 from services.ms1_auth.services import entregas_notificaciones as cola
 from services.ms1_auth.services import proveedores_notificaciones as proveedores
 from test_notificaciones_api import _crear_cliente, _evento, _jwt
@@ -46,6 +49,48 @@ def estado(db, nid, canal="correo"):
             EntregaNotificacion.notificacion_id == nid, EntregaNotificacion.canal == canal
         )
     )
+
+
+def test_registro_cliente_encola_un_solo_correo_y_el_worker_lo_envia(api, db, monkeypatch):
+    datos = {"email": "cliente@example.com", "password": "ClaveSegura123!", "full_name": "Cliente Nuevo"}
+    worker(db, monkeypatch)
+    enviados = []
+    monkeypatch.setattr(
+        proveedores, "enviar_correo", lambda *args: enviados.append(args) or "smtp-bienvenida",
+    )
+
+    registro = api.post("/auth/register", json=datos)
+    assert registro.status_code == 201
+    assert api.post("/auth/register", json=datos).status_code == 409
+    assert enviados == []
+    aviso, = db.scalars(select(Notificacion)).all()
+    entrega, = db.scalars(select(EntregaNotificacion)).all()
+    assert aviso.destinatario_id == registro.json()["id"]
+    assert aviso.tipo == "cliente.registrado"
+    assert (entrega.canal, entrega.estado) == ("correo", "pendiente")
+    assert "Iniciar sesión" in aviso.mensaje
+    assert datos["password"] not in aviso.mensaje
+    assert cola.procesar_siguiente()
+    assert not cola.procesar_siguiente()
+    assert enviados == [(datos["email"], aviso.titulo, aviso.mensaje, str(aviso.evento_id))]
+    assert estado(db, aviso.notificacion_id).estado == "aceptada"
+
+
+def test_fallo_de_cola_revierte_el_registro_y_su_bienvenida(api, db, monkeypatch):
+    encolar = autenticacion.encolar_bienvenida_cliente
+
+    def fallar_despues_de_encolar(db, *, usuario_id):
+        encolar(db, usuario_id=usuario_id)
+        db.flush()
+        raise SQLAlchemyError("fallo de persistencia simulado")
+
+    monkeypatch.setattr(autenticacion, "encolar_bienvenida_cliente", fallar_despues_de_encolar)
+    respuesta = api.post("/auth/register", json={
+        "email": "cliente@example.com", "password": "ClaveSegura123!", "full_name": "Cliente Nuevo",
+    })
+    assert respuesta.status_code == 500
+    for modelo in (Usuario, Notificacion, EntregaNotificacion):
+        assert db.scalar(select(func.count()).select_from(modelo)) == 0
 
 
 @pytest.mark.parametrize(

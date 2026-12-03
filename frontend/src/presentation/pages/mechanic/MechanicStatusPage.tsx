@@ -7,6 +7,8 @@ import { getApiErrorMessage } from '@/infrastructure/api/errors';
 import { orderService } from '@/infrastructure/api/OrderService';
 import { vehicleService } from '@/infrastructure/api/VehicleService';
 import { useAuthStore } from '@/infrastructure/stores/useAuthStore';
+import { useOrderList } from '@/presentation/hooks/useOrderList';
+import { useOrderHistoryStore } from '@/infrastructure/stores/useOrderHistoryStore';
 import { useOrderStore } from '@/infrastructure/stores/useOrderStore';
 import { useVehicleStore } from '@/infrastructure/stores/useVehicleStore';
 import { isInitialLoad } from '@/infrastructure/stores/asyncCollection';
@@ -38,22 +40,23 @@ interface OrderAdvanceCardProps {
     patente?: string;
     vehicleLabel?: string | null;
     allowed: boolean;
+    isOffline: boolean;
 }
 
-function OrderAdvanceCard({ order, patente, vehicleLabel, allowed }: OrderAdvanceCardProps) {
+function OrderAdvanceCard({ order, patente, vehicleLabel, allowed, isOffline }: OrderAdvanceCardProps) {
     const [destino, setDestino] = useState('');
     const [observacion, setObservacion] = useState('');
     const [confirming, setConfirming] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState('');
     const updateOrder = useOrderStore((s) => s.updateOrder);
-    const isOffline = useOrderStore((s) => s.isOffline);
     const { showToast } = useToast();
 
     const avances = destinosAvanceMecanico(order.estadoCodigo);
 
     const confirmarAvance = async () => {
         if (!destino) return;
+        const session = useOrderStore.getState().sessionVersion;
         setSubmitting(true);
         setError('');
         try {
@@ -62,7 +65,11 @@ function OrderAdvanceCard({ order, patente, vehicleLabel, allowed }: OrderAdvanc
                 Number(destino),
                 observacion
             );
+            if (useOrderStore.getState().sessionVersion !== session) return;
             updateOrder(actualizada);
+            if (actualizada.estadoCodigo !== order.estadoCodigo) {
+                useOrderHistoryStore.getState().invalidate(order.id);
+            }
             showToast(
                 `Orden n° ${order.id} actualizada a ${ordenStatusLabel(actualizada.estadoCodigo)}.`,
                 'success'
@@ -203,20 +210,17 @@ function ClosedOrderCard({ order, patente, vehicleLabel }: ClosedOrderCardProps)
 }
 
 export function MechanicStatusPage() {
-    const { orders, status, error, isOffline, requestId, fetchOrders } = useOrderStore();
+    const { orders, status, error, isOffline, requestId, loadOrders } = useOrderList('mecanico');
     const { vehicles: allVehicles, fetchVehicles } = useVehicleStore();
     const user = useAuthStore((s) => s.user);
     const mechanicId = user?.id;
-
-    const loadOrders = () => fetchOrders(() => orderService.getOrders());
 
     useEffect(() => {
         loadOrders();
         // Las tarjetas muestran patente y modelo, que solo se resuelven con los
         // vehículos asignados cargados en la caché compartida.
         fetchVehicles(() => vehicleService.getAssignedVehicles());
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [loadOrders, fetchVehicles]);
 
     const myOrders = filterOrdersByMechanic(orders, mechanicId);
     const vehicles = filterVehiclesByOrders(allVehicles, myOrders);
@@ -306,6 +310,7 @@ export function MechanicStatusPage() {
                             patente={orderPatente(order, vehicles)}
                             vehicleLabel={orderVehicleLabel(order, vehicles)}
                             allowed={puedeCambiarEstado(order, user)}
+                            isOffline={isOffline}
                         />
                     ))}
                     {filteredOrders.length === 0 && (

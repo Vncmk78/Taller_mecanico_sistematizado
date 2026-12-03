@@ -52,6 +52,57 @@ Si cambias el contrato y olvidas los pasos 2 y 3,
 `test_archivo_congelado_coincide_con_el_publicado` falla. Para comprobarlo a
 mano: `python scripts/exportar_openapi.py --verificar`.
 
+## Verificación local y traspaso a despliegue (SCRUM-728)
+
+La referencia para probar la entrega es la copia congelada de OpenAPI del
+commit desplegado. La revisión local de SCRUM-728 usó un contrato preliminar
+que también se identificaba como 3.1.0. La integración con web y móvil debe
+usar el JSON de la revisión publicada y su
+[evidencia de verificación](../../docs/evidencia/2026-11-28-verificacion-openapi.md).
+
+**SCRUM-662 · Swagger y demo.** Abrir `/docs` de la Gateway y confirmar que
+carga `/openapi.json` de esa misma instancia con `info.version = 3.1.0` para la
+revisión desplegada. Usar **Authorize** con un JWT de prueba y preparar un
+token por rol. El [contrato de la Gateway](contratos-api-gateway.md#vehículos-ms2)
+describe vehículos, órdenes, permisos y códigos. El
+[ciclo completo](ciclo-completo-orden.md#recorrido-normal-y-alternativa-de-espera)
+ordena las llamadas de la demo. En un entorno descartable, usar
+`scripts/ambiente_pruebas.py` (ver [preparación](ambiente-pruebas.md)) y su comando
+`recorridos` para verificar creación, asignación, presupuesto, entrega,
+rechazo y cancelación. Usar los IDs devueltos en cada paso.
+
+**SCRUM-665 · Comparar el despliegue.** Registrar el commit que declara el
+despliegue, la URL y la fecha. `info.version` identifica el contrato y puede
+coincidir en varios commits. Si el despliegue usa otra revisión, usar la copia
+congelada de esa revisión como referencia y registrar explícitamente la
+diferencia respecto de la referencia de SCRUM-728. Desde la raíz del repositorio,
+con `GATEWAY_PUBLICA` y `REVISION_DESPLEGADA` definidos para el ambiente que se verificará:
+
+```bash
+set -e
+ref=${REVISION_DESPLEGADA:?Indica el SHA desplegado}
+dir=$(mktemp -d)
+git show "${ref}:backend/docs/openapi/sgtm-gateway-3.1.0.json" > "$dir/referencia.json"
+curl -fsS "${GATEWAY_PUBLICA%/}/openapi.json" -o "$dir/publicado.json"
+python -m json.tool --sort-keys "$dir/referencia.json" > "$dir/referencia.normalizado.json"
+python -m json.tool --sort-keys "$dir/publicado.json" > "$dir/publicado.normalizado.json"
+diff -u "$dir/referencia.normalizado.json" "$dir/publicado.normalizado.json"
+```
+
+La comparación elimina diferencias de formato y orden de claves. Si el diff
+tiene cambios, registrar el puntero JSON y revisar `info.version`, métodos y
+paths, parámetros, cuerpos, respuestas y esquemas, y seguridad Bearer.
+Revisar especialmente `solo_propietario`, capacidad, el ejemplo de PATCH
+con `estado_destino: 6` y las operaciones específicas de disponibilidad,
+entrega y cancelación. Comparar con el
+[registro de diferencias conocidas](diferencias-contrato-consumo-real.md#revisión-del-contrato-310-scrum-728)
+antes de atribuir una diferencia al despliegue.
+Para comprobar disponibilidad y lecturas en destino, consultar
+`GET /api/health/servicios`, `GET /api/vehiculos` y el detalle e historial de
+una orden visible con cuentas de prueba. Usar un ambiente aislado para
+comprobaciones que crean o modifican datos. El diff del JSON no acredita que
+las bases desplegadas estén migradas.
+
 ## 4. Historial
 
 ### 3.1.0 — Paginación uniforme de los listados operativos

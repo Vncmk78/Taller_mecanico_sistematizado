@@ -5,7 +5,8 @@ import type { Order } from '@/domain/entities/Order';
 import { mockAssignedVehicleIds, mockVehicles } from '@/infrastructure/mocks/vehicles.mock';
 import { orderService } from '@/infrastructure/api/OrderService';
 import { useVehicleStore } from '@/infrastructure/stores/useVehicleStore';
-import { useOrderStore } from '@/infrastructure/stores/useOrderStore';
+import { seedOrderList } from '@/test/seedOrderList';
+import { orderListScope } from '@/presentation/hooks/useOrderList';
 import { useAuthStore } from '@/infrastructure/stores/useAuthStore';
 import { MechanicVehiclesPage } from '@/presentation/pages/mechanic/MechanicVehiclesPage';
 
@@ -62,7 +63,7 @@ describe('MechanicVehiclesPage: buscador de vehículos asignados', () => {
                 is_active: true,
             },
         });
-        useOrderStore.setState({ orders: ordenesDelMecanico, status: 'success', error: null });
+        seedOrderList(orderListScope(useAuthStore.getState().user, 'mecanico'), ordenesDelMecanico);
         vi.clearAllMocks();
         // La página carga las órdenes del mecánico para acotar la caché de vehículos.
         vi.mocked(orderService.getOrders).mockResolvedValue(ordenesDelMecanico);
@@ -114,7 +115,7 @@ describe('MechanicVehiclesPage: buscador de vehículos asignados', () => {
 
         renderPage();
 
-        expect(screen.getByText('Ford Fiesta')).toBeInTheDocument();
+        expect(await screen.findByText('Ford Fiesta')).toBeInTheDocument();
 
         fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar por patente, marca o modelo' }), {
             target: { value: 'ABCD-12' },
@@ -126,7 +127,7 @@ describe('MechanicVehiclesPage: buscador de vehículos asignados', () => {
         expect(screen.getByText('Ford Fiesta')).toBeInTheDocument();
     });
 
-    it('descarta los vehículos que no están en las órdenes del mecánico, aunque la caché los tenga', () => {
+    it('descarta los vehículos que no están en las órdenes del mecánico, aunque la caché los tenga', async () => {
         vi.mocked(useVehicleStore).mockReturnValue({
             vehicles: mockVehicles,
             status: 'success',
@@ -138,13 +139,13 @@ describe('MechanicVehiclesPage: buscador de vehículos asignados', () => {
 
         renderPage();
 
-        expect(screen.getByText('Ford Fiesta')).toBeInTheDocument();
+        expect(await screen.findByText('Ford Fiesta')).toBeInTheDocument();
         expect(screen.getByText('Nissan Kicks')).toBeInTheDocument();
         // El vehículo 3 no aparece en ninguna orden del mecánico.
         expect(screen.queryByText('Hyundai Tucson')).not.toBeInTheDocument();
     });
 
-    it('offline acota la caché compartida a los vehículos de sus órdenes', () => {
+    it('offline acota la caché compartida a los vehículos de sus órdenes', async () => {
         // Sesión anterior de otro portal: la caché en memoria traía todos los
         // vehículos, pero el mecánico solo debe ver los suyos.
         vi.mocked(useVehicleStore).mockReturnValue({
@@ -158,13 +159,13 @@ describe('MechanicVehiclesPage: buscador de vehículos asignados', () => {
 
         renderPage();
 
-        expect(screen.getByText('Ford Fiesta')).toBeInTheDocument();
+        expect(await screen.findByText('Ford Fiesta')).toBeInTheDocument();
         expect(screen.getByText('Nissan Kicks')).toBeInTheDocument();
         expect(screen.queryByText('Hyundai Tucson')).not.toBeInTheDocument();
     });
 
-    it('mantiene un vehículo si alguna orden del mecánico lo referencia, aunque sea de otro mecánico', () => {
-        useOrderStore.setState({ orders: [...ordenesDelMecanico, ordenDeOtro], status: 'success' });
+    it('mantiene un vehículo si alguna orden del mecánico lo referencia, aunque sea de otro mecánico', async () => {
+        seedOrderList(orderListScope(useAuthStore.getState().user, 'mecanico'), [...ordenesDelMecanico, ordenDeOtro]);
         vi.mocked(useVehicleStore).mockReturnValue({
             vehicles: vehiculosAsignados,
             status: 'success',
@@ -176,12 +177,12 @@ describe('MechanicVehiclesPage: buscador de vehículos asignados', () => {
 
         renderPage();
 
-        expect(screen.getByText('Ford Fiesta')).toBeInTheDocument();
+        expect(await screen.findByText('Ford Fiesta')).toBeInTheDocument();
         expect(screen.getByText('Nissan Kicks')).toBeInTheDocument();
     });
 
-    it('muestra el estado vacío cuando no hay vehículos asignados', () => {
-        useOrderStore.setState({ orders: [], status: 'success' });
+    it('muestra el estado vacío cuando no hay vehículos asignados', async () => {
+        seedOrderList(orderListScope(useAuthStore.getState().user, 'mecanico'), []);
         vi.mocked(useVehicleStore).mockReturnValue({
             vehicles: [],
             status: 'success',
@@ -193,14 +194,14 @@ describe('MechanicVehiclesPage: buscador de vehículos asignados', () => {
 
         renderPage();
 
-        expect(screen.getByText('No tiene vehículos asignados por el momento.')).toBeInTheDocument();
+        expect(await screen.findByText('No tiene vehículos asignados por el momento.')).toBeInTheDocument();
         expect(
             screen.queryByRole('navigation', { name: 'Paginación de vehículos' })
         ).not.toBeInTheDocument();
     });
 
-    it('un error del servidor sin caché muestra el estado de error, no el banner offline', () => {
-        useOrderStore.setState({ orders: [], status: 'success' });
+    it('un error del servidor sin caché muestra el estado de error, no el banner offline', async () => {
+        seedOrderList(orderListScope(useAuthStore.getState().user, 'mecanico'), []);
         vi.mocked(useVehicleStore).mockReturnValue({
             vehicles: [],
             status: 'error',
@@ -212,12 +213,12 @@ describe('MechanicVehiclesPage: buscador de vehículos asignados', () => {
 
         renderPage();
 
-        expect(screen.getByText('No se pudieron cargar los vehículos')).toBeInTheDocument();
+        expect(await screen.findByText('No se pudieron cargar los vehículos')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
         expect(screen.queryByText(/No se pudo conectar con el servidor/)).not.toBeInTheDocument();
     });
 
-    it('con error del servidor y caché previa avisa pero conserva los vehículos', () => {
+    it('con error del servidor y caché previa avisa pero conserva los vehículos', async () => {
         vi.mocked(useVehicleStore).mockReturnValue({
             vehicles: vehiculosAsignados,
             status: 'error',
@@ -229,11 +230,11 @@ describe('MechanicVehiclesPage: buscador de vehículos asignados', () => {
 
         renderPage();
 
-        expect(screen.getByText('Ford Fiesta')).toBeInTheDocument();
+        expect(await screen.findByText('Ford Fiesta')).toBeInTheDocument();
         expect(screen.getByRole('alert')).toHaveTextContent('El servidor tuvo un problema.');
     });
 
-    it('muestra el identificador real del propietario en lugar de un nombre simulado', () => {
+    it('muestra el identificador real del propietario en lugar de un nombre simulado', async () => {
         vi.mocked(useVehicleStore).mockReturnValue({
             vehicles: vehiculosAsignados,
             status: 'success',
@@ -246,7 +247,7 @@ describe('MechanicVehiclesPage: buscador de vehículos asignados', () => {
         renderPage();
 
         expect(
-            screen.getByText(`Dueño: Cliente #${vehiculosAsignados[0].clientId}`)
+            await screen.findByText(`Dueño: Cliente #${vehiculosAsignados[0].clientId}`)
         ).toBeInTheDocument();
     });
 });

@@ -32,7 +32,7 @@ import { EvidenceList } from '@/presentation/components/evidence/EvidenceList';
 
 export function AdminOrderDetailPage() {
     const { id } = useParams<{ id: string }>();
-    const { order, loading, notFound, failed, refetch } = useOrderDetail(id, (oid) =>
+    const { order, loading, notFound, failed, refetch } = useOrderDetail(id, 'administrador', (oid) =>
         orderService.getOrderById(oid)
     );
     const { presupuesto: presupuestoOrden } = useBudgetDetail(id);

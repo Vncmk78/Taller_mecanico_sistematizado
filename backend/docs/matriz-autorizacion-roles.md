@@ -15,9 +15,9 @@ algo, manda esta matriz.
 | Servicio | Puerto | Recurso | Estado |
 |---|---|---|---|
 | Gateway | 8000 | Enrutado `/api/*` | Enrutado, **no autoriza** |
-| MS1 | 8001 | Autenticación y usuarios | Endpoints de negocio implementados |
-| MS2 | 8002 | Vehículos y órdenes de trabajo | Endpoints implementados |
-| MS3 | 8003 | Presupuestos, repuestos, proveedores, inventario | Endpoints iniciales de `/presupuestos` |
+| MS1 | 8001 | Autenticación, usuarios, notificaciones y dispositivos push | Endpoints de negocio implementados |
+| MS2 | 8002 | Vehículos, órdenes de trabajo y nuevas atenciones | Endpoints implementados |
+| MS3 | 8003 | Presupuestos, repuestos, proveedores e inventario | Endpoints implementados |
 | MS4 | 8004 | Evidencias multimedia | Endpoints de recepción y consulta implementados; la visibilidad se valida contra MS2 |
 
 La Gateway **no valida el JWT**: se limita a reenviar la petición. Toda decisión de
@@ -95,6 +95,23 @@ Una cuenta sin roles puede ser consultada, pero no iniciar sesión: `POST
 /api/auth/login` responde `403` y `/api/auth/me` devuelve `roles: []`, en lugar
 del `500` que daba hasta la corrección del hallazgo §8.3 de
 `estudio-rbac-multiples-roles.md`.
+
+### 4.1.1 Notificaciones y dispositivos (MS1)
+
+Estos endpoints son de bandeja personal: exigen JWT válido (`obtener_principal_actual`) y operan solo sobre recursos propios del usuario autenticado. No aplican un rol de negocio específico más allá de estar autenticado; la no enumeración se resuelve con `404` cuando el recurso no pertenece al usuario.
+
+| Capacidad | Cliente | Mecánico | Administrador |
+|---|---|---|---|
+| `GET /api/notificaciones` | ✅ propias | ✅ propias | ✅ propias |
+| `PATCH /api/notificaciones/leer-todas` | ✅ propias | ✅ propias | ✅ propias |
+| `PATCH /api/notificaciones/{id}/leer` | ✅ propia | ✅ propia | ✅ propia |
+| `POST /api/notificaciones/dispositivos` | ✅ propio | ✅ propio | ✅ propio |
+| `GET /api/notificaciones/dispositivos` | ✅ propios | ✅ propios | ✅ propios |
+| `DELETE /api/notificaciones/dispositivos/{id}` | ✅ propio | ✅ propio | ✅ propio |
+| `GET /api/notificaciones/{id}/entregas` | ✅ propias | ✅ propias | ✅ propias |
+| `POST /api/notificaciones/{id}/reintentos` | ✅ propias | ✅ propias | ✅ propias |
+
+Los endpoints internos `/interno/eventos/...` y `/interno/avisos-ms3/aviso` no usan roles de usuario: exigen `X-Service-Token` de servicio y quedan fuera de la matriz de roles de usuario final.
 
 ### 4.2 Vehículos (MS2)
 
@@ -197,6 +214,20 @@ Detalles que condicionan la matriz:
   su base. La comprobación remota y la transacción local no son atómicas entre
   servicios; una caída o respuesta incompatible impide guardar la asignación.
 
+### 4.3.1 Nuevas atenciones (MS2)
+
+Solicitudes sobre órdenes canceladas. No crean orden/ingreso/reserva hasta la generación administrativa confirmada.
+
+| Capacidad | Cliente | Mecánico | Administrador |
+|---|---|---|---|
+| `POST /api/ordenes/{id}/nueva-atencion` | ⚠️ solo propietario, incluso multirrol | ❌ 403 si no tiene rol Cliente | ⚠️ solo si también es propietario con rol Cliente |
+| `GET /api/ordenes/nuevas-atenciones` | ⚠️ las propias | ❌ 403 si no tiene rol Cliente/Admin | ✅ todas, incluso multirrol |
+| `GET /api/ordenes/nuevas-atenciones/{id}` | ⚠️ propia | ❌ 403 si no tiene rol Cliente/Admin | ✅ cualquiera |
+| `POST /api/ordenes/nuevas-atenciones/{id}/revision` | ❌ 403 | ❌ 403 | ✅, incluida autorrevisión multirrol |
+| `POST /api/ordenes/nuevas-atenciones/{id}/orden` | ❌ 403 | ❌ 403 | ✅ |
+
+Notas: una cuenta Cliente+Administrador puede solicitar sobre su orden cancelada (actúa como Cliente propietario) y también revisar/generar como Administrador. El Mecánico puro no accede a estas rutas. Los errores `404` aplican para solicitudes inexistentes o fuera del alcance permitido.
+
 ### 4.4 Presupuestos, repuestos, proveedores e inventario (MS3)
 
 | Capacidad | Cliente | Mecánico | Administrador |
@@ -216,8 +247,17 @@ Detalles que condicionan la matriz:
 | Compromiso, consumo y liberación de una orden (`POST /inventario/movimientos`) | ❌ 403 | ✅ solo órdenes asignadas | ✅ |
 | Ingreso y ajuste de stock (`POST /inventario/movimientos`) | ❌ 403 | ❌ 403 | ✅ |
 | Cambiar el umbral general (`PUT /inventario/umbral-general`) | ❌ 403 | ❌ 403 | ✅ |
+| Validar disponibilidad (`POST /inventario/disponibilidad`) | ❌ 403 | ✅, con `orden_id` solo si está asignada | ✅ |
+| Ver disponibilidad de orden aprobada (`GET /inventario/ordenes/{id}/disponibilidad`) | ❌ 403 | ✅ solo órdenes asignadas | ✅ |
+| Reservar presupuesto aprobado (`POST /inventario/ordenes/{id}/reserva`) | ❌ 403 | ✅ solo órdenes asignadas | ✅ |
+| Consumir repuestos de orden (`POST /inventario/ordenes/{id}/consumos`) | ❌ 403 | ✅ solo órdenes asignadas | ✅ |
+| Liberar reserva de orden (`POST /inventario/ordenes/{id}/liberacion`) | ❌ 403 | ✅ solo órdenes asignadas | ✅ |
+| Confirmar disponibilidad y solicitar 4→5 (`POST /inventario/ordenes/{id}/disponibilidad`) | ❌ 403 | ❌ 403 | ✅ |
+| Verificar reserva confirmada (`GET /inventario/ordenes/{id}/disponibilidad/{clave}`, interno, no publicado) | ❌ 403 | ❌ 403 | ✅ |
+| Consultar verificación de envío inicial (`GET /presupuestos/{id}/envio-inicial`) | ❌ 403 | ❌ 403 | ✅ |
+| Reintentar aplicación de envío inicial (`POST /presupuestos/{id}/envio-inicial/aplicacion`) | ❌ 403 | ❌ 403 | ✅ |
 
-- Guards en `services/ms3_presupuestos/routers/presupuestos.py` (`requerir_roles`).
+- Guards en `services/ms3_presupuestos/routers/presupuestos.py` e `inventario.py` (`requerir_roles` y validaciones de servicio).
 - **Propiedad del cliente:** MS3 no conoce al dueño del vehículo (§8). Llama a
   `GET {MS3_MS2_URL}/ordenes/{orden_id}` con el JWT del cliente: si MS2 no se la
   muestra, MS3 responde `404` (sin revelar si el presupuesto existe); si MS2 no
@@ -361,3 +401,30 @@ a esta matriz:
 | Cambia `_filtro_visibilidad` | Actualizar §4.3 y revisar §6 |
 | Se implementa un router en MS3 o MS4 | Quitar 📐 y pasar las filas a ✅/⚠️/❌ con su endpoint |
 | Cambia la visibilidad de evidencias | Actualizar §4.5 **y** `modelo-evidencias.md`, en el mismo cambio |
+
+## 9. Auditoría contra casos de uso (2026-12-02)
+
+Auditoría realizada sobre `DerisA` contrastando esta matriz con `Requerimientos.md`, `docs/01-arquitectura.md`, `backend/docs/contratos-api-gateway.md`, `backend/docs/maquina-estados-ordenes.md` y guards reales de routers/dependencies en MS1–MS4. Sin modificar frontend.
+
+### Cobertura por caso de uso
+
+| Caso de uso / RF | Recurso | Cobertura en matriz/código | Observación |
+|---|---|---|---|
+| RF-01/02/03/04/05 Autenticación y sesión | MS1 `/auth/*` | Cubierto | Registro, login, `/me`, JWT, 401/403/429 alineados. Cierre de sesión es cliente; token stateless. |
+| RF-06/07/08 Vehículos | MS2 `/vehiculos`, `/clientes/perfil` | Cubierto parcialmente | CRUD parcial: no existe eliminar vehículo (RF-06 lo menciona); la matriz no lo declara. Lectura por patente/historial se cubre por consulta de vehículo/órdenes. |
+| RF-09/10/11/12 Órdenes, estados, evidencia, decisión presupuesto | MS2 `/ordenes/*`, MS3 `/presupuestos/*`, MS4 `/evidencias/*` | Cubierto | Transiciones sensibles con operaciones específicas; evidencias y decisiones con guards por rol/propiedad/asignación. |
+| RF-13/14/15 Inventario y distribuidores | MS3 `/repuestos`, `/proveedores`, `/inventario/*` | Cubierto | Catálogo, alertas/umbrales, movimientos y trazabilidad con separación Admin/Mecánico. |
+| Notificaciones internas y bandeja | MS1 `/notificaciones*` | Cubierto tras auditoría | Faltaba en la matriz; se agregó §4.1.1. Son recursos propios autenticados, no por rol de negocio. |
+| Nuevas atenciones post-cancelación | MS2 `/ordenes/nuevas-atenciones*` | Cubierto tras auditoría | Faltaba en la matriz; se agregó §4.3.1 con reglas Cliente propietario/Admin. |
+
+### Hallazgos y acciones tomadas
+
+1. **Matriz incompleta para recursos existentes (corregido en la matriz).** No incluía notificaciones/dispositivos/entregas de MS1, nuevas atenciones de MS2, ni varios endpoints de inventario/envío inicial de MS3. Se agregaron §4.1.1, §4.3.1 y filas de inventario/envío inicial en §4.4.
+2. **Divergencia con `contratos-api-gateway.md` (corregido).** La sección "Roles y visibilidad actuales" solo cubría vehículos/órdenes. Se actualizó a un resumen alineado con la matriz y se agregó referencia explícita a esta matriz.
+3. **Endpoints internos/servicio no son de rol de usuario (sin cambio de comportamiento).** `/interno/*` (MS1/MS2) y endpoints `include_in_schema=False` de verificación interna usan `X-Service-Token` o son internos; se documentó que quedan fuera de la matriz de roles de usuario.
+4. **Brecha funcional vs RF-06 (pendiente, no es bug de permisos).** Requerimientos menciona eliminar vehículos; no hay endpoint `DELETE /api/vehiculos/{id}` ni fila en matriz. No se implementa aquí por estar fuera del alcance de auditoría.
+
+### Verificación de esta auditoría
+
+- Revisión de guards en: `ms1_auth/routers/auth.py`, `ms1_auth/routers/notificaciones.py`, `ms1_auth/routers/entregas_notificaciones.py`, `ms2_taller/dependencies.py`, `ms2_taller/routers/ordenes.py`, `vehiculos.py`, `clientes.py`, `nuevas_atenciones.py`, `ms3_presupuestos/dependencies.py`, `presupuestos.py`, `inventario.py`, `repuestos.py`, `proveedores.py`, `ms4_evidencias/dependencies.py`, `evidencias.py`.
+- Pruebas ejecutadas: no se ejecutaron pruebas automatizadas en esta auditoría documental; se basó en inspección de código y contratos existentes. Riesgo bajo porque no se cambió lógica de backend, solo documentación.
